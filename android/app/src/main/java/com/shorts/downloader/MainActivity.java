@@ -138,6 +138,7 @@ public class MainActivity extends Activity {
                 else webView.reload();
             }
         });
+        addBrowserButton("↓", "Find downloadable media on this page", this::showPageDownloads);
         addBrowserButton("▢", "Tabs", this::showTabsDialog);
         addBrowserButton("⋮", "Browser menu", this::showBrowserMenu);
 
@@ -238,8 +239,16 @@ public class MainActivity extends Activity {
             }
         });
 
-        view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) ->
-                enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType));
+        view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            Uri candidate = safeUri(url);
+            if (!isHttpPage(candidate)) { toast("This website did not provide a direct download URL."); return; }
+            String label = URLUtil.guessFileName(url, contentDisposition, mimeType);
+            new AlertDialog.Builder(this).setTitle("Download file?")
+                    .setMessage(label)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Download", (dialog, which) ->
+                            enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType)).show();
+        });
         return view;
     }
 
@@ -554,6 +563,44 @@ public class MainActivity extends Activity {
         builder.show();
     }
 
+    private void showPageDownloads() {
+        final WebView current = webView;
+        if (current == null || current.getUrl() == null || isTrustedAppPage(current.getUrl())) {
+            new AlertDialog.Builder(this).setTitle("Page downloads")
+                    .setMessage("Open a website containing a direct media file, then tap the download icon.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        Uri page = safeUri(current.getUrl());
+        if (!isHttpPage(page)) { toast("Open a website to check for downloads."); return; }
+        final String scannedUrl = current.getUrl();
+        current.evaluateJavascript(PageMediaScanner.JS, json -> {
+            if (isFinishing() || current != webView || !scannedUrl.equals(current.getUrl())) return;
+            ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
+            if (found.isEmpty()) {
+                new AlertDialog.Builder(this).setTitle("No direct downloads found")
+                        .setMessage("This page doesn't expose a supported audio or video file link. Try the website's own download option. Protected streams and playlists aren't supported.")
+                        .setPositiveButton("OK", null).show();
+                return;
+            }
+            String[] labels = new String[found.size()];
+            for (int i = 0; i < found.size(); i++) labels[i] = found.get(i).title;
+            new AlertDialog.Builder(this)
+                    .setTitle(found.size() + (found.size() == 1 ? " file available" : " files available"))
+                    .setItems(labels, (dialog, position) -> {
+                        PageMediaScanner.Entry entry = found.get(position);
+                        new AlertDialog.Builder(this)
+                                .setTitle("Download this file?")
+                                .setMessage(entry.title)
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Download", (d, w) -> enqueueBrowserDownload(
+                                        entry.url, current.getSettings().getUserAgentString(), null, null))
+                                .show();
+                    })
+                    .setNegativeButton("Close", null).show();
+        });
+    }
+
     private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType) {
         Uri uri = safeUri(url);
         if (uri == null || !isHttpPage(uri)) { toast("This download link isn't supported."); return; }
@@ -585,8 +632,9 @@ public class MainActivity extends Activity {
             request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Android download service is unavailable.");
-            manager.enqueue(request);
-            toast("Download started. Check the Library → Downloads tab.");
+            long id = manager.enqueue(request);
+            DownloadStore.add(this, id, name);
+            toast("Download added. Open Library → Downloads to track it.");
         } catch (Exception e) {
             toast("Could not start this download. Try the website's own download button.");
         }
@@ -646,6 +694,7 @@ public class MainActivity extends Activity {
         menu.add(0, 8, 7, "Bookmarks"); menu.add(0, 9, 8, "History");
         menu.add(0, 10, 9, desktopMode ? "Use mobile websites" : "Request desktop websites");
         menu.add(0, 11, 10, "Clear website data");
+        menu.add(0, 12, 2, "Find page downloads");
         return true;
     }
 
@@ -662,6 +711,7 @@ public class MainActivity extends Activity {
             case 9: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); return true;
             case 10: toggleDesktopMode(); return true;
             case 11: showClearDataDialog(); return true;
+            case 12: showPageDownloads(); return true;
             default: return super.onOptionsItemSelected(item);
         }
     }

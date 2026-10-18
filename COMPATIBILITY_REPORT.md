@@ -1,33 +1,29 @@
-# Shorts Browser 8.2.0 — compatibility and regression report
+# Shorts Browser v8.3.0 — local compatibility report
 
-Date: 2026-10-18
+Date: 2026-10-19
 
-## Verified locally
+## Verified here
 
-- 12 Python regression tests passed, including a mocked SDK installation against the new bootstrap script.
-- 11 Java playback calculations passed via JDK compiler/runtime (seeking, clamping, overflow, swiping, timestamps).
-- AndroidManifest.xml and Android launcher VectorDrawable XML parsed.
-- Inline browser SVG parsed, HTML element IDs unique, JavaScript direct ID references checked.
-- Browser stylesheet parsed without CSS syntax errors (local verifier).
-- Bash SDK installer passed `bash -n` syntax test.
-- No Node.js / npm packages or build commands are required by this project.
+- Python source/regression tests: **19 passed** (including the newly added media contracts).
+- Java playback math tests: **11 passed**, executed using javac/java with no Android SDK.
+- AndroidManifest, browser inline SVG and launcher VectorDrawable XML parsed.
+- AndroidX is explicitly enabled in `android/gradle.properties`, resolving the previously reported AAR metadata issue.
+- Android SDK provisioner shell syntax and mocked installation test passed.
+- Browser UI media routes, music queue wiring and DownloadManager tracking validated by source-contract checks.
+- Java 17 + Gradle + Android SDK workflow is Node.js-free (WebView still runs page JavaScript).
 
-## Issues addressed
+## Functional changes
 
-1. Previous CI failure: `sdkmanager: command not found` after removing Android setup action. Workflow now provisions Android command-line tools using a pinned installer, resolves SDK executable via its absolute path, and sets ANDROID_HOME / ANDROID_SDK_ROOT explicitly.
-2. Replaced basic MediaController with native player controls for 10-second skip, timeline seek, sideways scrubbing, vertical volume and player brightness gestures, playback speed, rotation, and on-screen playback feedback.
-3. Added lifecycle cleanup and pause when player loses foreground; file error handling explains unsupported encoding.
-4. Rebranded the launcher XML and library navigation accents to consistent gold and black, updated browser release text, removed the inoperative quick-links Edit action.
-5. Fixed application version and cache-key mismatch; bumped to 8.2.0 / Android versionCode 12.
+1. User-triggered direct media scan of links in the current webpage with item count, explicit confirmation, and no attempt to extract protected streaming media.
+2. Browser-initiated downloads tracked by Android DownloadManager IDs and displayed inside the library with progress, failure/pending status, and file opening.
+3. Audio queue with previous/next, ±10-second seek, play/pause and an on-screen Back button. Queues originate from visible music lists or accessible folders.
+4. Compact portrait film playback with controls immediately under the video; full-screen landscape playback.
+5. Scrollable library tabs and consistent dark/gold media controls.
 
-## Not verified locally
+## Not yet verified
 
-- **Full Android APK compilation**: Android SDK and Gradle unavailable in this execution environment.
-- **Runtime gestures, codec support, and device UI rendering**: require APK installation and testing on a real Android device.
-- **Network provisioning from GitHub Actions**: must be confirmed by the next CI run.
+- Complete Android APK compilation: the Android SDK/Gradle build tools are unavailable in this offline container.
+- Real phone UI layouts, codec support, gesture accuracy, and Android DownloadManager behaviour.
+- Media link availability on external websites (site-dependent).
 
-This report is not a certification of production readiness or a claim that an APK was produced.
-
-## Workflow validation hotfix
-
-The Android build workflow now uses `github.workspace` (permitted in `jobs.build.env`) instead of `runner.temp` (not permitted in that context). The SDK installer runs after checkout and provisions command-line tools in `.android-sdk/`, ignored by Git. This addresses invalid workflow configuration runs for which GitHub provides no job log. Android APK compilation still requires GitHub Actions or an Android SDK enabled build machine.
+This report is not a production-readiness certification. Run GitHub Actions, install the resulting APK, and conduct device tests.

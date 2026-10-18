@@ -1,17 +1,17 @@
-# Shorts Browser 8.2.0 — Termux upgrade and APK build
+# Shorts Browser 8.3.0 — Termux upgrade and APK build
 
 This release is designed to update the **existing** GitHub repository. Do not create another repository or run `git init` again. Keep the current `.git` directory.
 
 ## 1. Download and apply from Termux
 
-Download `shorts_browser_v8_2_compatibility_fix.zip` in ChatGPT and save it to your phone's Downloads folder.
+Download `shorts_browser_v8_3_media_upgrade.zip` in ChatGPT and save it to your phone's Downloads folder.
 
 ```bash
 termux-setup-storage
 cd ~/shorts-project/shorts_upgraded
 # Optional: back up the previous source directory outside this checkout.
 cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_upgraded_backup
-unzip -o ~/storage/downloads/shorts_browser_v8_2_compatibility_fix.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v8_3_media_upgrade.zip -d ~/shorts-project
 ```
 
 **The ZIP contains `shorts_upgraded/` as its top-level directory.** This overlays the existing files while preserving your existing Git history.
@@ -34,7 +34,7 @@ The tests check the browser markup/launcher SVG, file routes, manifest permissio
 cd ~/shorts-project/shorts_upgraded
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v8.2.0 and repair APK workflow"
+git commit -m "Upgrade Shorts Browser v8.3.0 media and download interface"
 git push origin main
 ```
 
@@ -66,3 +66,15 @@ The player's brightness change does **not** modify the Android system-wide brigh
 ## 6. Troubleshooting
 
 The workflow no longer calls `android-actions/setup-android@v3` or assumes that `sdkmanager` is on `PATH`. Instead it installs pinned Android command-line tools directly and uses an absolute executable path. Its build requires internet access from the GitHub runner to retrieve the SDK, Gradle and AndroidX dependencies. These requirements cannot be fully validated offline.
+
+## Using the new website downloads feature
+
+1. Open a website with downloadable media files (search results alone do not guarantee files).
+2. Tap **↓** beside the native browser address field.
+3. Choose one of the listed direct media files, then confirm **Download**.
+4. Open **Library → Downloads** to see status and progress. Tap **Refresh downloads** for updated progress. Tap a completed file to play it.
+5. For a site-provided download link, the native download confirmation also works directly.
+
+The scanner only reads file links the current webpage exposes, and does not promise downloads from protected streaming providers.
+
+**Upgrade APK note:** GitHub-hosted debug builds may be signed by different debug keystores. If Android refuses to install over an older debug APK, back up bookmarks/settings before uninstalling the old app. Files already saved in the public Downloads directory are not normally deleted when uninstalling the app.

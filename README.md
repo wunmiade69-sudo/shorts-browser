@@ -1,17 +1,17 @@
-# Shorts Browser 8.2.0 — Android browser and local library
+# Shorts Browser 8.3.0 — Android browser and local library
 
 Shorts Browser is being repurposed from the old short-link downloader into a standalone Android browser with a private local media library. **The browser APK no longer requires Termux, Flask, yt-dlp, Node.js, npm, or any local server.** Browser JavaScript runs inside Android System WebView; it is not a Node.js backend. APK builds use JDK 17, Gradle, and the Android SDK.
 
 ## What this version is for
 
 - **Browse the web:** Google, Bing, Brave Search, DuckDuckGo, Yahoo, Ecosia, Startpage, Ask, Yandex, AOL Search, Qwant, Mojeek, Wikipedia and YouTube search are selectable from the address bar.
-- **Browser basics:** Back, Forward, Home, address/search, reload, multiple tabs, bookmarks, history, a mobile/desktop user-agent switch, full-screen website video, cookie/storage clearing and regular browser downloads.
+- **Browser basics:** Back, Forward, Home, address/search, reload, multiple tabs, bookmarks, history, a mobile/desktop user-agent switch, full-screen website video, cookie/storage clearing and a user-invoked scan of directly downloadable links from the current webpage.
 - **Local videos and films:** Lists videos Android grants access to, plays selected video files in the built-in player with gesture-based brightness, volume, scrubbing and double-tap ±10-second skip; supports full-screen web video.
-- **Local music:** Lists audio files with permission and plays selected audio files in the built-in player with seek and play/pause controls. Persistent playback notifications and a multi-track queue are future enhancements.
+- **Local music:** Lists audio files with permission and plays selected audio files in the built-in player with play/pause, a timeline, 10-second skips and a track queue with Previous/Next when opened from a music list or accessible folder. Background playback notifications are not implemented.
 - **PDF reader:** Opens a selected PDF in the built-in page-by-page reader.
 - **Novel and ebook reader:** Opens EPUB and TXT files in a built-in text reader with adjustable font size and saved reading position. HTML/Markdown text files are also supported.
-- **File manager:** Browse a folder that you explicitly select, reopen it later, or use Android's file picker to open an individual file. The app remembers a general library folder separately from a Downloads folder. Unsupported office formats can be handed to another compatible app.
-- **Downloads:** Ordinary downloadable file links are handled by Android Download Manager and saved to the phone's Downloads folder when a website exposes a direct file. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
+- **File manager:** Browse a folder that you explicitly select, reopen it later, or use Android's file picker to open an individual file. The app remembers a selected library folder. Browser downloads are managed inside the Downloads section. Unsupported office formats can be handed to another compatible app.
+- **Downloads:** A dedicated ↓ button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The selection dialog shows the number found and confirms each choice. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
 
 The old short-link extraction flow, link-preview card, `yt-dlp` dependency and Python server are not part of this release.
 
@@ -44,10 +44,21 @@ Tap to show or hide playback controls, double tap the left/right side to skip ±
 
 ## Current limitations to test
 
-- Streaming providers that don't expose a direct downloadable file must be watched on their website; the app no longer tries to extract short/social-media links.
+- Search-result pages and streaming providers that do not expose direct supported file URLs will show no available downloads. Sites can also refuse Download Manager requests; the app no longer tries to extract short/social-media links.
 - PDF rendering is a lightweight reader with page navigation; it is not a full annotation/OCR editor.
 - EPUB support is a basic text reader. Complex fixed-layout books, DRM-protected ebooks and some embedded fonts/layouts may not render exactly like a dedicated ebook app.
 - Downloads depend on the website's own direct file URL, cookie/session requirements and Android Download Manager.
 - The project must be built and tested on your device before describing it as production-ready.
 
 For current test results and remaining verification requirements, see `COMPATIBILITY_REPORT.md`. For existing Termux checkouts, follow `ANDROID_BUILD_GUIDE.md`.
+
+## New in 8.3.0
+
+- A download arrow in the native address bar scans the currently open webpage for **direct, exposed** media files. It does not extract segmented streams, bypass subscriptions, or defeat DRM. Only download material you are allowed to save.
+- Library → Downloads displays browser-initiated transfers with status and progress, and opens completed files without requiring a manual Downloads folder selection. It does not index old files downloaded by other apps.
+- Music player uses a consistent dark/gold layout, cleaned-up filenames, Back, Previous, Next, −10/+10, Play/Pause and seek. Previous/Next work with music opened from the media list or a selected folder. Opening just one file has no adjacent track queue.
+- In portrait, local-video controls stay immediately below the video instead of at the bottom of a large empty screen. In landscape, the video occupies the screen and controls hide during playback.
+- Library filter tabs scroll horizontally, so Downloads stays reachable on narrow phones.
+- AndroidX support is explicitly enabled in `android/gradle.properties`.
+
+**Verification:** Offline source/regression tests pass; a complete Android APK compile and real-device media/download test are still required before release.

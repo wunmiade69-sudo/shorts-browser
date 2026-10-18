@@ -3,6 +3,7 @@ package com.shorts.downloader;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -20,6 +21,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -56,6 +58,9 @@ public class LibraryActivity extends Activity {
     private final ArrayList<DocumentFile> folderStack = new ArrayList<>();
     private EditText fileSearch;
     private int pendingPicker = PICK_FILE;
+    private final ArrayList<MediaRow> visibleMusic = new ArrayList<>();
+    private final ArrayList<TextView> sectionTabs = new ArrayList<>();
+    private final ArrayList<String> sectionKeys = new ArrayList<>();
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -111,9 +116,14 @@ public class LibraryActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
             lp.setMargins(0, 0, dp(6), 0);
             tabs.addView(tab, lp);
-            tab.setOnClickListener(v -> { section = item[0]; currentFolder = null; folderStack.clear(); render(); });
+            sectionTabs.add(tab); sectionKeys.add(item[0]);
+            tab.setOnClickListener(v -> { section = item[0]; currentFolder = null; folderStack.clear(); render(); updateSectionTabs(); });
         }
-        root.addView(tabs);
+        HorizontalScrollView tabScroll = new HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.setFillViewport(false);
+        tabScroll.addView(tabs);
+        root.addView(tabScroll, new LinearLayout.LayoutParams(-1, dp(49)));
 
         fileSearch = new EditText(this);
         fileSearch.setSingleLine(true);
@@ -139,7 +149,19 @@ public class LibraryActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
+    private void updateSectionTabs() {
+        for (int i = 0; i < sectionTabs.size(); i++) {
+            boolean active = section.equals(sectionKeys.get(i));
+            TextView tab = sectionTabs.get(i);
+            tab.setTextColor(active ? Color.rgb(19, 23, 34) : muted);
+            tab.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
+            tab.setBackground(round(active ? gold : card2, active ? gold : line, 12));
+            tab.setSelected(active);
+        }
+    }
+
     private void render() {
+        updateSectionTabs();
         if (fileSearch != null && fileSearch.getText().length() > 0) fileSearch.setText("");
         content.removeAllViews();
         if (currentFolder != null) {
@@ -177,6 +199,7 @@ public class LibraryActivity extends Activity {
             }
             if (hasMediaPermission("audio")) {
                 ArrayList<MediaRow> audio = queryMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio", search);
+                visibleMusic.clear(); visibleMusic.addAll(audio);
                 for (MediaRow row : audio) { addMediaRow(row, "audio"); found++; }
             }
             if (found == 0) addSmallNote("No matching media was found. Open a folder or use Open any file to find a document.");
@@ -202,6 +225,7 @@ public class LibraryActivity extends Activity {
         }
         if (hasMediaPermission("audio")) {
             ArrayList<MediaRow> audio = queryMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio", "");
+            visibleMusic.clear(); visibleMusic.addAll(audio);
             if (!audio.isEmpty()) {
                 addSmallNote("Recently added music");
                 for (int i = 0; i < Math.min(3, audio.size()); i++) addMediaRow(audio.get(i), "audio");
@@ -229,16 +253,60 @@ public class LibraryActivity extends Activity {
     }
 
     private void renderDownloads() {
-        addHero("Downloads", "Files saved from websites using the browser's normal download option appear in your phone's Downloads folder.");
-        if (currentFolder != null) { renderFolder(currentFolder); return; }
-        DocumentFile saved = getSavedDownloadsFolder();
-        if (saved != null) {
-            addAction("▣", saved.getName() == null ? "Downloads folder" : saved.getName(), "Browse files in your selected Downloads folder", () -> { currentFolder = saved; folderStack.clear(); render(); });
+        addHero("Downloads", "Track and open files saved through Shorts Browser.");
+        addSecondary("Refresh downloads", this::render);
+        ArrayList<DownloadStore.Item> saved = DownloadStore.list(this);
+        String filter = fileSearch == null ? "" : fileSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
+        if (saved.isEmpty()) {
+            addSmallNote("No browser downloads yet. Visit a page, tap the download arrow beside the address bar and choose an available file.");
         } else {
-            addSecondary("Choose your Downloads folder", this::pickFolder);
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            int matches = 0;
+            for (DownloadStore.Item item : saved) {
+                if (!filter.isEmpty() && !item.title.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                addTrackedDownload(manager, item);
+                matches++;
+            }
+            if (matches == 0) addSmallNote("No downloads match this name.");
         }
-        addPrimary("Open a downloaded file", this::pickAnyFile);
-        addSmallNote("Website downloads are handled by Android's Download Manager. Some streaming sites do not expose a downloadable file.");
+        addSecondary("Open a file on this phone", this::pickAnyFile);
+        addSmallNote("Shorts Browser lists downloads started in this app. Android saves them to your Downloads folder. Websites that do not offer direct file links cannot be downloaded using this feature.");
+    }
+
+    private void addTrackedDownload(DownloadManager manager, DownloadStore.Item item) {
+        int status = -1;
+        long complete = 0, total = -1;
+        if (manager != null) {
+            DownloadManager.Query query = new DownloadManager.Query().setFilterById(item.id);
+            try (Cursor cursor = manager.query(query)) {
+                if (cursor != null && cursor.moveToFirst()) {
+                    int statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                    int currentIndex = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+                    int totalIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                    if (statusIndex >= 0) status = cursor.getInt(statusIndex);
+                    if (currentIndex >= 0) complete = cursor.getLong(currentIndex);
+                    if (totalIndex >= 0) total = cursor.getLong(totalIndex);
+                }
+            } catch (Exception ignored) { /* Download entry may have been deleted by Android. */ }
+        }
+        final int state = status;
+        String detail;
+        if (status == DownloadManager.STATUS_SUCCESSFUL) detail = "Ready to open";
+        else if (status == DownloadManager.STATUS_FAILED) detail = "Download failed";
+        else if (status == DownloadManager.STATUS_RUNNING) detail = total > 0 ?
+                "Downloading · " + Math.min(100, 100 * complete / total) + "%" : "Downloading";
+        else if (status == DownloadManager.STATUS_PAUSED) detail = "Paused · waiting for connection";
+        else if (status == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
+        else detail = "Not found · it may have been removed";
+        addAction(status == DownloadManager.STATUS_SUCCESSFUL ? "✓" : "↓", item.title, detail, () -> {
+            if (state != DownloadManager.STATUS_SUCCESSFUL || manager == null) {
+                toast("File isn't ready yet. Tap Refresh downloads for the latest status."); return;
+            }
+            Uri downloaded = manager.getUriForDownloadedFile(item.id);
+            if (downloaded == null) { toast("The downloaded file is no longer available."); return; }
+            String mime = manager.getMimeTypeForDownloadedFile(item.id);
+            openDocumentUri(downloaded, item.title, mime);
+        });
     }
 
     private void renderMedia(Uri collection, String kind) {
@@ -250,6 +318,7 @@ public class LibraryActivity extends Activity {
         }
         String search = fileSearch == null ? "" : fileSearch.getText().toString().trim();
         ArrayList<MediaRow> rows = queryMedia(collection, kind, search);
+        if ("audio".equals(kind)) { visibleMusic.clear(); visibleMusic.addAll(rows); }
         int shown = 0;
         for (MediaRow row : rows) { addMediaRow(row, kind); shown++; }
         if (shown == 0) addSmallNote(search.isEmpty() ? "No matching files were found. Try Browse a folder or Open a file." : "No files match that name.");
@@ -289,7 +358,7 @@ public class LibraryActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(dp(12), dp(10), dp(10), dp(10));
         item.setBackground(round(card, line, 14));
-        TextView art = text("video".equals(kind) ? "▶" : "♫", 19, Color.rgb(190, 176, 255), true);
+        TextView art = text("video".equals(kind) ? "▶" : "♫", 19, Color.rgb(236, 187, 75), true);
         art.setGravity(Gravity.CENTER); art.setBackground(round(card2, line, 11));
         item.addView(art, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout detail = new LinearLayout(this); detail.setOrientation(LinearLayout.VERTICAL);
@@ -299,9 +368,33 @@ public class LibraryActivity extends Activity {
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         detailParams.setMargins(dp(11), 0, dp(8), 0); item.addView(detail, detailParams);
         item.addView(text("›", 24, muted, false));
-        item.setOnClickListener(v -> openDocumentUri(row.uri, row.name, "video".equals(kind) ? "video/*" : "audio/*"));
+        item.setOnClickListener(v -> {
+            if ("audio".equals(kind)) openMusicWithQueue(row, visibleMusic);
+            else openDocumentUri(row.uri, row.name, "video/*");
+        });
         LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         itemLp.setMargins(0, 0, 0, dp(8)); content.addView(item, itemLp);
+    }
+
+    private void openMusicWithQueue(MediaRow selected, ArrayList<MediaRow> queue) {
+        Intent intent = new Intent(this, MusicPlayerActivity.class);
+        intent.setData(selected.uri);
+        intent.putExtra("displayName", selected.name);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ArrayList<String> uris = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
+        int index = -1;
+        for (MediaRow row : queue) {
+            if (uris.size() >= 120) break;
+            if (row.uri.equals(selected.uri)) index = uris.size();
+            uris.add(row.uri.toString()); names.add(row.name);
+        }
+        if (index >= 0) {
+            intent.putStringArrayListExtra("queueUris", uris);
+            intent.putStringArrayListExtra("queueNames", names);
+            intent.putExtra("queueIndex", index);
+        }
+        startActivity(intent);
     }
 
     private void renderFolder(DocumentFile folder) {
@@ -332,6 +425,17 @@ public class LibraryActivity extends Activity {
             String bn = b.getName() == null ? "" : b.getName();
             return an.compareToIgnoreCase(bn);
         });
+        // Audio files from the selected folder also form a playable Next/Previous queue.
+        ArrayList<MediaRow> folderMusic = new ArrayList<>();
+        for (DocumentFile candidate : files) {
+            if (candidate.isFile()) {
+                String filename = candidate.getName() == null ? "" : candidate.getName();
+                String mime = candidate.getType() == null ? "" : candidate.getType();
+                if (isAudio(filename.toLowerCase(Locale.ROOT), mime.toLowerCase(Locale.ROOT))) {
+                    folderMusic.add(new MediaRow(candidate.getUri(), filename, candidate.length(), 0, "audio"));
+                }
+            }
+        }
         String search = fileSearch == null ? "" : fileSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
         int shown = 0;
         for (DocumentFile file : files) {
@@ -341,6 +445,8 @@ public class LibraryActivity extends Activity {
             String icon = file.isDirectory() ? "▣" : iconFor(name);
             addAction(icon, name, file.isDirectory() ? "Folder" : formatSize(file.length()), () -> {
                 if (file.isDirectory()) { folderStack.add(currentFolder); currentFolder = file; render(); }
+                else if (isAudio(name.toLowerCase(Locale.ROOT), file.getType() == null ? "" : file.getType().toLowerCase(Locale.ROOT)))
+                    openMusicWithQueue(new MediaRow(file.getUri(), name, file.length(), 0, "audio"), folderMusic);
                 else openDocumentUri(file.getUri(), name, file.getType());
             });
             shown++;

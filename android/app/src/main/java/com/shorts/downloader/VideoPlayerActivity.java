@@ -50,6 +50,7 @@ public final class VideoPlayerActivity extends Activity {
     private TextView rotateButton;
     private AudioManager audio;
     private boolean prepared;
+    private boolean portraitControls = false;
     private boolean controlsVisible = true;
     private boolean scrubbing;
     private float playbackSpeed = 1f;
@@ -89,7 +90,7 @@ public final class VideoPlayerActivity extends Activity {
         if (uri == null) { finish(); return; }
 
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(Color.BLACK);
+        frame.setBackgroundColor(Color.rgb(11, 13, 19));
         setContentView(frame);
         video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(-1, -1));
@@ -132,7 +133,8 @@ public final class VideoPlayerActivity extends Activity {
         back.setTextSize(30);
         back.setOnClickListener(v -> finish());
         header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView name = label(TextUtils.isEmpty(title) ? "Now playing" : title, 15, WHITE);
+        String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
+        TextView name = label(displayTitle, 15, WHITE);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setTypeface(null, 1);
@@ -204,14 +206,14 @@ public final class VideoPlayerActivity extends Activity {
         TextView forward = controlButton("+10", "Forward 10 seconds", 48);
         forward.setOnClickListener(v -> skip(SEEK_STEP_MS));
         addWeighted(actionRow, forward);
-        TextView volume = controlButton("♫", "Volume", 44);
+        TextView volume = controlButton("VOL", "Volume", 44);
         volume.setOnClickListener(v -> showAdjustmentDialog(true));
         addWeighted(actionRow, volume);
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
         controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(36)));
-        TextView hint = label("Swipe sides for brightness / volume", 11, MUTED);
+        TextView hint = label("Swipe to seek · Sides adjust sound and light", 11, MUTED);
         footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         speedButton = controlButton("1×", "Playback speed", 40);
         speedButton.setTextSize(12);
@@ -311,6 +313,7 @@ public final class VideoPlayerActivity extends Activity {
         prepared = true;
         mediaPlayer = player;
         video.start();
+        updateLayoutForOrientation();
         updatePlayingState();
         progress.setMax(Math.max(safeDuration(), 1));
         durationLabel.setText(formatTime(safeDuration()));
@@ -390,10 +393,42 @@ public final class VideoPlayerActivity extends Activity {
     }
 
     private void updateLayoutForOrientation() {
-        if (controls == null || header == null) return;
-        // Keep controls reachable without overlapping the Android navigation bar.
-        rotateButton.setContentDescription(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                ? "Return to portrait" : "Switch to landscape");
+        if (controls == null || header == null || video == null) return;
+        boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        portraitControls = !landscape;
+        rotateButton.setContentDescription(landscape ? "Return to portrait" : "Switch to landscape");
+        if (landscape) {
+            video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(64), Gravity.TOP);
+            headerParams.setMargins(dp(12), dp(10), dp(12), 0);
+            header.setLayoutParams(headerParams);
+            FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            controlParams.setMargins(dp(10), 0, dp(10), dp(12));
+            controls.setLayoutParams(controlParams);
+            setControlsVisible(true);
+            scheduleHide();
+        } else {
+            int width = getResources().getDisplayMetrics().widthPixels;
+            int height = getResources().getDisplayMetrics().heightPixels;
+            int movieWidth = mediaPlayer == null ? 0 : mediaPlayer.getVideoWidth();
+            int movieHeight = mediaPlayer == null ? 0 : mediaPlayer.getVideoHeight();
+            float aspect = movieWidth > 0 && movieHeight > 0 ? (float) movieHeight / movieWidth : 9f / 16f;
+            int maxStage = Math.max(dp(170), Math.min(Math.round(height * .46f), Math.round(width * 1.15f)));
+            int stage = Math.max(dp(170), Math.min(Math.round(width * aspect), maxStage));
+            int top = dp(77);
+            // In portrait the controls sit directly under the picture, not at the bottom
+            // of an empty full-height VideoView. Wide and portrait films both fit.
+            FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(-1, stage, Gravity.TOP);
+            videoParams.topMargin = top;
+            video.setLayoutParams(videoParams);
+            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP);
+            headerParams.setMargins(dp(12), dp(7), dp(12), 0);
+            header.setLayoutParams(headerParams);
+            FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+            controlParams.setMargins(dp(10), top + stage + dp(12), dp(10), 0);
+            controls.setLayoutParams(controlParams);
+            setControlsVisible(true);
+        }
     }
 
     private void showAdjustmentDialog(boolean volume) {
@@ -449,6 +484,7 @@ public final class VideoPlayerActivity extends Activity {
     private final Runnable hideFeedback = () -> { if (feedback != null) feedback.setVisibility(View.GONE); };
 
     private void setControlsVisible(boolean visible) {
+        if (portraitControls) visible = true;
         controlsVisible = visible;
         if (controls != null) controls.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (header != null) header.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -456,7 +492,7 @@ public final class VideoPlayerActivity extends Activity {
     }
     private void scheduleHide() {
         handler.removeCallbacks(hideControls);
-        if (controlsVisible && video != null && video.isPlaying() && !scrubbing) {
+        if (!portraitControls && controlsVisible && video != null && video.isPlaying() && !scrubbing) {
             handler.postDelayed(hideControls, CONTROLS_TIMEOUT_MS);
         }
     }
