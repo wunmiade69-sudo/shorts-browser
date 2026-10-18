@@ -1,0 +1,26 @@
+# Secrets and local environment files from the retired server project
+.env
+.env.*
+*.env
+
+# Android build products
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# Python local development leftovers
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+coverage/
+dist/
+
+# Local editor/system files
+.DS_Store
+.idea/
+*.iml

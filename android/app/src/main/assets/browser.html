@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d13" />
+  <title>Shorts Browser</title>
+  <link rel="stylesheet" href="browser.css?v=8.1.0" />
+</head>
+<body>
+  <main class="app-shell">
+    <header class="brand-row">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M7 20h26M20 7c4 4 6 8 6 13s-2 9-6 13M20 7c-4 4-6 8-6 13s2 9 6 13"/><path d="m16 15 10 5-10 5z" class="play-mark"/></svg></div>
+      <div><div class="brand-name">Shorts Browser</div><div class="brand-caption">Browse · Watch · Read · Listen</div></div>
+      <button id="themeButton" class="icon-button theme-button" aria-label="Change theme" title="Change theme">☾</button>
+    </header>
+
+    <section id="browsePanel" class="panel active" aria-label="Browser home">
+      <div class="welcome-block">
+        <p class="eyebrow">YOUR BROWSER</p>
+        <h1>Where to today?</h1>
+        <p class="subheading">Search the web or type a website address.</p>
+      </div>
+      <form id="searchForm" class="search-box" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+        <input id="searchInput" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search or enter website" aria-label="Search or enter website" maxlength="500" />
+        <button class="primary search-submit" type="submit">Go</button>
+      </form>
+      <div class="engine-line"><label for="searchEngine">Search with</label><select id="searchEngine" aria-label="Search engine"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></div>
+      <section class="section-block">
+        <div class="section-heading"><h2>Quick links</h2><button class="text-button" data-action="edit-shortcuts" type="button">Edit</button></div>
+        <div class="shortcut-grid">
+          <a class="shortcut" href="https://www.google.com/"><span class="shortcut-icon google">G</span><span>Google</span></a>
+          <a class="shortcut" href="https://www.youtube.com/"><span class="shortcut-icon youtube">▶</span><span>YouTube</span></a>
+          <a class="shortcut" href="https://www.facebook.com/"><span class="shortcut-icon facebook">f</span><span>Facebook</span></a>
+          <a class="shortcut" href="https://www.wikipedia.org/"><span class="shortcut-icon wiki">W</span><span>Wikipedia</span></a>
+          <a class="shortcut" href="https://www.google.com/drive/"><span class="shortcut-icon drive">▰</span><span>Drive</span></a>
+        </div>
+      </section>
+      <section class="section-block local-library-card">
+        <div class="local-card-heading"><span class="local-card-icon">▣</span><div><h2>Your files</h2><p>Films, music, PDFs and books stored on this phone.</p></div></div>
+        <div class="action-grid">
+          <a href="shorts://library?section=videos" class="action-tile"><span class="tile-icon video">▶</span><span><b>Videos</b><small>Watch films and clips</small></span><span class="chevron">›</span></a>
+          <a href="shorts://library?section=music" class="action-tile"><span class="tile-icon music">♫</span><span><b>Music</b><small>Play your audio files</small></span><span class="chevron">›</span></a>
+          <a href="shorts://library?section=documents" class="action-tile"><span class="tile-icon documents">▤</span><span><b>PDFs & books</b><small>Read documents and novels</small></span><span class="chevron">›</span></a>
+          <a href="shorts://library?section=downloads" class="action-tile"><span class="tile-icon downloads">↓</span><span><b>Downloads</b><small>Find files saved from the web</small></span><span class="chevron">›</span></a>
+        </div>
+        <button class="primary full-width" type="button" data-action="open-library">Open file manager</button>
+      </section>
+      <section id="recentSitesSection" class="section-block">
+        <div class="section-heading"><h2>Recently visited</h2><button id="clearRecentSites" class="text-button" type="button">Clear</button></div>
+        <div id="recentSites" class="recent-list"><p class="empty-state">Pages you visit will show up here.</p></div>
+      </section>
+    </section>
+
+    <section id="mePanel" class="panel" aria-label="Browser settings">
+      <div class="page-heading"><p class="eyebrow">YOUR SHORTS BROWSER</p><h1>Settings</h1><p class="subheading">Make browsing and reading work the way you like.</p></div>
+      <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary">Switch theme</button></div></section>
+      <section class="settings-card"><h2>Search engine</h2><p>Choose which site opens when you search from the address bar.</p><label class="field-label" for="settingsSearchEngine">Default search site</label><select id="settingsSearchEngine" class="wide-select"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></section>
+      <section class="settings-card"><h2>Files and reading</h2><button class="settings-link" data-action="open-library" type="button"><span>Open file manager</span><span>›</span></button><button class="settings-link" data-action="open-folder" type="button"><span>Choose a folder to browse</span><span>›</span></button><p class="small-note">Shorts Browser uses Android's file picker and media permissions. It doesn't need unrestricted access to every file on your phone.</p></section>
+      <section class="settings-card"><h2>Privacy</h2><button id="clearHistoryButton" class="settings-link" type="button"><span>Clear browsing history</span><span>›</span></button><button id="clearBrowserDataButton" class="settings-link danger" type="button"><span>Clear cookies and website data</span><span>›</span></button><p class="small-note">Clearing website data may sign you out of websites.</p></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 8.0 · Browser and local file library</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button type="button" class="bottom-item active" data-panel="browsePanel" aria-current="page"><span class="bottom-icon">⌂</span><span>Browse</span></button>
+    <button type="button" class="bottom-item" data-action="open-library"><span class="bottom-icon">▤</span><span>Library</span></button>
+    <button type="button" class="bottom-item" data-panel="mePanel"><span class="bottom-icon">⚙</span><span>Me</span></button>
+  </nav>
+  <div id="toast" class="toast" aria-live="polite" role="status"></div>
+  <script src="browser.js?v=8.1.0" defer></script>
+</body>
+</html>
