@@ -45,7 +45,7 @@ def main() -> int:
     parser.feed(html)
     ids = parser.ids
     require("meta name=\"viewport\"" in html or "name=\"viewport\"" in html, "Mobile viewport metadata missing")
-    require("browser.css?v=8.1.0" in html and "browser.js?v=8.1.0" in html, "Cache-busted browser assets missing")
+    require("browser.css?v=8.2.0" in html and "browser.js?v=8.2.0" in html, "Cache-busted browser assets missing")
 
     # Every direct DOM id reference from JS must be represented in the HTML.
     literal_ids = set(re.findall(r"\$\(['\"]#([A-Za-z][A-Za-z0-9_-]*)['\"]\)", js))
@@ -74,6 +74,9 @@ def main() -> int:
     require("PdfRenderer" in pdf_java, "Native PDF renderer missing")
     require("MediaPlayer" in music_java, "Native audio playback missing")
     require("VideoView" in video_java, "Native video playback missing")
+    for feature in ("handleGesture", "showAdjustmentDialog", "PlaybackParams", "seekTo", "setStreamVolume", "screenBrightness", "setOnErrorListener", "onDestroy"):
+        require(feature in video_java, f"Video playback capability missing: {feature}")
+    require((JAVA / "PlaybackMath.java").is_file(), "Testable seek and timestamp calculations missing")
     require("yt-dlp" not in main_java.lower() and "ytsearch" not in main_java.lower(), "Legacy short-link extractor remains in Android shell")
     require("DownloadManager" in main_java, "Regular browser downloads are not wired to Android DownloadManager")
 
@@ -89,8 +92,9 @@ def main() -> int:
     ET.parse(icon_path)
 
     gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
-    require('versionCode 11' in gradle and 'versionName "8.1.0"' in gradle, "Expected Android release version is not set")
-    require("8.1.0" in html and "v=8.1.0" in html, "Browser UI release version/cache keys don't match")
+    require('versionCode 12' in gradle and 'versionName "8.2.0"' in gradle, "Expected Android release version is not set")
+    require("8.2.0" in html and "v=8.2.0" in html, "Browser UI release version/cache keys don't match")
+    require("Version 8.2.0" in html, "Visible app version is stale")
     for legacy in (ROOT / "app.py", ROOT / "requirements.txt", ROOT / "templates", ROOT / "static"):
         require(not legacy.exists(), f"Legacy downloader source is still present: {legacy.relative_to(ROOT)}")
     require("short-link" in (ROOT / "README.md").read_text(encoding="utf-8").lower(), "README should document removal of the old link downloader")
@@ -107,6 +111,10 @@ def main() -> int:
         require(not (item.is_dir() and item.name == "node_modules"),
                 f"Node.js dependency directory must not be present: {item.relative_to(ROOT)}")
     workflow = (ROOT / ".github/workflows/android.yml").read_text(encoding="utf-8").lower()
+    sdk_script = (ROOT / "scripts/install_android_sdk.sh").read_text(encoding="utf-8")
+    require("bash scripts/install_android_sdk.sh" in workflow, "Android SDK provisioning step missing")
+    require('"$TOOLS" --sdk_root="$SDK" --install' in sdk_script, "Android SDK installation must use a resolved absolute sdkmanager path")
+    require('android-actions/setup-android@v3' not in workflow, "Known failing Android SDK action must not return")
     require(not re.search(r"(?m)^\s*(?:node|npm|npx)\s", workflow),
             "Android CI must not invoke Node.js/npm/npx")
     gradle_files = list((ROOT / "android").rglob("*.gradle")) + list((ROOT / "android").rglob("*.gradle.kts"))

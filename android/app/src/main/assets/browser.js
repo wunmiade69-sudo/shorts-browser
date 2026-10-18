@@ -128,7 +128,6 @@
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
   $$('[data-action="open-folder"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=folder'; }));
-  $$('[data-action="edit-shortcuts"]').forEach(button => button.addEventListener('click', () => toast('Quick links are set up for this version.')));
   $('#clearRecentSites').addEventListener('click', () => {
     try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
     renderRecents(); toast('Recently visited pages cleared.');

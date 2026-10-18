@@ -7,30 +7,38 @@ on:
       - "README.md"
       - ".gitignore"
       - ".github/workflows/android.yml"
-      - "scripts/convert_to_browser_only.sh"
-      - "scripts/check_browser_only.py"
+      - "scripts/**"
       - "tests/**"
       - "ANDROID_BUILD_GUIDE.md"
+      - "COMPATIBILITY_REPORT.md"
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ANDROID_HOME: ${{ runner.temp }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
+      - name: Run source and workflow regression tests
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/check_browser_only.py
+          bash -n scripts/install_android_sdk.sh
       - name: Install Android SDK platform and build tools
-        run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+        run: bash scripts/install_android_sdk.sh
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
-      - name: Validate browser source and Android manifest (Python-only)
-        run: |
-          python scripts/check_browser_only.py
-      - name: Build debug APK
-        run: gradle -p android assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+          gradle-version: '8.9'
+      - name: Assemble debug APK (no Node.js)
+        run: gradle -p android assembleDebug --no-daemon --stacktrace
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
         with:
           name: shorts-browser-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk

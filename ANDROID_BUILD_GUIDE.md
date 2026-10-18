@@ -1,63 +1,68 @@
-# Replace the old downloader with Shorts Browser 8.0
+# Shorts Browser 8.2.0 — Termux upgrade and APK build
 
-This release removes the old Python/`yt-dlp` short-link service. The Android app is standalone and Node.js-free: it does not use a Node.js backend, npm, npx or a local server. Browser JavaScript runs only inside Android System WebView. APK compilation uses JDK 17, Gradle and the Android SDK.
+This release is designed to update the **existing** GitHub repository. Do not create another repository or run `git init` again. Keep the current `.git` directory.
 
-## A. Update the GitHub repository from Termux
+## 1. Download and apply from Termux
 
-1. Download `shorts_browser_v8_1.zip` to your phone's **Downloads** folder.
-2. Stop the old Python server in Termux with `Ctrl+C`.
-3. Make a backup of the old checkout:
+Download `shorts_browser_v8_2_compatibility_fix.zip` in ChatGPT and save it to your phone's Downloads folder.
 
-   ```bash
-   cd ~
-   cp -a shorts_upgraded "shorts_upgraded_backup_$(date +%Y%m%d_%H%M%S)"
-   ```
+```bash
+termux-setup-storage
+cd ~/shorts-project/shorts_upgraded
+# Optional: back up the previous source directory outside this checkout.
+cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_upgraded_backup
+unzip -o ~/storage/downloads/shorts_browser_v8_2_compatibility_fix.zip -d ~/shorts-project
+```
 
-4. Extract v8.1 over the existing checkout (this keeps its hidden `.git` directory):
+**The ZIP contains `shorts_upgraded/` as its top-level directory.** This overlays the existing files while preserving your existing Git history.
 
-   ```bash
-   unzip -o ~/storage/downloads/shorts_browser_v8_1.zip -d ~
-   cd ~/shorts_upgraded
-   bash scripts/convert_to_browser_only.sh
-   ```
+## 2. Run tests (still no Node.js)
 
-   The migration script removes the no-longer-used Flask UI, link extractor, `yt-dlp` dependency and old tests. Keep the backup until you've tested the new APK.
+```bash
+cd ~/shorts-project/shorts_upgraded
+pkg install python openjdk-17 bash -y
+python -m unittest discover -s tests -v
+python scripts/check_browser_only.py
+bash -n scripts/install_android_sdk.sh
+```
 
-5. Review the change and commit it:
+The tests check the browser markup/launcher SVG, file routes, manifest permissions, Android SDK setup via a mocked local SDK, and Java playback calculations. They do **not** compile the entire Android APK.
 
-   ```bash
-   git status --short
-   git add -A
-   git commit -m "Repurpose Shorts as a standalone browser and local media library"
-   git push
-   ```
+## 3. Upload to the current repository
 
-   If Git asks for your identity, configure a display name and the email associated with your GitHub account. Don't paste an access token into chat.
+```bash
+cd ~/shorts-project/shorts_upgraded
+git status --short
+git add -A
+git commit -m "Upgrade Shorts Browser v8.2.0 and repair APK workflow"
+git push origin main
+```
 
-## B. Build and install the APK
+If `git status` has no changes, confirm you extracted the correct ZIP to `~/shorts-project/`.
 
-1. Open the private repository on GitHub and choose **Actions → Build Android Browser APK → Run workflow**. A push to the changed Android files should also start it automatically.
-2. Wait for the run to finish successfully.
-3. Download `shorts-browser-debug-apk` from the run's Artifacts section and unzip it to get `app-debug.apk`.
-4. Copy the APK to your phone. Install it from your file manager.
-5. If Android reports that the new package conflicts with an already installed Shorts app, uninstall the old APK and install the new one. This may remove old app-specific bookmarks/settings; files in the phone's public Downloads folder are not removed by uninstalling the app.
+## 4. Build, download and install
 
-## C. First run and local files
+1. Open https://github.com/wunmiade69-sudo/shorts-browser/actions
+2. Open the newest **Build Android Browser APK** workflow, triggered by the commit.
+3. After a green success status, download `shorts-browser-debug-apk` under **Artifacts**.
+4. Extract `app-debug.apk` and install it through your phone's file manager. Android may ask you to allow installation from the file manager.
+5. If the APK build fails, use `gh run list --limit 3` to get the newest run ID, then `gh run view RUN_ID --log-failed` to see the exact failure step. Don't re-run an old failed build.
 
-The browser opens directly to its bundled home page. Search terms and website addresses load in the APK's own WebView; they don't use Chrome as a handoff. Use the top tab icon to switch tabs and the reload icon to refresh the current page. The standalone APK does not need the old Python server, Flask, `yt-dlp`, Node.js, npm or `npx`.
+If an old APK has a different debug signing certificate, uninstall the old copy before installing. This can erase app-specific data, so save important bookmarks/settings first.
 
-Open **Library** from the home screen or browser menu:
+## 5. Enhanced video controls
 
-- **Videos** lists accessible video files and opens them in the built-in player.
-- **Music** lists accessible audio files and opens the built-in music player.
-- **PDFs & books** opens PDF and EPUB/TXT readers or lets you choose a document.
-- **Downloads** lets you select your Downloads folder so it can be browsed later. Downloads and the general library use separate folder selections so choosing Movies does not accidentally replace the Downloads location.
-- **Browse a folder** asks Android for permission to that folder and only that folder. You can revoke access in Android settings.
+The offline film player supports:
 
-The first time you open Videos or Music, Android may ask permission to read those media types. You can deny library access and still open a single file with **Open file**.
+- Tap the video once to show/hide controls; double-tap the left or right side to skip back or forward 10 seconds.
+- Swipe horizontally anywhere on the video to scrub through the film, with an onscreen preview.
+- Swipe vertically on the **left** side to change **screen brightness** for this player; swipe on the **right** side to change **media volume**.
+- Tap the brightness (sun) or volume (music note) buttons for an accessible slider.
+- Select a playback speed (0.75×, 1×, 1.25×, 1.5×, or 2×). Support depends on the file codec and device.
+- Tap rotate for landscape or portrait mode.
 
-Websites that expose a direct file link can use Android Download Manager and save to Downloads. The old short-link extractor has intentionally been removed. Some streaming websites don't expose a downloadable file; watch those through their own web player instead. The old short-link input, social-site extraction, and automatic page video scraper are intentionally gone.
+The player's brightness change does **not** modify the Android system-wide brightness preference. Website-hosted video playback remains controlled by the website's own player.
 
-## D. If the APK build fails
+## 6. Troubleshooting
 
-Open the failed GitHub Actions run, expand the failing step, and share the error text (not any secret/token). Don't delete the repository or re-run `git init`; the existing repository is being reused.
+The workflow no longer calls `android-actions/setup-android@v3` or assumes that `sdkmanager` is on `PATH`. Instead it installs pinned Android command-line tools directly and uses an absolute executable path. Its build requires internet access from the GitHub runner to retrieve the SDK, Gradle and AndroidX dependencies. These requirements cannot be fully validated offline.

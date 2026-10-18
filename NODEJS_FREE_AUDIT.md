@@ -1,17 +1,7 @@
-# Node.js-free audit — Shorts Browser 8.0
+# Node.js-free build audit — Shorts Browser 8.2.0
 
-Audit date: 2026-10-18
+Build verification: 2026-10-18. The app uses Android Java and bundled HTML/CSS/JavaScript. Browser JavaScript runs in Android WebView, **not** in Node.js. The app and its CI instructions require no Node.js, npm, npx, or local server.
 
-## Result
+The Android build uses JDK 17, Gradle 8.9, Android Gradle Plugin 8.5.2, Android SDK 34, AndroidX WebKit and AndroidX DocumentFile. Android SDK command-line tools are installed by `scripts/install_android_sdk.sh` with an absolute `sdkmanager` path; no runner-installed `sdkmanager` assumption remains.
 
-The application has no Node.js backend and does not use Node.js, npm, or npx to run or build the APK. Android code is Java; its UI JavaScript runs inside Android System WebView. The APK build uses JDK 17, Gradle 8.9, Android SDK 34, and AndroidX WebKit/DocumentFile.
-
-## Checks applied
-
-- Removed `node --check` from GitHub Actions; CI checks the source with the Python checker and compiles with Gradle.
-- Confirmed no `package.json`, npm/yarn/pnpm lock file, or `node_modules` directory is in the release ZIP.
-- Added regression assertions to `scripts/check_browser_only.py` to reject Node/npm project manifests and Node.js/npm/npx commands in the Android build workflow.
-- Confirmed Gradle dependencies are limited to the Android Gradle Plugin and AndroidX WebKit/DocumentFile.
-- Confirmed the standalone release does not ship the legacy Flask/yt-dlp app or require a local server.
-
-Note: GitHub's hosted runners/actions have their own implementation details, but this project does not require Node.js as an app runtime or build command. JavaScript itself is still used as the browser UI language in WebView, which is different from using Node.js.
+Validation: Python regression tests, mock Android SDK command-line bootstrap, Java playback-math tests, browser document ID checks, SVG/XML parsing, manifest checks, Bash syntax. A real Gradle APK build still needs GitHub Actions / an Android SDK environment. External GitHub Actions themselves may execute their own JavaScript internals, but the application project does not depend on Node.js.

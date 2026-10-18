@@ -48,7 +48,7 @@ public class LibraryActivity extends Activity {
     private final int line = Color.rgb(45, 52, 67);
     private final int ink = Color.rgb(238, 240, 247);
     private final int muted = Color.rgb(145, 155, 173);
-    private final int purple = Color.rgb(132, 93, 245);
+    private final int gold = Color.rgb(200, 151, 44);
     private LinearLayout root;
     private LinearLayout content;
     private String section = "all";
@@ -107,7 +107,7 @@ public class LibraryActivity extends Activity {
             TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.WHITE : muted, section.equals(item[0]));
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(11), dp(10), dp(11), dp(10));
-            tab.setBackground(round(section.equals(item[0]) ? purple : card2, section.equals(item[0]) ? purple : line, 12));
+            tab.setBackground(round(section.equals(item[0]) ? gold : card2, section.equals(item[0]) ? gold : line, 12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
             lp.setMargins(0, 0, dp(6), 0);
             tabs.addView(tab, lp);
@@ -533,7 +533,7 @@ public class LibraryActivity extends Activity {
         row.setOnClickListener(v -> action.run()); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.setMargins(0, 0, 0, dp(8)); content.addView(row, lp);
     }
     private void addPrimary(String label, Runnable action) {
-        TextView button = text(label, 13, Color.WHITE, true); button.setGravity(Gravity.CENTER); button.setBackground(round(purple, purple, 12)); button.setPadding(dp(12), dp(12), dp(12), dp(12)); button.setOnClickListener(v -> action.run());
+        TextView button = text(label, 13, Color.rgb(17, 20, 27), true); button.setGravity(Gravity.CENTER); button.setBackground(round(gold, gold, 12)); button.setPadding(dp(12), dp(12), dp(12), dp(12)); button.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(45)); lp.setMargins(0, 0, 0, dp(9)); content.addView(button, lp);
     }
     private void addSecondary(String label, Runnable action) {
