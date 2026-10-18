@@ -27,3 +27,7 @@ Date: 2026-10-18
 - **Network provisioning from GitHub Actions**: must be confirmed by the next CI run.
 
 This report is not a certification of production readiness or a claim that an APK was produced.
+
+## Workflow validation hotfix
+
+The Android build workflow now uses `github.workspace` (permitted in `jobs.build.env`) instead of `runner.temp` (not permitted in that context). The SDK installer runs after checkout and provisions command-line tools in `.android-sdk/`, ignored by Git. This addresses invalid workflow configuration runs for which GitHub provides no job log. Android APK compilation still requires GitHub Actions or an Android SDK enabled build machine.

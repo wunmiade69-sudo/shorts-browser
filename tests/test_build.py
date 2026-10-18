@@ -20,6 +20,13 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("gradle -p android assembleDebug", workflow)
         self.assertIn("actions/upload-artifact@v4", workflow)
 
+    def test_job_env_uses_allowed_github_context(self):
+        """The runner context is not allowed in jobs.<job_id>.env."""
+        source = (ROOT / ".github/workflows/android.yml").read_text()
+        job_env = source.split("    env:\n", 1)[1].split("    steps:\n", 1)[0]
+        self.assertNotIn("runner.", job_env, "Runner context cannot be used in job env")
+        self.assertIn("${{ github.workspace }}/.android-sdk", (ROOT / ".github/workflows/android.yml").read_text())
+
     def test_shell_script_syntax(self):
         subprocess.run(["bash", "-n", str(ROOT / "scripts/install_android_sdk.sh")], check=True)
 

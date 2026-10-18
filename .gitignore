@@ -24,3 +24,6 @@ dist/
 .DS_Store
 .idea/
 *.iml
+
+# CI SDK installation when using workspace-based Android SDK
+.android-sdk/
