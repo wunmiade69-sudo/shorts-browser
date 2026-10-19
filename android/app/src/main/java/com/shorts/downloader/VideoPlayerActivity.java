@@ -401,7 +401,7 @@ public final class VideoPlayerActivity extends Activity {
 
     private void updateDisplayedTitle(String title) {
         if (header == null || header.getChildCount() < 2) return;
-        String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\.(mp4|mkv|webm|mov|m4v|avi)$", "");
+        String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
         if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+")) displayTitle = "Local video";
         View maybeTitle = header.getChildAt(1);
         if (maybeTitle instanceof TextView) ((TextView) maybeTitle).setText(displayTitle);
