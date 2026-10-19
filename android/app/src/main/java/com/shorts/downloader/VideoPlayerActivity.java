@@ -91,6 +91,12 @@ public final class VideoPlayerActivity extends Activity {
 
         frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(11, 13, 19));
+        // Configuration changes can arrive before the new measured dimensions are ready.
+        frame.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                frame.post(this::updateLayoutForOrientation);
+            }
+        });
         setContentView(frame);
         video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(-1, -1));
@@ -134,6 +140,7 @@ public final class VideoPlayerActivity extends Activity {
         back.setOnClickListener(v -> finish());
         header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
+        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+")) displayTitle = "Local video";
         TextView name = label(displayTitle, 15, WHITE);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -206,14 +213,14 @@ public final class VideoPlayerActivity extends Activity {
         TextView forward = controlButton("+10", "Forward 10 seconds", 48);
         forward.setOnClickListener(v -> skip(SEEK_STEP_MS));
         addWeighted(actionRow, forward);
-        TextView volume = controlButton("VOL", "Volume", 44);
+        TextView volume = controlButton("♪", "Volume", 44);
         volume.setOnClickListener(v -> showAdjustmentDialog(true));
         addWeighted(actionRow, volume);
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
         controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(36)));
-        TextView hint = label("Swipe to seek · Sides adjust sound and light", 11, MUTED);
+        TextView hint = label("Swipe: seek · light · volume", 11, MUTED);
         footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         speedButton = controlButton("1×", "Playback speed", 40);
         speedButton.setTextSize(12);
@@ -314,6 +321,7 @@ public final class VideoPlayerActivity extends Activity {
         mediaPlayer = player;
         video.start();
         updateLayoutForOrientation();
+        frame.post(this::updateLayoutForOrientation);
         updatePlayingState();
         progress.setMax(Math.max(safeDuration(), 1));
         durationLabel.setText(formatTime(safeDuration()));
@@ -389,16 +397,16 @@ public final class VideoPlayerActivity extends Activity {
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
-        updateLayoutForOrientation();
+        if (frame != null) frame.post(this::updateLayoutForOrientation);
     }
 
     private void updateLayoutForOrientation() {
         if (controls == null || header == null || video == null) return;
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         portraitControls = !landscape;
-        rotateButton.setContentDescription(landscape ? "Return to portrait" : "Switch to landscape");
+        rotateButton.setContentDescription(landscape ? "Return to portrait" : "Rotate video to landscape");
         if (landscape) {
-            video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
             FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(64), Gravity.TOP);
             headerParams.setMargins(dp(12), dp(10), dp(12), 0);
             header.setLayoutParams(headerParams);
@@ -408,24 +416,30 @@ public final class VideoPlayerActivity extends Activity {
             setControlsVisible(true);
             scheduleHide();
         } else {
-            int width = getResources().getDisplayMetrics().widthPixels;
-            int height = getResources().getDisplayMetrics().heightPixels;
+            int width = frame.getWidth() > 0 ? frame.getWidth() : getResources().getDisplayMetrics().widthPixels;
+            int height = frame.getHeight() > 0 ? frame.getHeight() : getResources().getDisplayMetrics().heightPixels;
             int movieWidth = mediaPlayer == null ? 0 : mediaPlayer.getVideoWidth();
             int movieHeight = mediaPlayer == null ? 0 : mediaPlayer.getVideoHeight();
-            float aspect = movieWidth > 0 && movieHeight > 0 ? (float) movieHeight / movieWidth : 9f / 16f;
-            int maxStage = Math.max(dp(170), Math.min(Math.round(height * .46f), Math.round(width * 1.15f)));
-            int stage = Math.max(dp(170), Math.min(Math.round(width * aspect), maxStage));
-            int top = dp(77);
-            // In portrait the controls sit directly under the picture, not at the bottom
-            // of an empty full-height VideoView. Wide and portrait films both fit.
-            FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(-1, stage, Gravity.TOP);
-            videoParams.topMargin = top;
+            float aspect = movieWidth > 0 && movieHeight > 0 ? (float) movieWidth / movieHeight : 16f / 9f;
+
+            // A tall video must be fitted and CENTERED, rather than left-aligned in an
+            // overly wide VideoView. Keep room for the transport dock on short screens.
+            int top = dp(78);
+            int bottomSpace = dp(188); // keep a stable, bottom-aligned control dock
+            int availableHeight = Math.max(dp(170), height - top - bottomSpace);
+            int stage = Math.max(dp(170), Math.min(Math.round(width / aspect), availableHeight));
+            int renderedWidth = Math.min(width, Math.max(dp(110), Math.round(stage * aspect)));
+            if (renderedWidth == width && aspect > 0) stage = Math.min(stage, Math.round(width / aspect));
+            FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(
+                    renderedWidth, stage, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            videoParams.topMargin = top + Math.max(0, (availableHeight - stage) / 2);
             video.setLayoutParams(videoParams);
+
             FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP);
             headerParams.setMargins(dp(12), dp(7), dp(12), 0);
             header.setLayoutParams(headerParams);
-            FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-            controlParams.setMargins(dp(10), top + stage + dp(12), dp(10), 0);
+            FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+            controlParams.setMargins(dp(10), 0, dp(10), dp(12));
             controls.setLayoutParams(controlParams);
             setControlsVisible(true);
         }

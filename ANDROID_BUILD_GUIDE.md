@@ -1,17 +1,17 @@
-# Shorts Browser 8.3.0 — Termux upgrade and APK build
+# Shorts Browser 8.5.0 — Termux upgrade and APK build
 
 This release is designed to update the **existing** GitHub repository. Do not create another repository or run `git init` again. Keep the current `.git` directory.
 
 ## 1. Download and apply from Termux
 
-Download `shorts_browser_v8_3_media_upgrade.zip` in ChatGPT and save it to your phone's Downloads folder.
+Download `shorts_browser_v8_5_rotation_download_fix.zip` in ChatGPT and save it to your phone's Downloads folder.
 
 ```bash
 termux-setup-storage
 cd ~/shorts-project/shorts_upgraded
 # Optional: back up the previous source directory outside this checkout.
 cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_upgraded_backup
-unzip -o ~/storage/downloads/shorts_browser_v8_3_media_upgrade.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v8_5_rotation_download_fix.zip -d ~/shorts-project
 ```
 
 **The ZIP contains `shorts_upgraded/` as its top-level directory.** This overlays the existing files while preserving your existing Git history.
@@ -34,7 +34,7 @@ The tests check the browser markup/launcher SVG, file routes, manifest permissio
 cd ~/shorts-project/shorts_upgraded
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v8.3.0 media and download interface"
+git commit -m "Upgrade Shorts Browser v8.5.0 media and download interface"
 git push origin main
 ```
 
@@ -71,10 +71,27 @@ The workflow no longer calls `android-actions/setup-android@v3` or assumes that 
 
 1. Open a website with downloadable media files (search results alone do not guarantee files).
 2. Tap **↓** beside the native browser address field.
-3. Choose one of the listed direct media files, then confirm **Download**.
+3. Tick one or more media files, then choose **Download selected**.
 4. Open **Library → Downloads** to see status and progress. Tap **Refresh downloads** for updated progress. Tap a completed file to play it.
 5. For a site-provided download link, the native download confirmation also works directly.
 
 The scanner only reads file links the current webpage exposes, and does not promise downloads from protected streaming providers.
 
 **Upgrade APK note:** GitHub-hosted debug builds may be signed by different debug keystores. If Android refuses to install over an older debug APK, back up bookmarks/settings before uninstalling the old app. Files already saved in the public Downloads directory are not normally deleted when uninstalling the app.
+
+## 8.5.0 device checks
+
+1. In Music, ensure the timeline and transport controls remain at the bottom while the cover/title stay centred; use both the Next/Previous buttons and swipe gestures on the cover.
+2. Test portrait videos that are **tall** (9:16) and **wide** (16:9). Both should be horizontally centred, with the controls at the lower edge; rotation should use full landscape width.
+3. Confirm voice-note filenames show as “Audio recording” when Android supplies a WhatsApp-style filename.
+4. In Library → Downloads verify the in-app tracker appears (if you still see “Choose your Downloads folder”, check that you actually installed the new APK rather than the older build).
+
+A successful GitHub build confirms APK compilation, not visual perfection. Check on your device before release.
+
+### Verify rotation and downloading
+
+1. Open a tall video, tap Rotate, turn the phone landscape, and confirm the video remains correctly fitted and its controls remain usable. Tap Rotate again to return to portrait.
+2. On a website video, enter full-screen mode, rotate the device, and exit full-screen. The browser should restore its original orientation request.
+3. Test the download button on a website hosting a directly downloadable MP4 (or a link with an HTML `download` attribute). Select a file, open **Library → Downloads**, tap Refresh, and confirm that it finishes and opens.
+4. Test a link without a file extension but with an explicit `download` attribute. Try downloading the same named file twice and verify both entries can complete.
+5. If a website shows zero results, open the actual video page first. Sites offering only DRM streams, segmented playlists, or cross-origin embedded players may not provide direct downloadable files.

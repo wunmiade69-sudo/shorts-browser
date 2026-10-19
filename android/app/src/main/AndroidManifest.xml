@@ -24,7 +24,7 @@
             </intent-filter>
         </activity>
         <activity android:name=".LibraryActivity" android:exported="false" />
-        <activity android:name=".VideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".VideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
         <activity android:name=".MusicPlayerActivity" android:exported="false" />
         <activity android:name=".PdfViewerActivity" android:exported="false" />
         <activity android:name=".BookReaderActivity" android:exported="false" />

@@ -14,10 +14,12 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.FrameLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -94,6 +96,7 @@ public final class MusicPlayerActivity extends Activity {
         playAt(index);
     }
 
+    /** Stable top app bar, centred album art and a bottom-anchored playback dock. */
     private void buildLayout() {
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -101,57 +104,78 @@ public final class MusicPlayerActivity extends Activity {
         setContentView(screen);
 
         LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setPadding(dp(14), dp(10), dp(18), dp(6));
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = control("‹", "Back to library", 44);
-        back.setTextSize(31);
+        toolbar.setPadding(dp(18), dp(12), dp(18), dp(6));
+        TextView back = control("‹", "Back to library", 48);
+        back.setTextSize(32);
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         back.setOnClickListener(v -> finish());
-        TextView heading = label("Music player", 18, INK, true);
-        toolbar.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-        screen.addView(toolbar);
+        TextView heading = label("Now playing", 18, INK, true);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
+        headingParams.setMargins(dp(14), 0, 0, 0);
+        toolbar.addView(heading, headingParams);
+        screen.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(76)));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(false);
-        screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout body = new LinearLayout(this);
-        body.setPadding(dp(26), dp(22), dp(26), dp(32));
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setGravity(Gravity.CENTER_HORIZONTAL);
-        scroll.addView(body, new ScrollView.LayoutParams(-1, -1));
+        // Album/title remain vertically centred in the space above the bottom controls.
+        ScrollView coverScroll = new ScrollView(this);
+        coverScroll.setFillViewport(true);
+        coverScroll.setVerticalScrollBarEnabled(false);
+        screen.addView(coverScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout coverColumn = new LinearLayout(this);
+        coverColumn.setOrientation(LinearLayout.VERTICAL);
+        coverColumn.setGravity(Gravity.CENTER);
+        coverColumn.setPadding(dp(24), dp(10), dp(24), dp(10));
+        coverScroll.addView(coverColumn, new ScrollView.LayoutParams(-1, -1));
 
-        TextView art = label("♫", 64, Color.rgb(22, 23, 31), true);
-        art.setGravity(Gravity.CENTER);
-        GradientDrawable artwork = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.rgb(245, 207, 116), Color.rgb(194, 143, 38)});
-        artwork.setCornerRadius(dp(24));
-        art.setBackground(artwork);
-        int width = getResources().getDisplayMetrics().widthPixels;
-        int coverSize = Math.min(dp(180), Math.round(width * .45f));
-        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(coverSize, coverSize);
-        artParams.setMargins(0, dp(12), 0, dp(26));
-        body.addView(art, artParams);
+        FrameLayout cover = new FrameLayout(this);
+        GradientDrawable artBackground = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(247, 210, 119), Color.rgb(197, 145, 43)});
+        artBackground.setCornerRadius(dp(28));
+        cover.setBackground(artBackground);
+        cover.setClipToOutline(true);
+        cover.setContentDescription("Album art. Swipe left for next song, right for previous song.");
+        cover.setClickable(true);
+        cover.setFocusable(true);
+        TextView note = label("♫", 72, Color.rgb(22, 23, 31), true);
+        note.setGravity(Gravity.CENTER);
+        cover.addView(note, new FrameLayout.LayoutParams(-1, -1));
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int artSize = Math.min(dp(248), Math.min(Math.round(screenWidth * .64f),
+                Math.max(dp(132), Math.round(screenHeight * .26f))));
+        LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(artSize, artSize);
+        coverParams.setMargins(0, dp(10), 0, dp(26));
+        coverColumn.addView(cover, coverParams);
+        installCoverSwipe(cover);
 
-        title = label("Loading music", 20, INK, true);
+        title = label("Loading music", 21, INK, true);
         title.setGravity(Gravity.CENTER);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        body.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        coverColumn.addView(title, new LinearLayout.LayoutParams(-1, -2));
         caption = label("Your library", 12, MUTED, false);
         caption.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams c = new LinearLayout.LayoutParams(-1, dp(34));
-        c.topMargin = dp(6);
-        body.addView(caption, c);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, dp(28));
+        captionParams.topMargin = dp(6);
+        coverColumn.addView(caption, captionParams);
+
+        // This playback dock always sits at the bottom of the usable screen.
+        LinearLayout dock = new LinearLayout(this);
+        dock.setOrientation(LinearLayout.VERTICAL);
+        dock.setPadding(dp(16), dp(16), dp(16), dp(18));
+        GradientDrawable dockBackground = new GradientDrawable();
+        dockBackground.setColor(Color.rgb(18, 22, 31));
+        dockBackground.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
+        dock.setBackground(dockBackground);
+        screen.addView(dock, new LinearLayout.LayoutParams(-1, -2));
 
         timeline = new SeekBar(this);
         timeline.setContentDescription("Music timeline");
         timeline.setProgressTintList(ColorStateList.valueOf(GOLD));
         timeline.setThumbTintList(ColorStateList.valueOf(GOLD));
         timeline.setProgressBackgroundTintList(ColorStateList.valueOf(Color.rgb(74, 81, 97)));
-        LinearLayout.LayoutParams timelineParams = new LinearLayout.LayoutParams(-1, dp(44));
-        timelineParams.topMargin = dp(13);
-        body.addView(timeline, timelineParams);
+        dock.addView(timeline, new LinearLayout.LayoutParams(-1, dp(40)));
         timeline.setEnabled(false);
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onStartTrackingTouch(SeekBar bar) { seeking = true; }
@@ -171,36 +195,63 @@ public final class MusicPlayerActivity extends Activity {
         total = label("0:00", 12, MUTED, false);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1));
         times.addView(total);
-        body.addView(times, new LinearLayout.LayoutParams(-1, dp(30)));
+        dock.addView(times, new LinearLayout.LayoutParams(-1, dp(26)));
 
         LinearLayout transport = new LinearLayout(this);
-        transport.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams transportParams = new LinearLayout.LayoutParams(-1, dp(66));
-        transportParams.setMargins(0, dp(17), 0, dp(14));
-        body.addView(transport, transportParams);
-        previous = control("|‹", "Previous song", 44);
-        TextView rewind = control("−10", "Rewind 10 seconds", 44);
-        play = control("▶", "Play music", 58);
+        transport.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(70));
+        rowParams.topMargin = dp(12);
+        dock.addView(transport, rowParams);
+        previous = control("|◀", "Previous song", 48);
+        TextView rewind = control("−10", "Rewind 10 seconds", 48);
+        play = control("▶", "Play music", 64);
         play.setTextColor(BG);
-        play.setTextSize(29);
+        play.setTextSize(27);
         play.setBackground(shape(GOLD, 50));
-        TextView forward = control("+10", "Forward 10 seconds", 44);
-        next = control("›|", "Next song", 44);
+        TextView forward = control("+10", "Forward 10 seconds", 48);
+        next = control("▶|", "Next song", 48);
         for (TextView button : new TextView[]{previous, rewind, play, forward, next}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, button == play ? dp(62) : dp(52), 1);
-            lp.setMargins(dp(3), 0, dp(3), 0);
+            int height = button == play ? 64 : 50;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(height), button == play ? 1.2f : 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
             transport.addView(button, lp);
         }
-        previous.setOnClickListener(v -> previousSong());
-        rewind.setOnClickListener(v -> skip(-10_000));
-        play.setOnClickListener(v -> toggle());
-        forward.setOnClickListener(v -> skip(10_000));
-        next.setOnClickListener(v -> nextSong());
-        previous.setEnabled(false); next.setEnabled(false);
-        play.setEnabled(false);
-        TextView hint = label("Use the timeline to seek · Volume keys adjust sound", 11, MUTED, false);
+        previous.setOnClickListener(v -> { previousSong(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
+        rewind.setOnClickListener(v -> { skip(-10_000); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
+        play.setOnClickListener(v -> { toggle(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
+        forward.setOnClickListener(v -> { skip(10_000); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
+        next.setOnClickListener(v -> { nextSong(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
+        previous.setEnabled(false); next.setEnabled(false); play.setEnabled(false);
+        TextView hint = label("Swipe album art to change tracks", 11, MUTED, false);
         hint.setGravity(Gravity.CENTER);
-        body.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, dp(23));
+        hintParams.topMargin = dp(7);
+        dock.addView(hint, hintParams);
+    }
+
+    private void installCoverSwipe(View cover) {
+        final float[] startX = {0};
+        final float[] startY = {0};
+        cover.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    startX[0] = event.getX(); startY[0] = event.getY();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    float dx = event.getX() - startX[0];
+                    float dy = event.getY() - startY[0];
+                    if (Math.abs(dx) >= dp(55) && Math.abs(dx) > Math.abs(dy) * 1.3f) {
+                        if (dx < 0) nextSong(); else previousSong();
+                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    } else if (Math.abs(dx) < dp(16) && Math.abs(dy) < dp(16)) {
+                        v.performClick();
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL: return true;
+                default: return true;
+            }
+        });
+        cover.setOnClickListener(v -> toggle());
     }
 
     private void playAt(int track) {
@@ -210,7 +261,7 @@ public final class MusicPlayerActivity extends Activity {
         seeking = false;
         releasePlayer();
         title.setText(cleanTitle(names.get(index)));
-        caption.setText(uris.size() > 1 ? "Track " + (index + 1) + " of " + uris.size() + " · Your library" : "Playing from your library");
+        caption.setText(uris.size() > 1 ? "Track " + (index + 1) + " / " + uris.size() : "Your library");
         timeline.setProgress(0); timeline.setEnabled(false);
         elapsed.setText("0:00"); total.setText("0:00");
         play.setEnabled(false); play.setText("▶");
@@ -249,10 +300,7 @@ public final class MusicPlayerActivity extends Activity {
         } catch (Exception e) { releasePlayer(); toast("Couldn't open this music file."); }
     }
 
-    private void previousSong() {
-        if (prepared && player != null && player.getCurrentPosition() > 3_000) skip(-player.getCurrentPosition());
-        else if (index > 0) playAt(index - 1);
-    }
+    private void previousSong() { if (index > 0) playAt(index - 1); }
     private void nextSong() { if (index + 1 < uris.size()) playAt(index + 1); }
     private void toggle() {
         if (!prepared || player == null) return;
@@ -285,6 +333,8 @@ public final class MusicPlayerActivity extends Activity {
         if (original == null || original.trim().isEmpty()) return "Untitled track";
         String result = original.replaceFirst("(?i)\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$", "");
         result = result.replace('_', ' ').replaceAll("\\s+", " ").trim();
+        // WhatsApp-style audio IDs are not useful as titles; use a concise readable label.
+        if (result.matches("(?i)AUD[- ]?[0-9]{8}[- ]?WA[0-9]+")) return "Audio recording";
         return result.isEmpty() ? "Untitled track" : result;
     }
     private TextView label(String name, float size, int color, boolean bold) {

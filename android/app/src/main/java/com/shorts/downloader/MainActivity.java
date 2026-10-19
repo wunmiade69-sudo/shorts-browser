@@ -47,6 +47,7 @@ import org.json.JSONObject;
 import java.net.URLEncoder;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Standalone Android browser shell. The home page is bundled in the APK, so the browser
@@ -64,6 +65,7 @@ public class MainActivity extends Activity {
     private static final int MAX_TABS = 12;
     private static final int REQ_WRITE_STORAGE = 31;
     private static final int REQ_NOTIFICATIONS = 32;
+    private static final AtomicInteger DOWNLOAD_SERIAL = new AtomicInteger();
 
     private WebViewAssetLoader assetLoader;
     private WebView webView;
@@ -77,6 +79,7 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullScreenCallback;
     private FrameLayout fullScreenContainer;
     private int previousSystemUiVisibility = 0;
+    private int previousOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private boolean desktopMode = false;
 
     @Override
@@ -567,7 +570,7 @@ public class MainActivity extends Activity {
         final WebView current = webView;
         if (current == null || current.getUrl() == null || isTrustedAppPage(current.getUrl())) {
             new AlertDialog.Builder(this).setTitle("Page downloads")
-                    .setMessage("Open a website containing a direct media file, then tap the download icon.")
+                    .setMessage("Search for a video, open its webpage, then tap ↓ beside the address bar. You can select files offered for direct download. A search-results page may not contain the actual video file.")
                     .setPositiveButton("OK", null).show();
             return;
         }
@@ -579,29 +582,39 @@ public class MainActivity extends Activity {
             ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
             if (found.isEmpty()) {
                 new AlertDialog.Builder(this).setTitle("No direct downloads found")
-                        .setMessage("This page doesn't expose a supported audio or video file link. Try the website's own download option. Protected streams and playlists aren't supported.")
+                        .setMessage("No directly downloadable files were found here. Open a video result's own webpage and tap ↓ again. Some sites only stream video and don't offer downloadable files; protected streams aren't supported.")
                         .setPositiveButton("OK", null).show();
                 return;
             }
             String[] labels = new String[found.size()];
+            boolean[] selected = new boolean[found.size()];
             for (int i = 0; i < found.size(); i++) labels[i] = found.get(i).title;
             new AlertDialog.Builder(this)
-                    .setTitle(found.size() + (found.size() == 1 ? " file available" : " files available"))
-                    .setItems(labels, (dialog, position) -> {
-                        PageMediaScanner.Entry entry = found.get(position);
-                        new AlertDialog.Builder(this)
-                                .setTitle("Download this file?")
-                                .setMessage(entry.title)
-                                .setNegativeButton("Cancel", null)
-                                .setPositiveButton("Download", (d, w) -> enqueueBrowserDownload(
-                                        entry.url, current.getSettings().getUserAgentString(), null, null))
-                                .show();
-                    })
-                    .setNegativeButton("Close", null).show();
+                    .setTitle(found.size() + (found.size() == 1 ? " media file found" : " media files found"))
+                    .setMultiChoiceItems(labels, selected, (dialog, position, isChecked) -> selected[position] = isChecked)
+                    .setNegativeButton("Cancel", null)
+                    .setNeutralButton("View downloads", (dialog, which) -> openLibrary("downloads"))
+                    .setPositiveButton("Download selected", (dialog, which) -> {
+                        int queued = 0;
+                        for (int i = 0; i < found.size(); i++) {
+                            if (!selected[i]) continue;
+                            PageMediaScanner.Entry entry = found.get(i);
+                            enqueueBrowserDownload(entry.url, current.getSettings().getUserAgentString(),
+                                    null, null, scannedUrl);
+                            queued++;
+                        }
+                        if (queued == 0) toast("Select at least one media file first.");
+                        else openLibrary("downloads");
+                    }).show();
         });
     }
 
     private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType) {
+        enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType,
+                webView == null ? null : webView.getUrl());
+    }
+
+    private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType, String pageUrl) {
         Uri uri = safeUri(url);
         if (uri == null || !isHttpPage(uri)) { toast("This download link isn't supported."); return; }
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
@@ -627,9 +640,14 @@ public class MainActivity extends Activity {
             if (userAgent != null && !userAgent.trim().isEmpty()) request.addRequestHeader("User-Agent", userAgent);
             String cookies = CookieManager.getInstance().getCookie(url);
             if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
-            String referer = webView == null ? null : webView.getUrl();
+            String referer = pageUrl;
             if (referer != null && isHttpPage(safeUri(referer))) request.addRequestHeader("Referer", referer);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+            // Android DownloadManager does not overwrite existing file names. Give the
+            // actual destination a unique suffix but keep the friendly title in-app.
+            int dot = name.lastIndexOf('.');
+            String suffix = "_" + System.currentTimeMillis() + "_" + DOWNLOAD_SERIAL.incrementAndGet();
+            String savedName = dot > 0 ? name.substring(0, dot) + suffix + name.substring(dot) : name + suffix;
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, savedName);
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Android download service is unavailable.");
             long id = manager.enqueue(request);
@@ -666,6 +684,9 @@ public class MainActivity extends Activity {
     private void showFullScreenVideo(View customView, WebChromeClient.CustomViewCallback callback) {
         if (fullScreenView != null) { callback.onCustomViewHidden(); return; }
         fullScreenView = customView; fullScreenCallback = callback;
+        previousOrientation = getRequestedOrientation();
+        // Full-screen website videos can follow the physical device rotation.
+        setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR);
         View decor = getWindow().getDecorView();
         previousSystemUiVisibility = decor.getSystemUiVisibility();
         fullScreenContainer = new FrameLayout(this); fullScreenContainer.setBackgroundColor(Color.BLACK);
@@ -684,6 +705,7 @@ public class MainActivity extends Activity {
             decor.setSystemUiVisibility(previousSystemUiVisibility);
         } catch (Exception ignored) {}
         try { if (fullScreenCallback != null) fullScreenCallback.onCustomViewHidden(); } catch (Exception ignored) {}
+        setRequestedOrientation(previousOrientation);
         fullScreenView = null; fullScreenCallback = null; fullScreenContainer = null;
     }
 

@@ -1,4 +1,4 @@
-# Shorts Browser 8.3.0 — Android browser and local library
+# Shorts Browser 8.5.0 — Android browser and local library
 
 Shorts Browser is being repurposed from the old short-link downloader into a standalone Android browser with a private local media library. **The browser APK no longer requires Termux, Flask, yt-dlp, Node.js, npm, or any local server.** Browser JavaScript runs inside Android System WebView; it is not a Node.js backend. APK builds use JDK 17, Gradle, and the Android SDK.
 
@@ -11,7 +11,7 @@ Shorts Browser is being repurposed from the old short-link downloader into a sta
 - **PDF reader:** Opens a selected PDF in the built-in page-by-page reader.
 - **Novel and ebook reader:** Opens EPUB and TXT files in a built-in text reader with adjustable font size and saved reading position. HTML/Markdown text files are also supported.
 - **File manager:** Browse a folder that you explicitly select, reopen it later, or use Android's file picker to open an individual file. The app remembers a selected library folder. Browser downloads are managed inside the Downloads section. Unsupported office formats can be handed to another compatible app.
-- **Downloads:** A dedicated ↓ button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The selection dialog shows the number found and confirms each choice. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
+- **Downloads:** A dedicated ↓ button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The selection dialog shows the number found, supports choosing several files, and requires explicit confirmation. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
 
 The old short-link extraction flow, link-preview card, `yt-dlp` dependency and Python server are not part of this release.
 
@@ -52,13 +52,23 @@ Tap to show or hide playback controls, double tap the left/right side to skip ±
 
 For current test results and remaining verification requirements, see `COMPATIBILITY_REPORT.md`. For existing Termux checkouts, follow `ANDROID_BUILD_GUIDE.md`.
 
-## New in 8.3.0
+## Previous improvements retained
 
 - A download arrow in the native address bar scans the currently open webpage for **direct, exposed** media files. It does not extract segmented streams, bypass subscriptions, or defeat DRM. Only download material you are allowed to save.
 - Library → Downloads displays browser-initiated transfers with status and progress, and opens completed files without requiring a manual Downloads folder selection. It does not index old files downloaded by other apps.
 - Music player uses a consistent dark/gold layout, cleaned-up filenames, Back, Previous, Next, −10/+10, Play/Pause and seek. Previous/Next work with music opened from the media list or a selected folder. Opening just one file has no adjacent track queue.
-- In portrait, local-video controls stay immediately below the video instead of at the bottom of a large empty screen. In landscape, the video occupies the screen and controls hide during playback.
+- In portrait, the video is fitted centrally with its aspect ratio preserved and a stable playback dock at the bottom of the screen. In landscape, the video occupies the screen and controls hide during playback.
 - Library filter tabs scroll horizontally, so Downloads stays reachable on narrow phones.
 - AndroidX support is explicitly enabled in `android/gradle.properties`.
 
 **Verification:** Offline source/regression tests pass; a complete Android APK compile and real-device media/download test are still required before release.
+
+## New in 8.5.0 — rotation and web downloads
+
+- **Rotation:** The local video player recalculates its fitted video area after every layout or orientation change, including screen-size changes. The rotate control switches between landscape and portrait. Full-screen video on websites can follow device rotation, and the previous orientation preference is restored upon exit.
+- **Download discovery:** The browser scans currently visible links, HTML media/source elements, and playing-media URLs. It also detects explicit download links whose URL has no extension and directly-addressed media files, while excluding manifest playlists and protected streams.
+- **Batch selection:** The download arrow now shows how many direct media URLs were found and allows selecting several in one dialog. You must open an actual video page; search results alone generally do not expose file URLs.
+- **Reliability:** New downloads use unique on-disk filenames so a second download does not fail merely because a same-named file already exists. The in-app Downloads list reports relevant Android Download Manager errors, including failed HTTP requests and insufficient space.
+- **No Node.js:** Browser UI JavaScript runs only inside Android WebView. The project and CI build do not require Node.js, npm, or npx.
+
+**Device verification remains necessary.** Some sites block direct downloads, use protected streaming formats, or require access that Android Download Manager cannot reproduce. The app does not bypass those restrictions.

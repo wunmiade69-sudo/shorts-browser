@@ -276,6 +276,7 @@ public class LibraryActivity extends Activity {
     private void addTrackedDownload(DownloadManager manager, DownloadStore.Item item) {
         int status = -1;
         long complete = 0, total = -1;
+        int reason = 0;
         if (manager != null) {
             DownloadManager.Query query = new DownloadManager.Query().setFilterById(item.id);
             try (Cursor cursor = manager.query(query)) {
@@ -283,6 +284,8 @@ public class LibraryActivity extends Activity {
                     int statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
                     int currentIndex = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
                     int totalIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                    int reasonIndex = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
+                    if (reasonIndex >= 0) reason = cursor.getInt(reasonIndex);
                     if (statusIndex >= 0) status = cursor.getInt(statusIndex);
                     if (currentIndex >= 0) complete = cursor.getLong(currentIndex);
                     if (totalIndex >= 0) total = cursor.getLong(totalIndex);
@@ -292,7 +295,7 @@ public class LibraryActivity extends Activity {
         final int state = status;
         String detail;
         if (status == DownloadManager.STATUS_SUCCESSFUL) detail = "Ready to open";
-        else if (status == DownloadManager.STATUS_FAILED) detail = "Download failed";
+        else if (status == DownloadManager.STATUS_FAILED) detail = downloadFailureReason(reason);
         else if (status == DownloadManager.STATUS_RUNNING) detail = total > 0 ?
                 "Downloading · " + Math.min(100, 100 * complete / total) + "%" : "Downloading";
         else if (status == DownloadManager.STATUS_PAUSED) detail = "Paused · waiting for connection";
@@ -307,6 +310,17 @@ public class LibraryActivity extends Activity {
             String mime = manager.getMimeTypeForDownloadedFile(item.id);
             openDocumentUri(downloaded, item.title, mime);
         });
+    }
+
+    private String downloadFailureReason(int reason) {
+        if (reason == DownloadManager.ERROR_HTTP_DATA_ERROR) return "Failed · network or server error";
+        if (reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) return "Failed · not enough storage space";
+        if (reason == DownloadManager.ERROR_CANNOT_RESUME) return "Failed · server cannot resume transfer";
+        if (reason == DownloadManager.ERROR_FILE_ALREADY_EXISTS) return "Failed · a file with this name already exists";
+        if (reason == DownloadManager.ERROR_FILE_ERROR || reason == DownloadManager.ERROR_DEVICE_NOT_FOUND)
+            return "Failed · couldn't save file";
+        if (reason >= 400 && reason <= 599) return "Failed · website returned HTTP " + reason;
+        return "Download failed · check connection or file link";
     }
 
     private void renderMedia(Uri collection, String kind) {
