@@ -647,7 +647,7 @@ public final class StorageCleanerActivity extends Activity {
                 "move to Android Trash" : "permanently delete";
         StringBuilder preview = new StringBuilder();
         for (int i = 0; i < Math.min(4, chosen.size()); i++) {
-            preview.append("\n• ").append(chosen.get(i).name);
+            preview.append("\n• ").append(chosen.get(i).title);
         }
         if (chosen.size() > 4) preview.append("\n… and ").append(chosen.size() - 4).append(" more");
         if (isMediaMode() && Build.VERSION.SDK_INT < 30) {
