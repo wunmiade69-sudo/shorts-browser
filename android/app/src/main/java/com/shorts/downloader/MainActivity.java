@@ -4,11 +4,14 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.DownloadManager;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -21,6 +24,8 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -34,8 +39,13 @@ import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.CheckBox;
+import android.widget.Button;
+import android.widget.ScrollView;
+import android.widget.ImageView;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -105,9 +115,12 @@ public class MainActivity extends Activity {
         root.addView(browserBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(54)));
 
-        addBrowserButton("‹", "Back", () -> { if (webView != null && webView.canGoBack()) webView.goBack(); });
-        addBrowserButton("›", "Forward", () -> { if (webView != null && webView.canGoForward()) webView.goForward(); });
-        addBrowserButton("⌂", "Home", this::goHome);
+        addBrowserButton(R.drawable.ic_nav_back, "Back", false,
+                () -> { if (webView != null && webView.canGoBack()) webView.goBack(); });
+        // The home icon is hidden only on narrow screens to preserve an editable address bar.
+        if (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density >= 380f) {
+            addBrowserButton(R.drawable.ic_nav_home, "Home", false, this::goHome);
+        }
 
         addressInput = new EditText(this);
         addressInput.setSingleLine(true);
@@ -135,15 +148,9 @@ public class MainActivity extends Activity {
             }
             return false;
         });
-        addBrowserButton("↻", "Reload page", () -> {
-            if (webView != null) {
-                if (isTrustedAppPage(webView.getUrl())) webView.loadUrl(HOME_URL);
-                else webView.reload();
-            }
-        });
-        addBrowserButton("↓", "Find downloadable media on this page", this::showPageDownloads);
-        addBrowserButton("▢", "Tabs", this::showTabsDialog);
-        addBrowserButton("⋮", "Browser menu", this::showBrowserMenu);
+        addBrowserButton(R.drawable.ic_nav_download, "Find direct page downloads", true, this::showPageDownloads);
+        addBrowserButton(R.drawable.ic_nav_tabs, "Tabs", false, this::showTabsDialog);
+        addBrowserButton(R.drawable.ic_nav_menu, "Browser menu", false, this::showBrowserMenu);
 
         webContainer = new LinearLayout(this);
         webContainer.setOrientation(LinearLayout.VERTICAL);
@@ -439,20 +446,23 @@ public class MainActivity extends Activity {
     }
 
     private void showBrowserMenu() {
-        String[] items = {"Open library", "Open downloads", "New tab", "Open tabs", "Close current tab", "Default search engine", "Bookmark this page", "Bookmarks", "Browsing history", desktopMode ? "Use mobile websites" : "Request desktop websites", "Clear website data"};
+        String[] items = {"Home", "Forward page", "Reload page", "Open library", "Open downloads", "New tab", "Open tabs", "Close current tab", "Default search engine", "Bookmark this page", "Bookmarks", "Browsing history", desktopMode ? "Use mobile websites" : "Request desktop websites", "Clear website data"};
         new AlertDialog.Builder(this).setTitle("Shorts Browser").setItems(items, (dialog, which) -> {
             switch (which) {
-                case 0: openLibrary("all"); break;
-                case 1: openLibrary("downloads"); break;
-                case 2: createNewTab(HOME_URL); break;
-                case 3: showTabsDialog(); break;
-                case 4: closeCurrentTab(); break;
-                case 5: showSearchEngineDialog(); break;
-                case 6: addBookmark(); break;
-                case 7: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
-                case 8: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); break;
-                case 9: toggleDesktopMode(); break;
-                case 10: showClearDataDialog(); break;
+                case 0: goHome(); break;
+                case 1: if (webView != null && webView.canGoForward()) webView.goForward(); break;
+                case 2: if (webView != null) webView.reload(); break;
+                case 3: openLibrary("all"); break;
+                case 4: openLibrary("downloads"); break;
+                case 5: createNewTab(HOME_URL); break;
+                case 6: showTabsDialog(); break;
+                case 7: closeCurrentTab(); break;
+                case 8: showSearchEngineDialog(); break;
+                case 9: addBookmark(); break;
+                case 10: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
+                case 11: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); break;
+                case 12: toggleDesktopMode(); break;
+                case 13: showClearDataDialog(); break;
             }
         }).show();
     }
@@ -586,27 +596,175 @@ public class MainActivity extends Activity {
                         .setPositiveButton("OK", null).show();
                 return;
             }
-            String[] labels = new String[found.size()];
-            boolean[] selected = new boolean[found.size()];
-            for (int i = 0; i < found.size(); i++) labels[i] = found.get(i).title;
-            new AlertDialog.Builder(this)
-                    .setTitle(found.size() + (found.size() == 1 ? " media file found" : " media files found"))
-                    .setMultiChoiceItems(labels, selected, (dialog, position, isChecked) -> selected[position] = isChecked)
-                    .setNegativeButton("Cancel", null)
-                    .setNeutralButton("View downloads", (dialog, which) -> openLibrary("downloads"))
-                    .setPositiveButton("Download selected", (dialog, which) -> {
-                        int queued = 0;
-                        for (int i = 0; i < found.size(); i++) {
-                            if (!selected[i]) continue;
-                            PageMediaScanner.Entry entry = found.get(i);
-                            enqueueBrowserDownload(entry.url, current.getSettings().getUserAgentString(),
-                                    null, null, scannedUrl);
-                            queued++;
-                        }
-                        if (queued == 0) toast("Select at least one media file first.");
-                        else openLibrary("downloads");
-                    }).show();
+            showDownloadSelectionSheet(current, scannedUrl, found);
         });
+    }
+
+    /** Generic slide-out download selector for files exposed directly by the current page.
+     * This changes presentation only; it does not bypass website protections or access media streams.
+     */
+    private void showDownloadSelectionSheet(WebView source, String pageUrl, ArrayList<PageMediaScanner.Entry> entries) {
+        if (entries.isEmpty()) return;
+        final int GOLD = Color.rgb(239, 192, 81);
+        final int WHITE = Color.rgb(242, 244, 248);
+        final int MUTED = Color.rgb(158, 168, 184);
+        final int PANEL = Color.rgb(17, 21, 30);
+        final Dialog dialog = new Dialog(this);
+
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackground(panelShape(PANEL, 22));
+        sheet.setPadding(dp(18), dp(20), dp(18), dp(24));
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView titleIcon = new ImageView(this);
+        titleIcon.setImageResource(R.drawable.ic_nav_download);
+        titleIcon.setColorFilter(GOLD);
+        titleIcon.setPadding(dp(9), dp(9), dp(9), dp(9));
+        titleIcon.setBackground(panelShape(Color.rgb(54, 45, 28), 13));
+        heading.addView(titleIcon, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout headingText = new LinearLayout(this);
+        headingText.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
+        headingParams.setMargins(dp(11), 0, 0, 0);
+        TextView title = sheetText("Available files", 19, WHITE);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        headingText.addView(title);
+        TextView subtitle = sheetText(entries.size() + (entries.size() == 1 ? " direct media link" : " direct media links"), 12, MUTED);
+        headingText.addView(subtitle);
+        heading.addView(headingText, headingParams);
+        TextView close = sheetText("×", 27, WHITE);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Close downloads panel");
+        close.setBackground(panelShape(Color.rgb(37, 43, 56), 12));
+        close.setClickable(true); close.setFocusable(true);
+        close.setOnClickListener(v -> dialog.dismiss());
+        heading.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        sheet.addView(heading, new LinearLayout.LayoutParams(-1, dp(58)));
+
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.rgb(45, 52, 66));
+        LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, dp(1));
+        dividerParams.setMargins(0, dp(14), 0, dp(8));
+        sheet.addView(divider, dividerParams);
+
+        CheckBox selectAll = new CheckBox(this);
+        selectAll.setText("Select all files");
+        selectAll.setTextSize(13);
+        selectAll.setTextColor(WHITE);
+        selectAll.setButtonTintList(ColorStateList.valueOf(GOLD));
+        sheet.addView(selectAll, new LinearLayout.LayoutParams(-1, dp(48)));
+
+        ScrollView scrolling = new ScrollView(this);
+        scrolling.setFillViewport(false);
+        scrolling.setVerticalScrollBarEnabled(false);
+        LinearLayout fileList = new LinearLayout(this);
+        fileList.setOrientation(LinearLayout.VERTICAL);
+        fileList.setPadding(0, dp(4), 0, dp(8));
+        scrolling.addView(fileList);
+        sheet.addView(scrolling, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        ArrayList<CheckBox> checkboxes = new ArrayList<>();
+        boolean[] selected = new boolean[entries.size()];
+        Button download = new Button(this);
+        download.setTextSize(13);
+        download.setAllCaps(false);
+        download.setTextColor(Color.rgb(25, 27, 31));
+        download.setBackground(panelShape(GOLD, 13));
+        Runnable refresh = () -> {
+            int count = 0;
+            for (boolean item : selected) if (item) count++;
+            download.setText(count == 0 ? "Select files" : "Download " + count + (count == 1 ? " file" : " files"));
+            download.setEnabled(count > 0);
+            download.setAlpha(count > 0 ? 1f : .5f);
+        };
+        for (int i = 0; i < entries.size(); i++) {
+            final int position = i;
+            CheckBox checkbox = new CheckBox(this);
+            checkbox.setText(entries.get(i).title);
+            checkbox.setTextSize(13);
+            checkbox.setTextColor(WHITE);
+            checkbox.setMaxLines(3);
+            checkbox.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            checkbox.setGravity(Gravity.CENTER_VERTICAL);
+            checkbox.setPadding(dp(10), dp(10), dp(10), dp(10));
+            checkbox.setButtonTintList(ColorStateList.valueOf(GOLD));
+            checkbox.setBackground(panelShape(Color.rgb(28, 34, 46), 13));
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+            itemParams.setMargins(0, 0, 0, dp(8));
+            fileList.addView(checkbox, itemParams);
+            checkboxes.add(checkbox);
+            checkbox.setOnCheckedChangeListener((view, isChecked) -> {
+                selected[position] = isChecked;
+                refresh.run();
+            });
+        }
+        selectAll.setOnCheckedChangeListener((view, checked) -> {
+            for (CheckBox checkbox : checkboxes) checkbox.setChecked(checked);
+            refresh.run();
+        });
+        refresh.run();
+
+        TextView note = sheetText("Only files offered directly by the website can be saved.", 11, MUTED);
+        note.setPadding(0, dp(10), 0, dp(14));
+        sheet.addView(note, new LinearLayout.LayoutParams(-1, -2));
+        Button downloads = new Button(this);
+        downloads.setText("View downloads");
+        downloads.setTextSize(13);
+        downloads.setAllCaps(false);
+        downloads.setTextColor(WHITE);
+        downloads.setBackground(panelShape(Color.rgb(41, 48, 62), 13));
+        downloads.setOnClickListener(v -> { dialog.dismiss(); openLibrary("downloads"); });
+        sheet.addView(downloads, new LinearLayout.LayoutParams(-1, dp(47)));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(50));
+        actionParams.topMargin = dp(9);
+        sheet.addView(download, actionParams);
+        download.setOnClickListener(v -> {
+            if (source != webView || !pageUrl.equals(source.getUrl())) {
+                toast("The page changed. Scan it again before downloading.");
+                dialog.dismiss();
+                return;
+            }
+            int queued = 0;
+            for (int i = 0; i < entries.size(); i++) {
+                if (!selected[i]) continue;
+                enqueueBrowserDownload(entries.get(i).url, source.getSettings().getUserAgentString(),
+                        null, null, pageUrl);
+                queued++;
+            }
+            dialog.dismiss();
+            if (queued > 0) openLibrary("downloads");
+        });
+
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.60f);
+        }
+        dialog.show();
+        if (window != null) {
+            int screenWidth = getResources().getDisplayMetrics().widthPixels;
+            window.setGravity(Gravity.RIGHT | Gravity.TOP);
+            window.setLayout(Math.min(screenWidth - dp(12), dp(410)), -1);
+        }
+    }
+
+    private GradientDrawable panelShape(int fillColor, int radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fillColor);
+        drawable.setCornerRadius(dp(radiusDp));
+        return drawable;
+    }
+
+    private TextView sheetText(String value, int sizeSp, int color) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(sizeSp);
+        view.setTextColor(color);
+        return view;
     }
 
     private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType) {
@@ -672,12 +830,22 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void addBrowserButton(String glyph, String description, Runnable action) {
-        TextView button = new TextView(this);
-        button.setText(glyph); button.setTextSize(22); button.setTextColor(Color.rgb(206, 211, 225));
-        button.setGravity(Gravity.CENTER); button.setContentDescription(description); button.setFocusable(true); button.setClickable(true);
-        button.setPadding(dp(3), 0, dp(3), 0);
-        browserBar.addView(button, new LinearLayout.LayoutParams(dp(29), dp(42)));
+    private void addBrowserButton(int iconRes, String description, boolean accent, Runnable action) {
+        ImageButton button = new ImageButton(this);
+        button.setImageResource(iconRes);
+        button.setColorFilter(accent ? Color.rgb(242, 194, 82) : Color.rgb(220, 224, 234));
+        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        button.setPadding(dp(11), dp(11), dp(11), dp(11));
+        button.setContentDescription(description);
+        button.setFocusable(true);
+        button.setClickable(true);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(accent ? Color.rgb(53, 44, 27) : Color.TRANSPARENT);
+        surface.setCornerRadius(dp(13));
+        button.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Color.rgb(82, 88, 100)), surface, null));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
+        browserBar.addView(button, params);
         button.setOnClickListener(v -> action.run());
     }
 

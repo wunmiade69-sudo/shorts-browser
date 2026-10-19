@@ -32,7 +32,7 @@
     $('#settingsSearchEngine').value = engine;
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle('light', theme === 'light');
-    $('#themeButton').textContent = theme === 'dark' ? '☼' : '☾';
+    setThemeIcon(theme);
   }
 
   function saveEngine(value) {
@@ -43,11 +43,18 @@
     location.href = `shorts://setsearch?engine=${encodeURIComponent(engine)}`;
   }
 
+  function setThemeIcon(theme) {
+    const button = $('#themeButton');
+    const reference = button.querySelector('use');
+    if (reference) reference.setAttribute('href', theme === 'dark' ? '#icon-moon' : '#icon-sun');
+    button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+
   function setTheme() {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     document.body.classList.toggle('light', next === 'light');
-    $('#themeButton').textContent = next === 'dark' ? '☼' : '☾';
+    setThemeIcon(next);
     try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
   }
 
@@ -107,7 +114,7 @@
       try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (_) {}
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'recent-item';
-      const icon = document.createElement('span'); icon.className = 'recent-favicon'; icon.textContent = '↗';
+      const icon = document.createElement('span'); icon.className = 'recent-favicon'; icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external"></use></svg>'; 
       const copy = document.createElement('span'); copy.className = 'recent-copy';
       const title = document.createElement('b'); title.textContent = item.title || host;
       const subtitle = document.createElement('small'); subtitle.textContent = host;

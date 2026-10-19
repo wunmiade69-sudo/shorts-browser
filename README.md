@@ -1,6 +1,13 @@
-# Shorts Browser 8.5.0 — Android browser and local library
+# Shorts Browser 8.6.0 — Android browser and local library
 
 Shorts Browser is being repurposed from the old short-link downloader into a standalone Android browser with a private local media library. **The browser APK no longer requires Termux, Flask, yt-dlp, Node.js, npm, or any local server.** Browser JavaScript runs inside Android System WebView; it is not a Node.js backend. APK builds use JDK 17, Gradle, and the Android SDK.
+
+## New in v8.6.0 — unified icon design
+
+- The native browser toolbar now uses bundled Android VectorDrawable icons with 44dp touch areas, haptic-free ripple feedback, accessible labels, and a highlighted download icon.
+- The bundled home screen uses 20 self-contained SVG symbols for navigation, library cards, settings, recent pages and theme controls (no external icon font or CDN).
+- A narrow-screen toolbar prioritizes the editable address bar. Home, Forward and Reload are always available in the browser menu.
+- The existing direct-file selector is presented in a right-side panel with individual checkboxes, Select all, a selected-file count and a View downloads button. It does not change link discovery or bypass website restrictions.
 
 ## What this version is for
 
@@ -11,7 +18,7 @@ Shorts Browser is being repurposed from the old short-link downloader into a sta
 - **PDF reader:** Opens a selected PDF in the built-in page-by-page reader.
 - **Novel and ebook reader:** Opens EPUB and TXT files in a built-in text reader with adjustable font size and saved reading position. HTML/Markdown text files are also supported.
 - **File manager:** Browse a folder that you explicitly select, reopen it later, or use Android's file picker to open an individual file. The app remembers a selected library folder. Browser downloads are managed inside the Downloads section. Unsupported office formats can be handed to another compatible app.
-- **Downloads:** A dedicated ↓ button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The selection dialog shows the number found, supports choosing several files, and requires explicit confirmation. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
+- **Downloads:** A highlighted vector download button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The slide-out selection panel shows the number found, supports choosing several files, and requires explicit confirmation. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
 
 The old short-link extraction flow, link-preview card, `yt-dlp` dependency and Python server are not part of this release.
 

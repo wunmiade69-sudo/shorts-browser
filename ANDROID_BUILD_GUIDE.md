@@ -1,17 +1,17 @@
-# Shorts Browser 8.5.0 — Termux upgrade and APK build
+# Shorts Browser 8.6.0 — Termux upgrade and APK build
 
 This release is designed to update the **existing** GitHub repository. Do not create another repository or run `git init` again. Keep the current `.git` directory.
 
 ## 1. Download and apply from Termux
 
-Download `shorts_browser_v8_5_rotation_download_fix.zip` in ChatGPT and save it to your phone's Downloads folder.
+Download `shorts_browser_v8_6_vector_ui_upgrade.zip` in ChatGPT and save it to your phone's Downloads folder.
 
 ```bash
 termux-setup-storage
 cd ~/shorts-project/shorts_upgraded
 # Optional: back up the previous source directory outside this checkout.
 cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_upgraded_backup
-unzip -o ~/storage/downloads/shorts_browser_v8_5_rotation_download_fix.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v8_6_vector_ui_upgrade.zip -d ~/shorts-project
 ```
 
 **The ZIP contains `shorts_upgraded/` as its top-level directory.** This overlays the existing files while preserving your existing Git history.
@@ -34,7 +34,7 @@ The tests check the browser markup/launcher SVG, file routes, manifest permissio
 cd ~/shorts-project/shorts_upgraded
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v8.5.0 media and download interface"
+git commit -m "Upgrade Shorts Browser v8.6.0 vector icon interface"
 git push origin main
 ```
 
@@ -79,7 +79,7 @@ The scanner only reads file links the current webpage exposes, and does not prom
 
 **Upgrade APK note:** GitHub-hosted debug builds may be signed by different debug keystores. If Android refuses to install over an older debug APK, back up bookmarks/settings before uninstalling the old app. Files already saved in the public Downloads directory are not normally deleted when uninstalling the app.
 
-## 8.5.0 device checks
+## 8.6.0 device checks
 
 1. In Music, ensure the timeline and transport controls remain at the bottom while the cover/title stay centred; use both the Next/Previous buttons and swipe gestures on the cover.
 2. Test portrait videos that are **tall** (9:16) and **wide** (16:9). Both should be horizontally centred, with the controls at the lower edge; rotation should use full landscape width.
