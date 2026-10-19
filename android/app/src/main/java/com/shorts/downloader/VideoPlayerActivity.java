@@ -2,6 +2,10 @@ package com.shorts.downloader;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PictureInPictureParams;
+import android.content.Intent;
+import android.util.Rational;
+import android.os.Build;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -53,6 +57,10 @@ public final class VideoPlayerActivity extends Activity {
     private ImageButton rotateButton;
     private ImageButton previousButton;
     private ImageButton nextButton;
+    private TextView subtitleLabel;
+    private static final int PICK_SUBTITLE = 213;
+    private boolean choosingSubtitle;
+
     private final ArrayList<String> uris = new ArrayList<>();
     private final ArrayList<String> names = new ArrayList<>();
     private int index;
@@ -139,6 +147,14 @@ public final class VideoPlayerActivity extends Activity {
         buildHeader(names.isEmpty() ? getIntent().getStringExtra("displayName") : names.get(index));
         buildControls();
         buildFeedback();
+        subtitleLabel = label("", 16, WHITE);
+        subtitleLabel.setGravity(Gravity.CENTER);
+        subtitleLabel.setPadding(dp(14), dp(8), dp(14), dp(8));
+        subtitleLabel.setBackground(rounded(Color.argb(140, 0, 0, 0), 12));
+        subtitleLabel.setVisibility(View.GONE);
+        FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        subtitleParams.setMargins(dp(16), 0, dp(16), dp(198));
+        frame.addView(subtitleLabel, subtitleParams);
         lockButton = iconButton(R.drawable.ic_player_lock, "Lock video controls");
         lockButton.setBackground(rounded(Color.argb(225, 28, 33, 45), 18));
         FrameLayout.LayoutParams lockParams = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -197,6 +213,11 @@ public final class VideoPlayerActivity extends Activity {
         rotateButton = iconButton(R.drawable.ic_player_rotate, "Rotate video");
         rotateButton.setOnClickListener(v -> { feedback(v); toggleOrientation(); });
         header.addView(rotateButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        if (Build.VERSION.SDK_INT >= 26) {
+            ImageButton pip = iconButton(R.drawable.ic_player_pip, "Picture-in-Picture");
+            pip.setOnClickListener(v -> { feedback(v); enterMiniVideo(); });
+            header.addView(pip, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        }
     }
 
     private void buildControls() {
@@ -271,6 +292,10 @@ public final class VideoPlayerActivity extends Activity {
         speedButton.setTextSize(12);
         speedButton.setOnClickListener(v -> { feedback(v); chooseSpeed(); });
         footer.addView(speedButton, new LinearLayout.LayoutParams(dp(54), dp(36)));
+        TextView subtitle = controlButton("CC", "Select a subtitle file", 38);
+        subtitle.setTextSize(13);
+        subtitle.setOnClickListener(v -> { feedback(v); pickSubtitle(); });
+        footer.addView(subtitle, new LinearLayout.LayoutParams(dp(47), dp(36)));
     }
 
     private void buildFeedback() {
@@ -382,6 +407,7 @@ public final class VideoPlayerActivity extends Activity {
 
     private void loadCurrentVideo() {
         if (video == null || uris.isEmpty()) return;
+        if (subtitleLabel != null) { subtitleLabel.setText(""); subtitleLabel.setVisibility(View.GONE); }
         prepared = false;
         Uri current = Uri.parse(uris.get(index));
         video.setVideoURI(current);
@@ -540,6 +566,10 @@ public final class VideoPlayerActivity extends Activity {
 
     private void updateLayoutForOrientation() {
         if (controls == null || header == null || video == null) return;
+        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) {
+            video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+            return;
+        }
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         portraitControls = !landscape;
         rotateButton.setContentDescription(landscape ? "Return to portrait" : "Rotate video to landscape");
@@ -581,6 +611,79 @@ public final class VideoPlayerActivity extends Activity {
             controls.setLayoutParams(controlParams);
             setControlsVisible(true);
         }
+    }
+
+    private void enterMiniVideo() {
+        if (Build.VERSION.SDK_INT < 26 || video == null || !prepared || !video.isPlaying()) {
+            showFeedback("Start the video before opening the mini-player");
+            return;
+        }
+        try {
+            int w = mediaPlayer == null ? 0 : mediaPlayer.getVideoWidth();
+            int h = mediaPlayer == null ? 0 : mediaPlayer.getVideoHeight();
+            if (w <= 0 || h <= 0) { w = 16; h = 9; }
+            float ratio = Math.max(.45f, Math.min(2.3f, (float) w / h));
+            PictureInPictureParams params = new PictureInPictureParams.Builder()
+                    .setAspectRatio(new Rational(Math.round(ratio * 1000), 1000)).build();
+            enterPictureInPictureMode(params);
+        } catch (Exception e) { showFeedback("Mini-player unavailable on this device"); }
+    }
+    @Override protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT >= 26 && !choosingSubtitle && video != null && prepared && video.isPlaying() && !isInPictureInPictureMode()) {
+            enterMiniVideo();
+        }
+    }
+    @Override public void onPictureInPictureModeChanged(boolean inPictureInPictureMode, Configuration newConfig) {
+        super.onPictureInPictureModeChanged(inPictureInPictureMode, newConfig);
+        if (frame == null || video == null) return;
+        if (inPictureInPictureMode) {
+            handler.removeCallbacks(hideControls);
+            controls.setVisibility(View.GONE);
+            header.setVisibility(View.GONE);
+            lockButton.setVisibility(View.GONE);
+            subtitleLabel.setVisibility(View.GONE);
+            video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        } else {
+            lockButton.setVisibility(View.VISIBLE);
+            updateLayoutForOrientation();
+            setControlsVisible(!screenLocked);
+        }
+    }
+    private void pickSubtitle() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/x-subrip", "text/plain", "application/octet-stream"});
+        choosingSubtitle = true;
+        try { startActivityForResult(intent, PICK_SUBTITLE); }
+        catch (Exception e) { choosingSubtitle = false; showFeedback("Subtitle picker unavailable"); }
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PICK_SUBTITLE) {
+            choosingSubtitle = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) attachSubtitles(data.getData());
+        }
+    }
+    private void attachSubtitles(Uri file) {
+        if (mediaPlayer == null || !prepared) { showFeedback("Play a video before adding subtitles"); return; }
+        try {
+            mediaPlayer.addTimedTextSource(this, file, MediaPlayer.MEDIA_MIMETYPE_TEXT_SUBRIP);
+            mediaPlayer.setOnTimedTextListener((player, timed) -> runOnUiThread(() -> {
+                String line = timed == null ? "" : timed.getText();
+                subtitleLabel.setText(line);
+                subtitleLabel.setVisibility(line.isEmpty() || (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) ? View.GONE : View.VISIBLE);
+            }));
+            MediaPlayer.TrackInfo[] tracks = mediaPlayer.getTrackInfo();
+            for (int i = tracks.length - 1; i >= 0; i--) {
+                if (tracks[i].getTrackType() == MediaPlayer.TrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT) {
+                    mediaPlayer.selectTrack(i);
+                    showFeedback("Subtitles loaded"); return;
+                }
+            }
+            showFeedback("Subtitle track unavailable");
+        } catch (Exception e) { showFeedback("Could not read subtitles. Choose an SRT file."); }
     }
 
     private void showAdjustmentDialog(boolean volume) {
@@ -636,7 +739,8 @@ public final class VideoPlayerActivity extends Activity {
     private final Runnable hideFeedback = () -> { if (feedback != null) feedback.setVisibility(View.GONE); };
 
     private void setControlsVisible(boolean visible) {
-        if (screenLocked) visible = false;
+        if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) visible = false;
+        else if (screenLocked) visible = false;
         else if (portraitControls) visible = true;
         controlsVisible = visible;
         if (controls != null) controls.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -696,7 +800,7 @@ public final class VideoPlayerActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         rememberPosition(false);
-        if (video != null && prepared && video.isPlaying()) video.pause();
+        if (!(Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) && video != null && prepared && video.isPlaying()) video.pause();
         updatePlayingState();
         setControlsVisible(true);
     }

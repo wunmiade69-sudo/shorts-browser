@@ -131,8 +131,8 @@ class Version91Features(unittest.TestCase):
     def test_new_version_and_no_node_ci(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 22', gradle)
-        self.assertIn('versionName "9.2.0"', gradle)
+        self.assertIn('versionCode 24', gradle)
+        self.assertIn('versionName "9.4.0"', gradle)
         self.assertIn('assembleDebug', workflow)
         self.assertNotIn('setup-node', workflow)
         self.assertNotIn('npm install', workflow)

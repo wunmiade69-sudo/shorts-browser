@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
+import android.media.audiofx.AudioEffect;
 import android.widget.ImageView;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -274,7 +275,8 @@ public final class MusicPlayerActivity extends Activity {
         favorite = control("♡ Favourite", "Add or remove favourite", 48);
         TextView saveList = control("Save queue", "Save as playlist", 48);
         TextView lists = control("Playlists", "Open saved playlists", 48);
-        for (TextView button : new TextView[]{favorite, saveList, lists}) {
+        TextView equalizer = control("EQ", "Open device equalizer", 48);
+        for (TextView button : new TextView[]{favorite, saveList, lists, equalizer}) {
             button.setTextSize(12);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(41), 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
@@ -283,6 +285,7 @@ public final class MusicPlayerActivity extends Activity {
         favorite.setOnClickListener(v -> { haptic(v); toggleFavorite(); });
         saveList.setOnClickListener(v -> { haptic(v); promptSavePlaylist(); });
         lists.setOnClickListener(v -> { haptic(v); showPlaylists(); });
+        equalizer.setOnClickListener(v -> { haptic(v); showEqualizer(); });
 
         TextView hint = label("Swipe album art to change tracks · Music keeps playing in the background", 10, MUTED, false);
         hint.setGravity(Gravity.CENTER);
@@ -320,12 +323,59 @@ public final class MusicPlayerActivity extends Activity {
 
     private void showQueue() {
         MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
-        if (state == null || state.titles.isEmpty()) { toast("No tracks in the queue."); return; }
-        String[] labels = new String[state.titles.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = (state.index == i ? "▶  " : "    ") + cleanTitle(state.titles.get(i));
-        new AlertDialog.Builder(this).setTitle("Up next · " + state.titles.size() + " tracks")
-                .setItems(labels, (dialog, which) -> sendWithInt(MusicPlaybackService.ACTION_INDEX, "queueIndex", which))
-                .setNegativeButton("Close", null).show();
+        if (state == null || state.titles.isEmpty()) { toast("Nothing in the queue yet."); return; }
+        final AlertDialog dialog = new AlertDialog.Builder(this).create();
+        ScrollView scrolling = new ScrollView(this);
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setPadding(dp(14), dp(12), dp(14), dp(12));
+        scrolling.addView(rows);
+        TextView instruction = label("Tap a song to play · swipe up/down to change order", 12, MUTED, false);
+        instruction.setPadding(dp(8), dp(10), dp(8), dp(14));
+        rows.addView(instruction);
+        for (int i = 0; i < state.titles.size(); i++) {
+            final int from = i;
+            TextView row = control((i == state.index ? "▶  " : "≡  ") + cleanTitle(state.titles.get(i)),
+                    "Track " + (i + 1) + ". Swipe vertically to reorder", 48);
+            row.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+            row.setTextSize(14);
+            row.setPadding(dp(16), dp(6), dp(12), dp(6));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(54));
+            lp.bottomMargin = dp(6);
+            rows.addView(row, lp);
+            final float[] downY = {0};
+            row.setOnTouchListener((view, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downY[0] = event.getY();
+                        view.getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    case MotionEvent.ACTION_MOVE: return true;
+                    case MotionEvent.ACTION_UP:
+                        float move = event.getY() - downY[0];
+                        if (Math.abs(move) > dp(24)) {
+                            int slots = Math.max(1, Math.round(Math.abs(move) / dp(54)));
+                            int target = Math.max(0, Math.min(state.titles.size() - 1, from + (move < 0 ? -slots : slots)));
+                            Intent command = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_MOVE);
+                            command.putExtra("from", from); command.putExtra("to", target);
+                            startService(command);
+                            dialog.dismiss();
+                            handler.postDelayed(this::showQueue, 220);
+                        } else {
+                            sendWithInt(MusicPlaybackService.ACTION_INDEX, "queueIndex", from);
+                            dialog.dismiss();
+                        }
+                        haptic(view);
+                        return true;
+                    case MotionEvent.ACTION_CANCEL: return true;
+                }
+                return false;
+            });
+        }
+        dialog.setTitle("Up next · " + state.titles.size() + " tracks");
+        dialog.setView(scrolling);
+        dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "Done", (d, w) -> {});
+        dialog.show();
     }
     private void toggleFavorite() {
         MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
@@ -350,20 +400,63 @@ public final class MusicPlayerActivity extends Activity {
                 }).show();
     }
 
+    private void showEqualizer() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || !state.ready || state.audioSessionId <= 0) {
+            toast("Start a song to open audio settings."); return;
+        }
+        try {
+            Intent audio = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
+            audio.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, state.audioSessionId);
+            audio.putExtra(AudioEffect.EXTRA_PACKAGE_NAME, getPackageName());
+            audio.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC);
+            startActivityForResult(audio, 341);
+        } catch (Exception e) { toast("This device has no built-in equalizer panel."); }
+    }
+
     private void showPlaylists() {
         ArrayList<MusicCollections.Playlist> saved = MusicCollections.playlists(this);
         if (saved.isEmpty()) { toast("No saved playlists yet."); return; }
-        String[] names = new String[saved.size()];
-        for (int i = 0; i < names.length; i++) names[i] = saved.get(i).name + " · " + saved.get(i).tracks.size() + " songs";
-        new AlertDialog.Builder(this).setTitle("Saved playlists")
-                .setItems(names, (d, which) -> {
-                    MusicCollections.Playlist playlist = saved.get(which);
+        AlertDialog dialog = new AlertDialog.Builder(this).create();
+        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(14), dp(10), dp(14), dp(10));
+        EditText search = new EditText(this);
+        search.setSingleLine(true); search.setHint("Find playlist"); search.setTextSize(14);
+        panel.addView(search, new LinearLayout.LayoutParams(-1, dp(50)));
+        ScrollView scroll = new ScrollView(this);
+        LinearLayout items = new LinearLayout(this); items.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(items);
+        panel.addView(scroll, new LinearLayout.LayoutParams(-1, dp(280)));
+        Runnable render = () -> {
+            items.removeAllViews();
+            String filter = search.getText().toString().trim().toLowerCase(Locale.ROOT);
+            for (MusicCollections.Playlist playlist : saved) {
+                if (!playlist.name.toLowerCase(Locale.ROOT).contains(filter)) continue;
+                TextView entry = control(playlist.name + " · " + playlist.tracks.size() + " songs", "Play playlist", 48);
+                entry.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
+                entry.setPadding(dp(12), 0, dp(12), 0);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
+                lp.bottomMargin = dp(7);
+                items.addView(entry, lp);
+                entry.setOnClickListener(v -> {
                     ArrayList<String> uris = new ArrayList<>(), titles = new ArrayList<>();
                     for (MusicCollections.Track track : playlist.tracks) {
                         uris.add(track.uri); titles.add(track.title);
                     }
-                    playCollection(uris, titles);
-                }).setNegativeButton("Close", null).show();
+                    dialog.dismiss(); playCollection(uris, titles);
+                });
+            }
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { render.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        });
+        render.run();
+        dialog.setTitle("Saved playlists");
+        dialog.setView(panel);
+        dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "Close", (d, w) -> {});
+        dialog.show();
     }
 
     private void playCollection(ArrayList<String> uris, ArrayList<String> names) {

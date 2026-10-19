@@ -2,6 +2,10 @@ name: Build Android Browser APK
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+    tags:
+      - 'v*'
     paths:
       - "android/**"
       - "README.md"
@@ -16,6 +20,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    permissions:
+      contents: read
     env:
       ANDROID_HOME: ${{ github.workspace }}/.android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
@@ -29,6 +35,9 @@ jobs:
         run: |
           python -m unittest discover -s tests -v
           python scripts/check_browser_only.py
+          mkdir -p "$RUNNER_TEMP/shorts-java-syntax"
+          javac -d "$RUNNER_TEMP/shorts-java-syntax" tests/java/JavaSyntaxAudit.java
+          java -cp "$RUNNER_TEMP/shorts-java-syntax" JavaSyntaxAudit android/app/src/main/java
           bash -n scripts/install_android_sdk.sh
       - name: Install Android SDK platform and build tools
         run: bash scripts/install_android_sdk.sh
@@ -45,12 +54,24 @@ jobs:
           RELEASE_KEYSTORE_PASS: ${{ secrets.SHORTS_KEYSTORE_PASSWORD }}
           RELEASE_ALIAS: ${{ secrets.SHORTS_KEY_ALIAS }}
           RELEASE_KEY_PASS: ${{ secrets.SHORTS_KEY_PASSWORD }}
+          RELEASE_CERT_SHA256: ${{ secrets.SHORTS_RELEASE_CERT_SHA256 }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE_B64" ] && [ -n "$RELEASE_KEYSTORE_PASS" ] && [ -n "$RELEASE_ALIAS" ] && [ -n "$RELEASE_KEY_PASS" ]; then
+          set -euo pipefail
+          configured=0
+          for secret in "$RELEASE_KEYSTORE_B64" "$RELEASE_KEYSTORE_PASS" "$RELEASE_ALIAS" "$RELEASE_KEY_PASS" "$RELEASE_CERT_SHA256"; do
+            if [ -n "$secret" ]; then configured=$((configured + 1)); fi
+          done
+          if [ "$configured" -eq 5 ]; then
             echo "SIGNED_RELEASE_READY=true" >> "$GITHUB_ENV"
-          else
+          elif [ "$configured" -eq 0 ]; then
             echo "SIGNED_RELEASE_READY=false" >> "$GITHUB_ENV"
-            echo "No signed release configured; debug APK only."
+            case "$GITHUB_REF" in
+              refs/tags/v*) echo 'A tagged release requires a signed APK and a pinned certificate.' >&2; exit 1 ;;
+              *) echo 'No signed release configured; debug APK only.' ;;
+            esac
+          else
+            echo 'Release signing is partially configured. Set all five required secrets.' >&2
+            exit 1
           fi
       - name: Build signed update APK
         if: env.SIGNED_RELEASE_READY == 'true'
@@ -62,6 +83,13 @@ jobs:
           SHORTS_RELEASE_CERT_SHA256: ${{ secrets.SHORTS_RELEASE_CERT_SHA256 }}
         run: |
           set -euo pipefail
+          case "$GITHUB_REF" in
+            refs/tags/v*)
+              version_tag="${GITHUB_REF_NAME#v}"
+              version_gradle="$(sed -n 's/^[[:space:]]*versionName "\([^"]*\)".*/\1/p' android/app/build.gradle | head -n 1)"
+              test "$version_tag" = "$version_gradle" || { echo 'Release tag does not match app versionName.' >&2; exit 1; }
+              ;;
+          esac
           export SHORTS_KEYSTORE_FILE="$RUNNER_TEMP/shorts-release.jks"
           umask 077
           printf '%s' "$SHORTS_KEYSTORE_BASE64" | base64 -d > "$SHORTS_KEYSTORE_FILE"
@@ -69,6 +97,7 @@ jobs:
           gradle -p android assembleRelease --no-daemon --stacktrace
           APK=android/app/build/outputs/apk/release/app-release.apk
           "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature-report.txt"
+          { test -n "${SHORTS_RELEASE_CERT_SHA256:-}" && test "${#SHORTS_RELEASE_CERT_SHA256}" -ge 64; } || { echo 'Release certificate SHA-256 pin missing.' >&2; exit 1; }
           if [ -n "${SHORTS_RELEASE_CERT_SHA256:-}" ]; then
             expected="$(printf '%s' "$SHORTS_RELEASE_CERT_SHA256" | tr -d ' :\r\n' | tr 'A-F' 'a-f')"
             actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature-report.txt" | tr -d ' :\r\n' | tr 'A-F' 'a-f' | head -n 1)"
@@ -85,6 +114,28 @@ jobs:
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/SHA256SUMS.txt
           if-no-files-found: error
+      # Requires a separately created PUBLIC updates repository and a narrowly scoped token.
+      # Only version tags publish; ordinary pushes continue to build test APKs.
+      - name: Publish tagged signed update
+        if: startsWith(github.ref, 'refs/tags/v') && env.SIGNED_RELEASE_READY == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SHORTS_UPDATES_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "No publishing token configured; signed APK is only available as an artifact."
+            exit 0
+          fi
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          CHECKSUMS="android/app/build/outputs/apk/release/SHA256SUMS.txt"
+          DEST="wunmiade69-sudo/shorts-browser-updates"
+          if gh release view "$GITHUB_REF_NAME" -R "$DEST" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$APK" "$CHECKSUMS" -R "$DEST" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK" "$CHECKSUMS" -R "$DEST" \
+              --title "Shorts Browser $GITHUB_REF_NAME" \
+              --notes "Signed Shorts Browser Android update. Install over an app signed with the same release key."
+          fi
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

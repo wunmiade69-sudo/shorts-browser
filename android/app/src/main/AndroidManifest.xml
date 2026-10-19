@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
+        android:name=".BrowserApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Shorts Browser"
@@ -27,10 +28,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".PrivateBrowserActivity" android:process=":private" android:exported="false" />
+        <activity android:name=".BackupActivity" android:exported="false" />
         <activity android:name=".LibraryActivity" android:exported="false" />
         <activity android:name=".StorageCleanerActivity" android:exported="false" />
         <activity android:name=".UpdateActivity" android:exported="false" />
-        <activity android:name=".VideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+        <activity android:name=".VideoPlayerActivity" android:exported="false" android:supportsPictureInPicture="true" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
         <activity android:name=".MusicPlayerActivity" android:exported="false" />
         <service android:name=".MusicPlaybackService"
             android:exported="false" android:foregroundServiceType="mediaPlayback" />

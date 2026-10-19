@@ -13,12 +13,15 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.HorizontalScrollView;
@@ -56,6 +59,18 @@ public class LibraryActivity extends Activity {
     private DocumentFile currentFolder;
     private final ArrayList<DocumentFile> folderStack = new ArrayList<>();
     private EditText fileSearch;
+    private LinearLayout miniPlayer;
+    private TextView miniTitle;
+    private TextView miniToggle;
+    private boolean miniRunning;
+    private final Handler miniHandler = new Handler(Looper.getMainLooper());
+    private final Runnable miniTicker = new Runnable() {
+        @Override public void run() {
+            if (!miniRunning) return;
+            refreshMiniPlayer();
+            miniHandler.postDelayed(this, 1000);
+        }
+    };
     private int pendingPicker = PICK_FILE;
     private final ArrayList<MediaRow> visibleMusic = new ArrayList<>();
     private final ArrayList<MediaRow> visibleVideos = new ArrayList<>();
@@ -146,6 +161,61 @@ public class LibraryActivity extends Activity {
         content.setPadding(0, dp(12), 0, dp(20));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        miniPlayer = new LinearLayout(this);
+        miniPlayer.setGravity(Gravity.CENTER_VERTICAL);
+        miniPlayer.setPadding(dp(11), dp(8), dp(11), dp(8));
+        miniPlayer.setBackground(round(card2, line, 14));
+        miniTitle = text("Music", 13, ink, true);
+        miniTitle.setSingleLine(true);
+        miniTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        miniTitle.setOnClickListener(v -> openCurrentMusic());
+        miniPlayer.addView(miniTitle, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        miniToggle = text("▶", 22, gold, true);
+        miniToggle.setGravity(Gravity.CENTER);
+        miniToggle.setContentDescription("Play or pause music");
+        miniToggle.setOnClickListener(v -> sendMiniAction(MusicPlaybackService.ACTION_TOGGLE));
+        miniPlayer.addView(miniToggle, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        TextView miniNext = text("›|", 22, ink, true);
+        miniNext.setGravity(Gravity.CENTER);
+        miniNext.setContentDescription("Next track");
+        miniNext.setOnClickListener(v -> sendMiniAction(MusicPlaybackService.ACTION_NEXT));
+        miniPlayer.addView(miniNext, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        miniPlayer.setVisibility(View.GONE);
+        root.addView(miniPlayer, new LinearLayout.LayoutParams(-1, dp(62)));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        miniRunning = true;
+        miniHandler.removeCallbacks(miniTicker);
+        miniHandler.post(miniTicker);
+    }
+    @Override protected void onPause() {
+        miniRunning = false;
+        miniHandler.removeCallbacks(miniTicker);
+        super.onPause();
+    }
+    private void refreshMiniPlayer() {
+        if (miniPlayer == null) return;
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        boolean active = state != null && !state.titles.isEmpty();
+        miniPlayer.setVisibility(active ? View.VISIBLE : View.GONE);
+        if (!active) return;
+        int index = Math.max(0, Math.min(state.index, state.titles.size() - 1));
+        miniTitle.setText(state.titles.get(index));
+        miniToggle.setText(state.playing ? "Ⅱ" : "▶");
+        miniToggle.setContentDescription(state.playing ? "Pause music" : "Play music");
+    }
+    private void sendMiniAction(String action) {
+        try {
+            startService(new Intent(this, MusicPlaybackService.class).setAction(action));
+            refreshMiniPlayer();
+        } catch (Exception ignored) { toast("Music player is unavailable."); }
+    }
+    private void openCurrentMusic() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null) return;
+        startActivity(new Intent(this, MusicPlayerActivity.class));
     }
 
     private void updateSectionTabs() {
@@ -269,6 +339,18 @@ public class LibraryActivity extends Activity {
 
     private void renderDownloads() {
         addHero("Downloads", "Track and open files saved through Shorts Browser.");
+        CheckBox wifi = new CheckBox(this);
+        wifi.setText("Wi-Fi only for new downloads");
+        wifi.setTextColor(ink); wifi.setTextSize(13);
+        wifi.setButtonTintList(android.content.res.ColorStateList.valueOf(gold));
+        wifi.setChecked(DownloadPolicy.wifiOnly(this));
+        wifi.setOnCheckedChangeListener((button, checked) -> {
+            DownloadPolicy.setWifiOnly(this, checked);
+            button.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            toast(checked ? "New downloads will wait for Wi-Fi." : "New downloads may use mobile data.");
+        });
+        content.addView(wifi, new LinearLayout.LayoutParams(-1, dp(48)));
+        if (DownloadPolicy.lowSpace(this)) addSmallNote("Low storage · clear space before downloading large files.");
         addSecondary("Refresh downloads", this::render);
         ArrayList<DownloadStore.Item> saved = DownloadStore.list(this);
         String filter = fileSearch == null ? "" : fileSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
@@ -312,13 +394,14 @@ public class LibraryActivity extends Activity {
         else if (status == DownloadManager.STATUS_FAILED) detail = downloadFailureReason(reason);
         else if (status == DownloadManager.STATUS_RUNNING) detail = total > 0 ?
                 "Downloading · " + Math.min(100, 100 * complete / total) + "%" : "Downloading";
-        else if (status == DownloadManager.STATUS_PAUSED) detail = "Paused · waiting for connection";
+        else if (status == DownloadManager.STATUS_PAUSED) detail = pausedDownloadReason(reason);
         else if (status == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
         else detail = "Not found · it may have been removed";
         addAction(status == DownloadManager.STATUS_SUCCESSFUL ? "✓" : "↓", item.title, detail, () ->
                 showDownloadActions(manager, item, state, detail));
     }
 
+    /** Actions are intentionally separate: hiding a history entry must never delete a file. */
     private void showDownloadActions(DownloadManager manager, DownloadStore.Item item, int state, String detail) {
         final boolean completed = state == DownloadManager.STATUS_SUCCESSFUL;
         final boolean active = state == DownloadManager.STATUS_RUNNING
@@ -327,27 +410,61 @@ public class LibraryActivity extends Activity {
         if (completed) choices.add("Open file");
         if (state == DownloadManager.STATUS_FAILED && !item.url.isEmpty()) choices.add("Retry download");
         if (active) choices.add("Cancel download");
-        choices.add("Remove from list" + (completed ? " and delete downloaded file" : ""));
+        choices.add("Remove from list");
+        if (completed) choices.add("Delete downloaded file");
         choices.add("Close");
         new AlertDialog.Builder(this).setTitle(item.title).setMessage(detail)
                 .setItems(choices.toArray(new String[0]), (dialog, which) -> {
                     String selectedAction = choices.get(which);
-                    if ("Open file".equals(selectedAction)) {
-                        if (manager == null) return;
-                        Uri downloaded = manager.getUriForDownloadedFile(item.id);
-                        if (downloaded == null) { toast("File is no longer available."); return; }
-                        openDocumentUri(downloaded, item.title, manager.getMimeTypeForDownloadedFile(item.id));
-                    } else if ("Retry download".equals(selectedAction)) {
-                        retryDownload(item);
-                    } else if (selectedAction.startsWith("Cancel") || selectedAction.startsWith("Remove")) {
-                        new AlertDialog.Builder(this).setTitle("Remove download?")
-                                .setMessage("Removing a completed download also deletes its saved file.")
-                                .setNegativeButton("Keep", null)
-                                .setPositiveButton("Remove", (d, w) -> {
-                                    if (manager != null) manager.remove(item.id);
-                                    DownloadStore.remove(this, item.id);
-                                    render();
-                                }).show();
+                    switch (selectedAction) {
+                        case "Open file": {
+                            if (manager == null) return;
+                            Uri downloaded = manager.getUriForDownloadedFile(item.id);
+                            if (downloaded == null) { toast("File is no longer available."); return; }
+                            openDocumentUri(downloaded, item.title, manager.getMimeTypeForDownloadedFile(item.id));
+                            break;
+                        }
+                        case "Retry download":
+                            retryDownload(item);
+                            break;
+                        case "Remove from list":
+                            new AlertDialog.Builder(this).setTitle("Remove download?")
+                                    .setMessage("Remove this entry from Shorts Browser? The downloaded file and any ongoing Android transfer will not be affected.")
+                                    .setNegativeButton("Keep", null)
+                                    .setPositiveButton("Remove entry", (d, w) -> {
+                                        // Only forget this row; Android keeps the underlying transfer or file.
+                                        DownloadStore.remove(this, item.id);
+                                        render();
+                                    }).show();
+                            break;
+                        case "Cancel download":
+                            new AlertDialog.Builder(this).setTitle("Cancel download?")
+                                    .setMessage("Stop this transfer and discard any incomplete file?")
+                                    .setNegativeButton("Keep downloading", null)
+                                    .setPositiveButton("Cancel download", (d, w) -> {
+                                        if (manager == null) { toast("Download service unavailable."); return; }
+                                        try {
+                                            manager.remove(item.id);
+                                            DownloadStore.remove(this, item.id);
+                                            render();
+                                        } catch (Exception ex) { toast("Could not cancel this download."); }
+                                    }).show();
+                            break;
+                        case "Delete downloaded file":
+                            new AlertDialog.Builder(this).setTitle("Delete saved file?")
+                                    .setMessage("This permanently deletes the downloaded file from your phone. It may not be recoverable.")
+                                    .setNegativeButton("Keep file", null)
+                                    .setPositiveButton("Delete file", (d, w) -> {
+                                        if (manager == null) { toast("Download service unavailable."); return; }
+                                        try {
+                                            if (manager.remove(item.id) > 0) {
+                                                DownloadStore.remove(this, item.id);
+                                                render();
+                                            } else toast("This file couldn't be deleted. Check your Downloads folder.");
+                                        } catch (Exception ex) { toast("Could not delete this file."); }
+                                    }).show();
+                            break;
+                        default: break;
                     }
                 }).show();
     }
@@ -372,7 +489,9 @@ public class LibraryActivity extends Activity {
             String unique = dot > 0 ? original.substring(0, dot) + tag + original.substring(dot) : original + tag;
             request.setTitle(item.title);
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setAllowedOverMetered(true);
+            request.setAllowedOverMetered(!DownloadPolicy.wifiOnly(this));
+            if (DownloadPolicy.wifiOnly(this)) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
+            if (DownloadPolicy.lowSpace(this)) toast("Storage is running low. Review space before retrying.");
             if (!item.mime.isEmpty()) request.setMimeType(item.mime);
             if (!item.userAgent.isEmpty()) request.addRequestHeader("User-Agent", item.userAgent);
             String cookies = android.webkit.CookieManager.getInstance().getCookie(item.url);
@@ -387,6 +506,13 @@ public class LibraryActivity extends Activity {
         } catch (Exception ex) { toast("Retry failed. The link may have expired."); }
     }
 
+    private String pausedDownloadReason(int reason) {
+        if (reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI) return "Waiting for Wi-Fi";
+        if (reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK) return "Waiting for connection";
+        if (reason == DownloadManager.PAUSED_WAITING_TO_RETRY) return "Waiting to retry · Android will try again";
+        return "Paused by Android";
+    }
+
     private String downloadFailureReason(int reason) {
         if (reason == DownloadManager.ERROR_HTTP_DATA_ERROR) return "Failed · network or server error";
         if (reason == DownloadManager.ERROR_INSUFFICIENT_SPACE) return "Failed · not enough storage space";
@@ -394,7 +520,11 @@ public class LibraryActivity extends Activity {
         if (reason == DownloadManager.ERROR_FILE_ALREADY_EXISTS) return "Failed · a file with this name already exists";
         if (reason == DownloadManager.ERROR_FILE_ERROR || reason == DownloadManager.ERROR_DEVICE_NOT_FOUND)
             return "Failed · couldn't save file";
-        if (reason >= 400 && reason <= 599) return "Failed · website returned HTTP " + reason;
+        if (reason == 401 || reason == 403) return "Failed · website requires permission or sign-in (HTTP " + reason + ")";
+        if (reason == 404 || reason == 410) return "Failed · download link no longer exists (HTTP " + reason + ")";
+        if (reason == 429) return "Failed · website requested fewer downloads (HTTP 429)";
+        if (reason >= 500 && reason <= 599) return "Failed · website server is unavailable (HTTP " + reason + ")";
+        if (reason >= 400 && reason <= 499) return "Failed · website returned HTTP " + reason;
         return "Download failed · check connection or file link";
     }
 

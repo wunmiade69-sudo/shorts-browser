@@ -69,9 +69,9 @@ public final class StorageCleanerActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayList<Entry> visible = new ArrayList<>();
     private final Set<String> selected = new HashSet<>();
-    private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "Manual"};
+    private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "Manual", "Large files"};
     private String mode = "Video copies";
-    private Uri folderUri;
+    private volatile Uri folderUri;
     private int scanGeneration;
     private boolean scanning;
     private boolean destroyed;
@@ -94,6 +94,7 @@ public final class StorageCleanerActivity extends Activity {
         long downloadId = -1;
         String note = "";
         String duplicateGroup;
+        String duplicateDigest; // Content fingerprint from the scan, checked again before deletion.
 
         Entry(Uri uri, String title, long size, boolean mediaStore, boolean writable) {
             this.uri = uri;
@@ -149,6 +150,13 @@ public final class StorageCleanerActivity extends Activity {
         heads.addView(text("Find extra copies. Keep what matters.", 11, MUTED, false));
         top.addView(heads, new LinearLayout.LayoutParams(0, -2, 1f));
         screen.addView(top, new LinearLayout.LayoutParams(-1, dp(68)));
+        // Storage overview uses filesystem totals only; it never needs broad storage access.
+        TextView storage = text(storageOverview(), 12, TEXT, false);
+        storage.setPadding(dp(14), dp(12), dp(14), dp(12));
+        storage.setBackground(shape(SURFACE, 14));
+        LinearLayout.LayoutParams storageLp = new LinearLayout.LayoutParams(-1, -2);
+        storageLp.bottomMargin = dp(11);
+        screen.addView(storage, storageLp);
 
         // Two or three compact columns, sized in dp for narrow and large displays.
         chips = new GridLayout(this);
@@ -194,6 +202,18 @@ public final class StorageCleanerActivity extends Activity {
         updateSelectionBar();
     }
 
+    private String storageOverview() {
+        try {
+            java.io.File folder = getExternalFilesDir(null);
+            if (folder == null) return "Storage overview unavailable";
+            android.os.StatFs stats = new android.os.StatFs(folder.getAbsolutePath());
+            long total = stats.getTotalBytes();
+            long free = stats.getAvailableBytes();
+            long used = Math.max(0, total - free);
+            return "Device storage   " + humanBytes(used) + " used  ·  " + humanBytes(free) + " free";
+        } catch (Exception ignored) { return "Storage overview unavailable"; }
+    }
+
     private String modeLabel(String name) {
         switch (name) {
             case "Video copies": return "Videos";
@@ -201,6 +221,7 @@ public final class StorageCleanerActivity extends Activity {
             case "File copies": return "Files";
             case "ZIP copies": return "ZIPs";
             case "Junk review": return "Temp files";
+            case "Large files": return "Large files";
             default: return "Choose files";
         }
     }
@@ -261,6 +282,9 @@ public final class StorageCleanerActivity extends Activity {
         } else if ("Junk review".equals(mode)) {
             heading = "Temporary files";
             description = "Find .tmp, .bak, .old and .log files. Review them before you delete anything.";
+        } else if ("Large files".equals(mode)) {
+            heading = "Review large files";
+            description = "Choose a folder. Files larger than 50 MB appear first, sorted by size.";
         } else {
             heading = "Choose files to remove";
             description = "Pick a folder, select files, then confirm.";
@@ -367,6 +391,10 @@ public final class StorageCleanerActivity extends Activity {
                 if ("ZIP copies".equals(startedMode)) {
                     // Display all ZIP files; annotate matching groups without hiding unique ZIPs.
                     findDuplicates(entries);
+                    matches = entries;
+                } else if ("Large files".equals(startedMode)) {
+                    entries.removeIf(entry -> entry.size < 50L * 1024L * 1024L);
+                    entries.sort((a, b) -> Long.compare(b.size, a.size));
                     matches = entries;
                 } else matches = isDuplicateMode(startedMode) ? findDuplicates(entries) : entries;
                 main.post(() -> {
@@ -491,7 +519,10 @@ public final class StorageCleanerActivity extends Activity {
             for (Entry item : group) {
                 if (Thread.currentThread().isInterrupted()) break;
                 String digest = contentDigest(item.uri);
-                if (digest != null) sameBytes.computeIfAbsent(digest, key -> new ArrayList<>()).add(item);
+                if (digest != null) {
+                    item.duplicateDigest = digest;
+                    sameBytes.computeIfAbsent(digest, key -> new ArrayList<>()).add(item);
+                }
             }
             for (ArrayList<Entry> duplicateGroup : sameBytes.values()) {
                 if (duplicateGroup.size() < 2) continue;
@@ -679,14 +710,16 @@ public final class StorageCleanerActivity extends Activity {
 
     private void deleteChosenFolderFiles(List<Entry> chosen) {
         final int generation = ++scanGeneration;
+        final Uri approvedFolder = folderUri;
         scanning = true;
         status.setText("Deleting approved files…");
         updateSelectionBar();
         worker.execute(() -> {
             int deleted = 0;
+            int changed = 0;
             for (Entry item : chosen) {
                 if (Thread.currentThread().isInterrupted()) break;
-                if (item.mediaStore) continue;
+                if (item.mediaStore || !item.writable) continue;
                 try {
                     if (item.downloadId >= 0) {
                         DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
@@ -695,17 +728,30 @@ public final class StorageCleanerActivity extends Activity {
                             deleted++;
                         }
                     } else {
-                        // Requires the specific document provider's granted write permission.
+                        // The approved folder and scanned file must still match before deletion.
+                        if (approvedFolder == null || !approvedFolder.equals(folderUri)) { changed++; continue; }
+                        DocumentFile current = DocumentFile.fromSingleUri(this, item.uri);
+                        if (current == null || !current.exists() || !current.isFile() || !current.canWrite()) {
+                            changed++; continue;
+                        }
+                        long actualSize = current.length();
+                        if (actualSize > 0 && actualSize != item.size) { changed++; continue; }
+                        if (item.duplicateDigest != null
+                                && !item.duplicateDigest.equals(contentDigest(item.uri))) {
+                            changed++; continue;
+                        }
                         if (android.provider.DocumentsContract.deleteDocument(getContentResolver(), item.uri)) deleted++;
                     }
                 } catch (Exception ignored) { /* Unsupported or revoked document provider. */ }
             }
             final int done = deleted;
+            final int skipped = changed;
             main.post(() -> {
                 if (destroyed || generation != scanGeneration) return;
                 scanning = false;
                 selected.clear();
-                toast(done + " of " + chosen.size() + " selected files removed.");
+                toast(done + " of " + chosen.size() + " selected files removed."
+                        + (skipped > 0 ? " " + skipped + " changed or inaccessible files were kept." : ""));
                 startScan(folderUri);
             });
         });

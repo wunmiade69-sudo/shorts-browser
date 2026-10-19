@@ -1,14 +1,14 @@
-# Shorts Browser v9.2.0 — Upgrade in Termux
+# Shorts Browser v9.4.0 — Upgrade in Termux
 
 This upgrade applies to your **existing** `shorts-browser` GitHub repository. Do not run `git init` again and do not delete your `.git` directory.
 
 ## 1. Download and extract
 
-Save `shorts_browser_v9_1_cleaner_music_upgrade.zip` to your phone's Downloads folder. In Termux run:
+Save `shorts_browser_v9_4_security_reliability.zip` to your phone's Downloads folder. In Termux run:
 
 ```bash
 cd ~/shorts-project/shorts_upgraded
-unzip -o ~/storage/downloads/shorts_browser_v9_1_cleaner_music_upgrade.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v9_4_security_reliability.zip -d ~/shorts-project
 ```
 
 The ZIP contains the `shorts_upgraded/` folder so extraction updates the existing source. If updating an older checkout containing obsolete v8.6 artifacts, remove those unused files too:
@@ -34,7 +34,7 @@ Tests exercise UI contracts, SVG/vector XML, download wiring, Java playback math
 ```bash
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v9.2.0 cleaner and music"
+git commit -m "Upgrade Shorts Browser v9.4.0"
 git push origin main
 ```
 
@@ -64,6 +64,12 @@ If the build fails, use `gh run list --limit 3` to find the latest ID, then `gh 
 - Confirm the video player's previous, next, play and rotate icons are clear and scale correctly in portrait and landscape.
 - For folder scans, check that Android asks you to choose a folder; never test deletion on irreplaceable files.
 - Play music and video and verify transport, rotation, and swipe gestures still work.
+- Open **Settings → Private browsing** on Android 9+; confirm the session is separate. Android 7–8 should show an accurate limitation message.
+- Open **Settings → Backup & restore**; export a backup, then review the restore confirmation using a disposable settings profile.
+- Switch **Library → Downloads → Wi-Fi only** on and off; retry a test download with Wi-Fi available.
+- Open **Cleaner → Large files**, select a test folder and verify files below 50 MB do not appear. Never test deletion on personal files.
+- Start a song, navigate to Library, and check the bottom mini-player and playlist search. Reorder the queue by swiping a row vertically.
+- Play a local video and test PiP (Android 8+) and an SRT subtitle file. Not all devices/codecs support every format.
 
 Report reproducible device issues or the newest GitHub build log before preparing a release APK.
 

@@ -122,7 +122,11 @@
   });
   $('#clearBrowserDataButton').addEventListener('click', () => { location.href = 'shorts://cleardata'; });
   $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
+  $('#openDiagnostics').addEventListener('click', () => { location.href = 'shorts://diagnostics'; });
+  $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
+  $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
+  $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');
     if (!anchor || anchor.target === '_blank' || event.defaultPrevented || event.button !== 0) return;
@@ -141,7 +145,10 @@
     try { localStorage.setItem(ENGINE_KEY, engine); } catch (_) {}
     $('#settingsSearchEngine').value = engine;
   }
-  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine};
+  function setNativeCookiePolicy(block) {
+    $('#blockThirdPartyCookies').checked = Boolean(block);
+  }
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy};
   loadPreferences();
   renderRecents();
 })();

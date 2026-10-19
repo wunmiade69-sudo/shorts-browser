@@ -69,6 +69,7 @@ public class MainActivity extends Activity {
     private static final String KEY_BOOKMARKS = "browser_bookmarks_json";
     private static final String KEY_HISTORY = "browser_history_json";
     private static final String KEY_DESKTOP = "desktop_mode";
+    private static final String KEY_BLOCK_THIRD_PARTY = "block_third_party_cookies";
     private static final String KEY_TABS = "browser_open_tabs_v2";
     private static final String KEY_ACTIVE_TAB = "browser_active_tab_v2";
     private static final String APP_ASSET_ORIGIN = "https://appassets.androidplatform.net";
@@ -175,6 +176,8 @@ public class MainActivity extends Activity {
     private WebView createConfiguredWebView() {
         WebView view = new WebView(this);
         view.setBackgroundColor(Color.rgb(11, 13, 19));
+        // Block cross-site cookies by default; website sign-in can require the opt-out.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, !blockThirdPartyCookies());
         WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -184,6 +187,8 @@ public class MainActivity extends Activity {
         settings.setLoadsImagesAutomatically(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setSupportMultipleWindows(true);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -253,7 +258,11 @@ public class MainActivity extends Activity {
                 if (isHttpPage(uri) && !isTrustedAppPage(url)) {
                     addBrowserHistory(source, url);
                 }
-                if (isTrustedAppPage(url)) syncRecentSitesToHome(source);
+                if (isTrustedAppPage(url)) {
+                    syncRecentSitesToHome(source);
+                    source.evaluateJavascript("window.ShortsBrowser&&window.ShortsBrowser.setNativeCookiePolicy("
+                            + (blockThirdPartyCookies() ? "true" : "false") + ")", null);
+                }
             }
             @Override public void onReceivedError(WebView source, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) toast("This page couldn't be loaded. Check the connection and try again.");
@@ -294,6 +303,42 @@ public class MainActivity extends Activity {
         webView.loadUrl(target);
     }
 
+    private boolean blockThirdPartyCookies() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_BLOCK_THIRD_PARTY, true);
+    }
+
+    /** Local, opt-in diagnostics: no addresses, browsing URLs, titles, or filenames. */
+    private void showDiagnostics() {
+        StringBuilder summary = new StringBuilder("Shorts Browser diagnostics");
+        try {
+            android.content.pm.PackageInfo app = getPackageManager().getPackageInfo(getPackageName(), 0);
+            summary.append("\nApp version: ").append(app.versionName);
+        } catch (Exception ignored) { summary.append("\nApp version: unavailable"); }
+        summary.append("\nAndroid API: ").append(Build.VERSION.SDK_INT);
+        if (Build.VERSION.SDK_INT >= 26) {
+            android.content.pm.PackageInfo webview = WebView.getCurrentWebViewPackage();
+            summary.append("\nSystem WebView: ")
+                    .append(webview == null ? "unavailable" : webview.versionName);
+        }
+        summary.append("\nPrivate tabs: ").append(Build.VERSION.SDK_INT >= 28 ? "supported" : "unavailable");
+        summary.append("\nThird-party cookies: ").append(blockThirdPartyCookies() ? "blocked" : "allowed");
+        summary.append("\nDownload policy: ").append(DownloadPolicy.wifiOnly(this) ? "Wi-Fi only" : "Any network");
+        summary.append("\nStorage warning: ").append(DownloadPolicy.lowSpace(this) ? "low space" : "not triggered");
+        summary.append("\nIncludes no browsing URLs or personal files.");
+        final String report = summary.toString();
+        new AlertDialog.Builder(this).setTitle("App diagnostics")
+                .setMessage(report)
+                .setNegativeButton("Close", null)
+                .setPositiveButton("Copy report", (d, w) -> {
+                    android.content.ClipboardManager clipboard =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Shorts Browser diagnostics", report));
+                        toast("Report copied. It contains no browsing history.");
+                    }
+                }).show();
+    }
+
     private String buildSearchUrl(String query, String engine) {
         String q = enc(query == null ? "" : query.trim());
         String safeEngine = (engine == null || engine.trim().isEmpty()) ? "google" : engine.trim().toLowerCase();
@@ -322,6 +367,18 @@ public class MainActivity extends Activity {
     private void handleBrowserCommand(Uri command) {
         String action = lower(command.getHost());
         if ("sitesettings".equals(action)) { showSiteSettings(); return; }
+        if ("diagnostics".equals(action)) { showDiagnostics(); return; }
+        if ("cookiepolicy".equals(action)) {
+            String value = command.getQueryParameter("block");
+            if (!"1".equals(value) && !"0".equals(value)) return;
+            boolean block = "1".equals(value);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_BLOCK_THIRD_PARTY, block).apply();
+            for (WebView tab : webTabs) CookieManager.getInstance().setAcceptThirdPartyCookies(tab, !block);
+            toast(block ? "Third-party cookies blocked for new page loads." : "Third-party cookies allowed for new page loads.");
+            return;
+        }
+        if ("backup".equals(action)) { startActivity(new Intent(this, BackupActivity.class)); return; }
+        if ("private".equals(action)) { openPrivateBrowsing(); return; }
         if ("updates".equals(action)) {
             startActivity(new Intent(this, UpdateActivity.class));
             return;
@@ -358,6 +415,8 @@ public class MainActivity extends Activity {
         }
         if ("clearhistory".equals(action)) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HISTORY, "[]").apply();
+            // Clear in-memory back/forward lists too; this does not remove bookmarks.
+            for (WebView tab : webTabs) tab.clearHistory();
             toast("Browsing history cleared.");
             return;
         }
@@ -619,11 +678,21 @@ public class MainActivity extends Activity {
     }
 
     /** A single, compact browser menu rather than Android's unstyled text dialog. */
+    private void openPrivateBrowsing() {
+        if (android.os.Build.VERSION.SDK_INT < 28) {
+            new AlertDialog.Builder(this).setTitle("Private browsing")
+                    .setMessage("Private tabs with separated website storage are available on Android 9 and newer. Regular tabs still work on this device.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        startActivity(new Intent(this, PrivateBrowserActivity.class));
+    }
+
     private void showBrowserMenu() {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
-                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings"};
+                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data"};
+                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -664,6 +733,7 @@ public class MainActivity extends Activity {
                     case 5: showSavedPagesDialog(KEY_HISTORY, "History", true); break;
                     case 6: toggleDesktopMode(); break;
                     case 7: showSiteSettings(); break;
+                    case 8: openPrivateBrowsing(); break;
                     default: break;
                 }
             });
@@ -1092,8 +1162,10 @@ public class MainActivity extends Activity {
             request.setTitle(name);
             request.setDescription("Downloading with Shorts Browser");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setAllowedOverMetered(true);
+            request.setAllowedOverMetered(!DownloadPolicy.wifiOnly(this));
+            if (DownloadPolicy.wifiOnly(this)) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
             request.setAllowedOverRoaming(false);
+            if (DownloadPolicy.lowSpace(this)) toast("Storage is running low. Check available space before saving large files.");
             if (mimeType != null && !mimeType.trim().isEmpty()) request.setMimeType(mimeType);
             if (userAgent != null && !userAgent.trim().isEmpty()) request.addRequestHeader("User-Agent", userAgent);
             String cookies = CookieManager.getInstance().getCookie(url);

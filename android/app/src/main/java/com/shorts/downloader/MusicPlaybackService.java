@@ -33,6 +33,7 @@ public final class MusicPlaybackService extends Service {
     static final String ACTION_NEXT = "com.shorts.downloader.music.NEXT";
     static final String ACTION_PREVIOUS = "com.shorts.downloader.music.PREVIOUS";
     static final String ACTION_SEEK = "com.shorts.downloader.music.SEEK";
+    static final String ACTION_MOVE = "com.shorts.downloader.music.MOVE";
     static final String ACTION_INDEX = "com.shorts.downloader.music.INDEX";
     static final String ACTION_SHUFFLE = "com.shorts.downloader.music.SHUFFLE";
     static final String ACTION_REPEAT = "com.shorts.downloader.music.REPEAT";
@@ -53,11 +54,13 @@ public final class MusicPlaybackService extends Service {
         final int position;
         final int duration;
         final long sleepEndsAt;
+        final int audioSessionId;
         Snapshot(ArrayList<String> titles, ArrayList<String> uris, int index, boolean ready, boolean playing,
-                 boolean shuffle, int repeat, int position, int duration, long sleepEndsAt) {
+                 boolean shuffle, int repeat, int position, int duration, long sleepEndsAt, int audioSessionId) {
             this.titles = titles; this.uris = uris; this.index = index; this.ready = ready; this.playing = playing;
             this.shuffle = shuffle; this.repeat = repeat; this.position = position;
             this.duration = duration; this.sleepEndsAt = sleepEndsAt;
+            this.audioSessionId = audioSessionId;
         }
     }
 
@@ -93,8 +96,12 @@ public final class MusicPlaybackService extends Service {
                 playing = service.player.isPlaying();
             }
         } catch (IllegalStateException ignored) { }
+        int audioSessionId = -1;
+        try { if (service.player != null) audioSessionId = service.player.getAudioSessionId(); }
+        catch (IllegalStateException ignored) { }
         return new Snapshot(new ArrayList<>(service.names), new ArrayList<>(service.uris), service.index, service.ready,
-                playing, service.shuffle, service.repeat, position, duration, service.sleepEndsAt);
+                playing, service.shuffle, service.repeat, position, duration, service.sleepEndsAt,
+                audioSessionId);
     }
 
     @Override public void onCreate() {
@@ -137,6 +144,8 @@ public final class MusicPlaybackService extends Service {
                 if (target != index) history.push(index);
                 playAt(target);
             }
+        } else if (ACTION_MOVE.equals(action)) {
+            moveTrack(intent.getIntExtra("from", -1), intent.getIntExtra("to", -1));
         } else if (ACTION_SEEK.equals(action)) seekTo(intent.getIntExtra(EXTRA_POSITION, 0));
         else if (ACTION_SHUFFLE.equals(action)) {
             shuffle = !shuffle;
@@ -147,6 +156,20 @@ public final class MusicPlaybackService extends Service {
         else if (ACTION_REPEAT.equals(action)) { repeat = (repeat + 1) % 3; updateNotification(); }
         else if (ACTION_SLEEP.equals(action)) setSleep(intent.getIntExtra("minutes", 0));
         return START_NOT_STICKY;
+    }
+
+    private void moveTrack(int from, int to) {
+        if (from < 0 || to < 0 || from >= uris.size() || to >= uris.size() || from == to) return;
+        String movedUri = uris.remove(from);
+        String movedName = names.remove(from);
+        uris.add(to, movedUri);
+        names.add(to, movedName);
+        if (index == from) index = to;
+        else if (from < index && to >= index) index--;
+        else if (from > index && to <= index) index++;
+        history.clear();
+        shuffledTracks.clear();
+        updateNotification();
     }
 
     private void setQueue(Intent intent) {

@@ -1,6 +1,17 @@
-# Shorts Browser 9.2.0
+# Shorts Browser 9.4.0
 
-## New in v9.2.0 — Music, Cleaner and browser controls
+The v9.3 release introduced private tabs (Android 9+), Wi-Fi-only download preference, local-video Picture-in-Picture (Android 8+) and optional SRT subtitles, a storage overview and large-file review, a Library music mini-player, queue reordering and playlist search, and backup/restore of bookmarks and saved music lists. It also adds opt-in publication of consistently signed APK updates via GitHub Releases. See `V9_3_RELEASE_NOTES.md` and `RELEASE_UPDATES_GUIDE.md` for supported devices and important limitations.
+
+## New in v9.4.0 — safer downloads, cleaner rechecks, privacy controls and diagnostics
+
+The v9.4 update separates **Remove from list** (keeps the file and running transfer), **Cancel download** (stops an unfinished transfer), and **Delete downloaded file** (requires a separate, explicit confirmation). The Downloads screen also explains Wi-Fi/network pauses and common HTTP errors.
+
+For selected-folder cleanup, the Cleaner checks a file's size and, when a matching copy was found, its SHA-256 fingerprint again before deleting it. A file changed after scanning is skipped. Media Trash still goes through Android's own consent dialog.
+
+The built-in browser blocks third-party cookies by default; **Settings → Website cookies** can allow them if a site needs them for login. **Settings → App diagnostics** displays the app version, Android/WebView versions and broad storage status without collecting or uploading browsing history or filenames. Clearing browsing history also clears in-memory tab back/forward lists.
+
+The signed-release workflow now requires all five key/certificate secrets together and rejects tags that do not match the Android version. The in-app update checker still needs an actual public release feed and cannot silently install updates.
+
 
 - **Select all extras** in the Cleaner marks only extra copies, keeping one file unselected in every duplicate group. **Clear** undoes bulk selections. Deletion still needs confirmation.
 - **ZIP files** opens a list of completed ZIP downloads saved by Shorts Browser. You can choose an Android-accessible folder to view and review additional ZIPs; the chosen folder is remembered when Android grants lasting access. Android 11+ may restrict selecting the root Downloads folder.
@@ -28,7 +39,7 @@ The native video player has Play/Pause, ±10-second skip, Previous/Next when ope
 
 The music player supports playlists/queues, Previous/Next, ±10-second skips, Play/Pause, seeking, cover-art swipe, Shuffle, Repeat off/all/one, a 15/30/60-minute sleep timer, and back navigation. A file opened individually has no adjacent queue items. The foreground playback service keeps local music playing when the player screen is closed; Android shows playback controls in its system notification. Users can stop the service from that notification.
 
-## Storage Cleaner (new in 9.2.0)
+## Storage Cleaner
 
 Open **Library → Cleaner → Open Storage Cleaner**. All six cleaning options live in **one** screen:
 

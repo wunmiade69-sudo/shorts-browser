@@ -1,4 +1,4 @@
-# Shorts Browser v9.2.0 — Storage Cleaner Report
+# Shorts Browser v9.4.0 — Storage Cleaner Report
 
 ## Implementation
 
