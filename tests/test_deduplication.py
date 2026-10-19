@@ -90,7 +90,7 @@ class DeduplicationTests(unittest.TestCase):
         self.assertNotIn('"Open tabs"',body)
         self.assertNotIn('"New tab"',body)
         self.assertNotIn('"Clear website data"',body)
-        self.assertIn('"Forward page"',body)
+        self.assertIn('"Forward"',body)
 
     def test_svg_symbols_are_used_by_html_or_dynamic_js(self):
         symbols=set(self.audit.symbols)

@@ -59,6 +59,7 @@ jobs:
           SHORTS_KEYSTORE_PASSWORD: ${{ secrets.SHORTS_KEYSTORE_PASSWORD }}
           SHORTS_KEY_ALIAS: ${{ secrets.SHORTS_KEY_ALIAS }}
           SHORTS_KEY_PASSWORD: ${{ secrets.SHORTS_KEY_PASSWORD }}
+          SHORTS_RELEASE_CERT_SHA256: ${{ secrets.SHORTS_RELEASE_CERT_SHA256 }}
         run: |
           set -euo pipefail
           export SHORTS_KEYSTORE_FILE="$RUNNER_TEMP/shorts-release.jks"
@@ -66,7 +67,14 @@ jobs:
           printf '%s' "$SHORTS_KEYSTORE_BASE64" | base64 -d > "$SHORTS_KEYSTORE_FILE"
           test -s "$SHORTS_KEYSTORE_FILE"
           gradle -p android assembleRelease --no-daemon --stacktrace
-          sha256sum android/app/build/outputs/apk/release/app-release.apk > android/app/build/outputs/apk/release/SHA256SUMS.txt
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_SDK_ROOT/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/apk-signature-report.txt"
+          if [ -n "${SHORTS_RELEASE_CERT_SHA256:-}" ]; then
+            expected="$(printf '%s' "$SHORTS_RELEASE_CERT_SHA256" | tr -d ' :\r\n' | tr 'A-F' 'a-f')"
+            actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature-report.txt" | tr -d ' :\r\n' | tr 'A-F' 'a-f' | head -n 1)"
+            test -n "$actual" && test "$actual" = "$expected" || { echo 'Release signer differs from the pinned certificate.' >&2; exit 1; }
+          fi
+          sha256sum "$APK" > android/app/build/outputs/apk/release/SHA256SUMS.txt
           rm -f "$SHORTS_KEYSTORE_FILE"
       - name: Upload signed update APK
         if: env.SIGNED_RELEASE_READY == 'true'

@@ -121,6 +121,7 @@
     renderRecents(); location.href = 'shorts://clearhistory';
   });
   $('#clearBrowserDataButton').addEventListener('click', () => { location.href = 'shorts://cleardata'; });
+  $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');

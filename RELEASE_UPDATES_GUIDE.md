@@ -1,4 +1,4 @@
-# Shorts Browser v9.0.0 — Updates and signing
+# Shorts Browser v9.2.0 — Updates and signing
 
 This project remains **Node.js-free**. Android builds use Java 17, Gradle and the Android SDK.
 
@@ -35,7 +35,7 @@ The GitHub Actions workflow always builds the debug APK. When all four secrets e
 Create a separate **public** repository named `shorts-browser-updates` under the `wunmiade69-sudo` account. It can be empty apart from GitHub Releases; your app's source repository can remain private. Do not publish secrets or private user data there.
 
 1. Download the signed update artifact from the successful build in the **private** repository. Extract `app-release.apk` from it.
-2. In the public `shorts-browser-updates` repository, make a GitHub Release with the tag `v9.0.0` (or the exact newer `versionName`).
+2. In the public `shorts-browser-updates` repository, make a GitHub Release with the tag `v9.2.0` (or the exact newer `versionName`).
 3. Attach `app-release.apk` to that Release. Mark it as the latest **stable** release (not draft/prerelease).
 4. Subsequent versions must increase `versionCode` and `versionName`, use the same app ID (`com.shorts.downloader`) and be signed with the **same** release key.
 5. In Shorts Browser, open **Settings → Check for updates**. A newer public release can then be downloaded and installed with Android approval.
@@ -43,13 +43,13 @@ Create a separate **public** repository named `shorts-browser-updates` under the
 To create a Release from Termux after downloading the signed artifact and extracting it to `~/shorts-apk`:
 
 ```bash
-gh release create v9.0.0 "$HOME/shorts-apk/app-release.apk" \
+gh release create v9.2.0 "$HOME/shorts-apk/app-release.apk" \
   --repo wunmiade69-sudo/shorts-browser-updates \
-  --title "Shorts Browser 9.0.0" \
+  --title "Shorts Browser 9.2.0" \
   --notes "Android update and cleaner interface improvements"
 ```
 
-If your public release repository has not been created, or has no release assets yet, the in-app checker shows an appropriate message. The first v9.0.0 signed APK is your baseline; the checker will show a **new** version when e.g. v9.0.1 or v9.1.0 is published.
+If your public release repository has not been created, or has no release assets yet, the in-app checker shows an appropriate message. The first v9.2.0 signed APK is your baseline; the checker will show a **new** version when e.g. v9.0.1 or v9.2.0 is published.
 
 ## About your currently installed debug APK
 
@@ -65,3 +65,16 @@ If your public release repository has not been created, or has no release assets
 - Android 8+ may request **Allow from this source** for sideloaded APKs. Installation is always confirmed by the user.
 
 If you later distribute through Google Play, replace this APK-sideload updater with Play In-App Updates and review the store's `REQUEST_INSTALL_PACKAGES` policy.
+
+## Verify the release key stays the same
+
+The signed build now runs `apksigner verify --print-certs`. To pin the expected release key,
+read the **Signer #1 certificate SHA-256 digest** from a trusted first signed build,
+then store the digest as an Actions secret named `SHORTS_RELEASE_CERT_SHA256`.
+Later signed builds fail if a different signing certificate appears. Do not publish
+keystore/password data. The public updates repository must have a stable signed APK
+attached to the latest release; an Actions debug artifact is **not** an update feed.
+
+Android always requests installation approval. The app does not silently replace itself.
+A debug APK built on GitHub with a different temporary key cannot be upgraded over
+with a release key without a one-time migration/reinstall, so back up what matters first.

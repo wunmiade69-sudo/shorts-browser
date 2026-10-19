@@ -2,6 +2,7 @@ package com.shorts.downloader;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.Intent;
@@ -78,6 +79,8 @@ public final class StorageCleanerActivity extends Activity {
     private TextView status;
     private TextView summary;
     private TextView action;
+    private final ArrayList<CheckBox> resultChecks = new ArrayList<>();
+    private boolean syncingChecks;
     private GridLayout chips;
     private ProgressBar scanProgress;
     private int scannedCount;
@@ -88,6 +91,7 @@ public final class StorageCleanerActivity extends Activity {
         final long size;
         final boolean mediaStore;
         final boolean writable;
+        long downloadId = -1;
         String note = "";
         String duplicateGroup;
 
@@ -109,6 +113,18 @@ public final class StorageCleanerActivity extends Activity {
         }
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        String savedTree = getPreferences(MODE_PRIVATE).getString("cleaner_folder", null);
+        if (savedTree != null) {
+            try {
+                Uri remembered = Uri.parse(savedTree);
+                for (android.content.UriPermission permission : getContentResolver().getPersistedUriPermissions()) {
+                    if (permission.getUri().equals(remembered) && permission.isReadPermission()) {
+                        folderUri = remembered;
+                        break;
+                    }
+                }
+            } catch (Exception ignored) { /* Folder can be picked again. */ }
+        }
         buildUi();
         renderIntro();
     }
@@ -219,7 +235,8 @@ public final class StorageCleanerActivity extends Activity {
         scanning = false;
         scanProgress.setVisibility(View.GONE);
         rebuildChips();
-        renderIntro();
+        if ("ZIP copies".equals(mode) || (!isMediaMode() && folderUri != null)) startScan(folderUri);
+        else renderIntro();
         animateContent();
     }
 
@@ -239,8 +256,8 @@ public final class StorageCleanerActivity extends Activity {
             heading = "Find duplicate files";
             description = "Choose a folder and look for extra copies.";
         } else if ("ZIP copies".equals(mode)) {
-            heading = "Find duplicate ZIPs";
-            description = "Find copies of ZIP files in a folder you choose.";
+            heading = "ZIP files";
+            description = "ZIPs saved in Shorts Browser appear automatically. To find other ZIPs, choose a folder that Android allows access to.";
         } else if ("Junk review".equals(mode)) {
             heading = "Temporary files";
             description = "Find .tmp, .bak, .old and .log files. Review them before you delete anything.";
@@ -249,17 +266,22 @@ public final class StorageCleanerActivity extends Activity {
             description = "Pick a folder, select files, then confirm.";
         }
         content.addView(panel(heading, description));
-        TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) : "Choose folder");
+        TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) :
+                (folderUri == null ? "Choose folder" : "Scan selected folder"));
         start.setOnClickListener(v -> {
             feedback(v);
             if (media) checkMediaAccessAndScan();
+            else if (folderUri != null) startScan(folderUri);
             else chooseFolder();
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(50));
         params.setMargins(0, dp(14), 0, dp(8));
         content.addView(start, params);
-        content.addView(panel("Before you clean",
-                "Nothing is deleted until you select files and confirm. Media can go to Android Trash on supported phones. Other files may be deleted permanently."));
+        if (!media && folderUri != null) {
+            TextView change = button("Change folder");
+            change.setOnClickListener(v -> { feedback(v); chooseFolder(); });
+            content.addView(change, new LinearLayout.LayoutParams(-1, dp(46)));
+        }
         updateSelectionBar();
     }
 
@@ -307,6 +329,7 @@ public final class StorageCleanerActivity extends Activity {
             try {
                 int permitted = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
                 getContentResolver().takePersistableUriPermission(folderUri, permitted);
+                getPreferences(MODE_PRIVATE).edit().putString("cleaner_folder", folderUri.toString()).apply();
             } catch (RuntimeException ignored) { /* The live picker grant may still work. */ }
             startScan(folderUri);
         } else if (code == CONFIRM_TRASH) {
@@ -320,7 +343,7 @@ public final class StorageCleanerActivity extends Activity {
     private void startScan(Uri tree) {
         final boolean media = isMediaMode();
         final Uri target = media ? null : (tree != null ? tree : folderUri);
-        if (!media && target == null) { chooseFolder(); return; }
+        if (!media && target == null && !"ZIP copies".equals(mode)) { chooseFolder(); return; }
         final String startedMode = mode;
         final int generation = ++scanGeneration;
         scanning = true;
@@ -337,9 +360,15 @@ public final class StorageCleanerActivity extends Activity {
         worker.execute(() -> {
             ArrayList<Entry> entries;
             try {
-                entries = media ? enumerateMedia(startedMode) : enumerateTree(target, startedMode);
+                entries = media ? enumerateMedia(startedMode) :
+                        target == null && "ZIP copies".equals(startedMode) ? enumerateTrackedZips() : enumerateTree(target, startedMode);
                 int count = entries.size();
-                ArrayList<Entry> matches = isDuplicateMode(startedMode) ? findDuplicates(entries) : entries;
+                ArrayList<Entry> matches;
+                if ("ZIP copies".equals(startedMode)) {
+                    // Display all ZIP files; annotate matching groups without hiding unique ZIPs.
+                    findDuplicates(entries);
+                    matches = entries;
+                } else matches = isDuplicateMode(startedMode) ? findDuplicates(entries) : entries;
                 main.post(() -> {
                     if (destroyed || generation != scanGeneration) return;
                     scanning = false;
@@ -385,6 +414,30 @@ public final class StorageCleanerActivity extends Activity {
             }
         } catch (SecurityException ignored) { /* Android may grant only a subset. */ }
         return result;
+    }
+
+    private ArrayList<Entry> enumerateTrackedZips() {
+        ArrayList<Entry> zips = new ArrayList<>();
+        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (manager == null) return zips;
+        for (DownloadStore.Item saved : DownloadStore.list(this)) {
+            if (zips.size() >= MAX_ITEMS) break;
+            if (!saved.title.toLowerCase(Locale.ROOT).endsWith(".zip")) continue;
+            try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(saved.id))) {
+                if (cursor == null || !cursor.moveToFirst()) continue;
+                int status = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                if (status < 0 || cursor.getInt(status) != DownloadManager.STATUS_SUCCESSFUL) continue;
+                Uri uri = manager.getUriForDownloadedFile(saved.id);
+                if (uri == null) continue;
+                int sizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                long size = sizeIndex < 0 ? 0 : Math.max(0, cursor.getLong(sizeIndex));
+                Entry entry = new Entry(uri, saved.title, size, false, true);
+                entry.downloadId = saved.id;
+                entry.note = "Downloaded with Shorts Browser";
+                zips.add(entry);
+            } catch (Exception ignored) { /* A download can be removed outside this app. */ }
+        }
+        return zips;
     }
 
     private static final class FolderNode {
@@ -464,15 +517,34 @@ public final class StorageCleanerActivity extends Activity {
     private void renderResults() {
         content.removeAllViews();
         selected.clear();
+        resultChecks.clear();
         status.setText(scannedCount + " checked · " + visible.size() +
-                (isDuplicateMode() ? " duplicates" : " found"));
+                ("ZIP copies".equals(mode) ? " ZIP files" : isDuplicateMode() ? " matching copies" : " files"));
         if (visible.isEmpty()) {
-            content.addView(panel("Nothing to clean here", "Try another folder or check your file access."));
+            content.addView(panel("No files found", "ZIPs downloaded in this app appear automatically. For other files, choose a folder you can access."));
         } else {
-            content.addView(panel("Choose what to remove", "Select files below. For duplicate files, keep at least one copy."));
+            content.addView(panel("Review files", isDuplicateMode() ?
+                    "Extra copies can be selected together. One file per matching group stays unselected." :
+                    "Select only the files you want to remove."));
+            LinearLayout bulk = new LinearLayout(this);
+            bulk.setGravity(Gravity.CENTER_VERTICAL);
+            TextView selectAll = button(isDuplicateMode() ? "Select all extras" : "Select all");
+            selectAll.setContentDescription("Select files for review");
+            selectAll.setOnClickListener(v -> { feedback(v); selectExtraCopies(); });
+            bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
+            TextView clear = button("Clear");
+            clear.setBackground(touchBackground(SURFACE, 14));
+            clear.setTextColor(TEXT);
+            clear.setOnClickListener(v -> { feedback(v); selected.clear(); syncChecks(); });
+            LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(0, dp(48), .45f);
+            clearParams.leftMargin = dp(9);
+            bulk.addView(clear, clearParams);
+            LinearLayout.LayoutParams bulkParams = new LinearLayout.LayoutParams(-1, dp(48));
+            bulkParams.topMargin = dp(12);
+            content.addView(bulk, bulkParams);
             for (Entry entry : visible) addResult(entry);
         }
-        TextView rescan = button(isMediaMode() ? "Scan again" : "Choose another folder");
+        TextView rescan = button(isMediaMode() ? "Scan again" : "Change folder");
         rescan.setOnClickListener(v -> {
             feedback(v);
             if (isMediaMode()) checkMediaAccessAndScan(); else chooseFolder();
@@ -497,6 +569,7 @@ public final class StorageCleanerActivity extends Activity {
         item.setEnabled(entry.writable);
         if (!entry.writable) item.setAlpha(.50f);
         item.setOnCheckedChangeListener((button, checked) -> {
+            if (syncingChecks) return;
             feedback(button);
             if (checked) selected.add(entry.key()); else selected.remove(entry.key());
             updateSelectionBar();
@@ -504,6 +577,33 @@ public final class StorageCleanerActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(7), 0, 0);
         content.addView(item, lp);
+        resultChecks.add(item);
+    }
+
+    private void selectExtraCopies() {
+        selected.clear();
+        Set<String> keep = new HashSet<>();
+        for (Entry entry : visible) {
+            if (!entry.writable) continue;
+            if (isDuplicateMode()) {
+                // On ZIPs, unique files are never chosen by a bulk duplicate cleanup.
+                if (entry.duplicateGroup == null || !keep.add(entry.duplicateGroup)) {
+                    if (entry.duplicateGroup != null) selected.add(entry.key());
+                }
+            } else selected.add(entry.key());
+        }
+        syncChecks();
+    }
+
+    private void syncChecks() {
+        syncingChecks = true;
+        for (int i = 0; i < resultChecks.size() && i < visible.size(); i++) {
+            CheckBox check = resultChecks.get(i);
+            boolean expected = selected.contains(visible.get(i).key());
+            if (check.isChecked() != expected) check.setChecked(expected);
+        }
+        syncingChecks = false;
+        updateSelectionBar();
     }
 
     private void updateSelectionBar() {
@@ -545,6 +645,11 @@ public final class StorageCleanerActivity extends Activity {
         for (Entry item : chosen) bytes += item.size;
         String operation = isMediaMode() && Build.VERSION.SDK_INT >= 30 ?
                 "move to Android Trash" : "permanently delete";
+        StringBuilder preview = new StringBuilder();
+        for (int i = 0; i < Math.min(4, chosen.size()); i++) {
+            preview.append("\n• ").append(chosen.get(i).name);
+        }
+        if (chosen.size() > 4) preview.append("\n… and ").append(chosen.size() - 4).append(" more");
         if (isMediaMode() && Build.VERSION.SDK_INT < 30) {
             new AlertDialog.Builder(this).setTitle("Use Android's file manager")
                     .setMessage("Media deletion from this screen needs Android 11 or newer. Older Android versions can use their Files app to remove selected media.")
@@ -552,9 +657,9 @@ public final class StorageCleanerActivity extends Activity {
             return;
         }
         new AlertDialog.Builder(this).setTitle("Review " + chosen.size() + " selected file(s)")
-                .setMessage("You selected " + humanBytes(bytes) + " to " + operation + ". " +
-                        (isMediaMode() ? "Android will ask you to approve moving these items to Trash." :
-                                "Files from a selected folder may not be recoverable. Make sure you've kept anything important."))
+                .setMessage("Selected size: " + humanBytes(bytes) + "\nAction: " + operation + "\n" + preview + "\n\n" +
+                        (isMediaMode() ? "Android will ask before moving media to Trash. To restore later, use your phone's Files or Gallery Trash where supported." :
+                                "Folder files may be removed permanently. There may be no Undo. Keep backups of anything important."))
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(isMediaMode() ? "Continue to Android" : "Delete selected", (d, w) -> {
                     if (isMediaMode()) requestMediaTrash(chosen);
@@ -583,8 +688,16 @@ public final class StorageCleanerActivity extends Activity {
                 if (Thread.currentThread().isInterrupted()) break;
                 if (item.mediaStore) continue;
                 try {
-                    // Requires the specific document provider's granted write permission.
-                    if (android.provider.DocumentsContract.deleteDocument(getContentResolver(), item.uri)) deleted++;
+                    if (item.downloadId >= 0) {
+                        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        if (manager != null && manager.remove(item.downloadId) > 0) {
+                            DownloadStore.remove(this, item.downloadId);
+                            deleted++;
+                        }
+                    } else {
+                        // Requires the specific document provider's granted write permission.
+                        if (android.provider.DocumentsContract.deleteDocument(getContentResolver(), item.uri)) deleted++;
+                    }
                 } catch (Exception ignored) { /* Unsupported or revoked document provider. */ }
             }
             final int done = deleted;

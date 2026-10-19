@@ -40,7 +40,7 @@ class MediaWorkflowTests(unittest.TestCase):
 
     def test_download_manager_items_are_tracked_and_rendered(self):
         main, library, stored = source('MainActivity.java'), source('LibraryActivity.java'), source('DownloadStore.java')
-        self.assertIn('DownloadStore.add(this, id, name)', main)
+        self.assertIn('DownloadStore.add(this, id, name, url, userAgent, mimeType, referer)', main)
         self.assertIn('DownloadStore.list(this)', library)
         self.assertIn('manager.query(query)', library)
         self.assertIn('getUriForDownloadedFile', library)
@@ -56,11 +56,14 @@ class MediaWorkflowTests(unittest.TestCase):
 
     def test_music_player_has_actual_transport_actions_and_navigation(self):
         library, player = source('LibraryActivity.java'), source('MusicPlayerActivity.java')
+        service = source('MusicPlaybackService.java')
         for word in ('Previous song', 'Next song', 'Rewind 10 seconds',
                      'Forward 10 seconds', 'Pause music', 'Back to library',
-                     'prepareAsync()', 'OnCompletionListener', 'queueUris', 'queueNames'):
+                     'queueUris', 'queueNames'):
             with self.subTest(word=word):
                 self.assertIn(word, player)
+        self.assertIn('prepareAsync()', service)
+        self.assertIn('setOnCompletionListener', service)
         self.assertIn('putStringArrayListExtra("queueUris"', library)
         self.assertIn('folderMusic', library)
         self.assertIn('visibleMusic', library)
@@ -89,9 +92,12 @@ class MediaWorkflowTests(unittest.TestCase):
         self.assertIn('screen.addView(dock, new LinearLayout.LayoutParams(-1, -2))', music)
         self.assertIn('new LinearLayout.LayoutParams(-1, 0, 1f)', music)
         self.assertIn('installCoverSwipe(cover)', music)
-        self.assertIn('if (dx < 0) nextSong(); else previousSong();', music)
-        self.assertIn('private void previousSong() { if (index > 0) playAt(index - 1); }', music)
-        self.assertIn('v.performHapticFeedback(', music)
+        self.assertIn('send(dx < 0 ? MusicPlaybackService.ACTION_NEXT : MusicPlaybackService.ACTION_PREVIOUS)', music)
+        self.assertIn('MusicPlaybackService.ACTION_PREVIOUS', music)
+        self.assertIn('MusicPlaybackService.ACTION_NEXT', music)
+        self.assertIn('HapticFeedbackConstants.VIRTUAL_KEY', music)
+        self.assertIn('onDestroy()', music)
+        self.assertNotIn('player.release()', music)  # Leaving the screen does not stop audio.
 
     def test_library_tabs_have_horizontal_scroll(self):
         library = source('LibraryActivity.java')

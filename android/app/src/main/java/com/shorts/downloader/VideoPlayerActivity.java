@@ -20,6 +20,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -43,14 +45,14 @@ public final class VideoPlayerActivity extends Activity {
     private LinearLayout controls;
     private VideoView video;
     private SeekBar progress;
-    private TextView playButton;
+    private ImageButton playButton;
     private TextView timeLabel;
     private TextView durationLabel;
     private TextView feedback;
     private TextView speedButton;
-    private TextView rotateButton;
-    private TextView previousButton;
-    private TextView nextButton;
+    private ImageButton rotateButton;
+    private ImageButton previousButton;
+    private ImageButton nextButton;
     private final ArrayList<String> uris = new ArrayList<>();
     private final ArrayList<String> names = new ArrayList<>();
     private int index;
@@ -59,6 +61,9 @@ public final class VideoPlayerActivity extends Activity {
     private boolean portraitControls = false;
     private boolean controlsVisible = true;
     private boolean scrubbing;
+    private boolean screenLocked;
+    private ImageButton lockButton;
+    private long lastPositionSave;
     private float playbackSpeed = 1f;
     private float gestureX;
     private float gestureY;
@@ -79,7 +84,11 @@ public final class VideoPlayerActivity extends Activity {
                     timeLabel.setText(formatTime(video.getCurrentPosition()));
                     durationLabel.setText(formatTime(total));
                 }
-                playButton.setText(video.isPlaying() ? "Ⅱ" : "▶");
+                playButton.setImageResource(video.isPlaying() ? R.drawable.ic_player_pause : R.drawable.ic_player_play);
+                if (android.os.SystemClock.uptimeMillis() - lastPositionSave > 5000) {
+                    lastPositionSave = android.os.SystemClock.uptimeMillis();
+                    rememberPosition(false);
+                }
             }
             handler.postDelayed(this, 500);
         }
@@ -130,9 +139,16 @@ public final class VideoPlayerActivity extends Activity {
         buildHeader(names.isEmpty() ? getIntent().getStringExtra("displayName") : names.get(index));
         buildControls();
         buildFeedback();
+        lockButton = iconButton(R.drawable.ic_player_lock, "Lock video controls");
+        lockButton.setBackground(rounded(Color.argb(225, 28, 33, 45), 18));
+        FrameLayout.LayoutParams lockParams = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        lockParams.rightMargin = dp(16);
+        frame.addView(lockButton, lockParams);
+        lockButton.setOnClickListener(v -> { feedback(v); toggleScreenLock(); });
 
         video.setOnPreparedListener(this::onVideoPrepared);
         video.setOnCompletionListener(mp -> {
+            rememberPosition(true);
             if (hasNextVideo()) {
                 playAt(index + 1);
             } else {
@@ -165,12 +181,12 @@ public final class VideoPlayerActivity extends Activity {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(64), Gravity.TOP);
         params.setMargins(dp(12), dp(10), dp(12), 0);
         frame.addView(header, params);
-        TextView back = controlButton("‹", "Close video", 42);
-        back.setTextSize(30);
+        ImageButton back = iconButton(R.drawable.ic_nav_back, "Back to library");
         back.setOnClickListener(v -> finish());
         header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
-        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+")) displayTitle = "Local video";
+        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+") ||
+                displayTitle.matches("(?i)[0-9a-f]{22,}")) displayTitle = "Local video";
         TextView name = label(displayTitle, 15, WHITE);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
@@ -178,7 +194,7 @@ public final class VideoPlayerActivity extends Activity {
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, -2, 1);
         titleParams.setMargins(dp(7), 0, dp(8), 0);
         header.addView(name, titleParams);
-        rotateButton = controlButton("⛶", "Rotate video", 44);
+        rotateButton = iconButton(R.drawable.ic_player_rotate, "Rotate video");
         rotateButton.setOnClickListener(v -> { feedback(v); toggleOrientation(); });
         header.addView(rotateButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     }
@@ -228,22 +244,21 @@ public final class VideoPlayerActivity extends Activity {
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
         controls.addView(actionRow, new LinearLayout.LayoutParams(-1, dp(58)));
-        previousButton = controlButton("|‹", "Previous video", 44);
+        previousButton = iconButton(R.drawable.ic_player_previous, "Previous video");
         previousButton.setOnClickListener(v -> { feedback(v); previousVideo(); });
         addWeighted(actionRow, previousButton);
         TextView rewind = controlButton("−10", "Rewind 10 seconds", 48);
         rewind.setOnClickListener(v -> { feedback(v); skip(-SEEK_STEP_MS); });
         addWeighted(actionRow, rewind);
-        playButton = controlButton("▶", "Play or pause", 54);
-        playButton.setTextSize(25);
-        playButton.setTextColor(Color.BLACK);
+        playButton = iconButton(R.drawable.ic_player_play, "Play or pause");
+        playButton.setColorFilter(Color.BLACK);
         playButton.setBackground(rounded(GOLD, 28));
         playButton.setOnClickListener(v -> { feedback(v); togglePlayback(); });
         addWeighted(actionRow, playButton);
         TextView forward = controlButton("+10", "Forward 10 seconds", 48);
         forward.setOnClickListener(v -> { feedback(v); skip(SEEK_STEP_MS); });
         addWeighted(actionRow, forward);
-        nextButton = controlButton("›|", "Next video", 44);
+        nextButton = iconButton(R.drawable.ic_player_next, "Next video");
         nextButton.setOnClickListener(v -> { feedback(v); nextVideo(); });
         addWeighted(actionRow, nextButton);
 
@@ -276,6 +291,7 @@ public final class VideoPlayerActivity extends Activity {
     }
 
     private boolean handleGesture(MotionEvent event) {
+        if (screenLocked) return true;
         if (!prepared) return true;
         float width = Math.max(1, frame.getWidth());
         float height = Math.max(1, frame.getHeight());
@@ -349,6 +365,11 @@ public final class VideoPlayerActivity extends Activity {
     private void onVideoPrepared(MediaPlayer player) {
         prepared = true;
         mediaPlayer = player;
+        PlaybackHistory.Item last = PlaybackHistory.find(this, Uri.parse(uris.get(index)));
+        if (last != null && last.position > 5000 && last.position < safeDuration() - 10_000) {
+            video.seekTo(last.position);
+            showFeedback("Resumed at " + formatTime(last.position));
+        }
         video.start();
         updateLayoutForOrientation();
         frame.post(this::updateLayoutForOrientation);
@@ -371,10 +392,35 @@ public final class VideoPlayerActivity extends Activity {
 
     private void playAt(int targetIndex) {
         if (targetIndex < 0 || targetIndex >= uris.size()) return;
+        rememberPosition(false);
         index = targetIndex;
         if (video != null) {
             video.stopPlayback();
             loadCurrentVideo();
+        }
+    }
+
+    private void rememberPosition(boolean finished) {
+        if (!prepared || video == null || uris.isEmpty()) return;
+        Uri current = Uri.parse(uris.get(index));
+        int total = safeDuration();
+        int elapsed = finished ? total : Math.max(0, video.getCurrentPosition());
+        PlaybackHistory.save(this, current, names.get(index), elapsed, total);
+    }
+
+    private void toggleScreenLock() {
+        screenLocked = !screenLocked;
+        lockButton.setImageResource(screenLocked ? R.drawable.ic_player_unlock : R.drawable.ic_player_lock);
+        lockButton.setContentDescription(screenLocked ? "Unlock video controls" : "Lock video controls");
+        handler.removeCallbacks(hideControls);
+        if (screenLocked) {
+            controls.setVisibility(View.GONE);
+            header.setVisibility(View.GONE);
+            showFeedback("Controls locked");
+        } else {
+            showFeedback("Controls unlocked");
+            setControlsVisible(true);
+            scheduleHide();
         }
     }
 
@@ -402,7 +448,8 @@ public final class VideoPlayerActivity extends Activity {
     private void updateDisplayedTitle(String title) {
         if (header == null || header.getChildCount() < 2) return;
         String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
-        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+")) displayTitle = "Local video";
+        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+") ||
+                displayTitle.matches("(?i)[0-9a-f]{22,}")) displayTitle = "Local video";
         View maybeTitle = header.getChildAt(1);
         if (maybeTitle instanceof TextView) ((TextView) maybeTitle).setText(displayTitle);
     }
@@ -430,7 +477,7 @@ public final class VideoPlayerActivity extends Activity {
     private void updatePlayingState() {
         if (playButton == null || video == null) return;
         boolean playing = prepared && video.isPlaying();
-        playButton.setText(playing ? "Ⅱ" : "▶");
+        playButton.setImageResource(playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play);
         playButton.setContentDescription(playing ? "Pause video" : "Play video");
         if (playing) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -589,7 +636,8 @@ public final class VideoPlayerActivity extends Activity {
     private final Runnable hideFeedback = () -> { if (feedback != null) feedback.setVisibility(View.GONE); };
 
     private void setControlsVisible(boolean visible) {
-        if (portraitControls) visible = true;
+        if (screenLocked) visible = false;
+        else if (portraitControls) visible = true;
         controlsVisible = visible;
         if (controls != null) controls.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (header != null) header.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -606,6 +654,18 @@ public final class VideoPlayerActivity extends Activity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(52), 1f);
         params.setMargins(dp(2), 0, dp(2), 0);
         parent.addView(view, params);
+    }
+    private ImageButton iconButton(int drawable, String contentDescription) {
+        ImageButton view = new ImageButton(this);
+        view.setImageResource(drawable);
+        view.setColorFilter(WHITE);
+        view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        view.setPadding(dp(13), dp(13), dp(13), dp(13));
+        view.setContentDescription(contentDescription);
+        view.setBackground(rounded(Color.rgb(37, 42, 52), 13));
+        view.setClickable(true);
+        view.setFocusable(true);
+        return view;
     }
     private TextView controlButton(String title, String contentDescription, int widthDp) {
         TextView view = label(title, 18, WHITE);
@@ -635,11 +695,13 @@ public final class VideoPlayerActivity extends Activity {
 
     @Override protected void onPause() {
         super.onPause();
+        rememberPosition(false);
         if (video != null && prepared && video.isPlaying()) video.pause();
         updatePlayingState();
         setControlsVisible(true);
     }
     @Override protected void onDestroy() {
+        rememberPosition(false);
         handler.removeCallbacksAndMessages(null);
         if (video != null) video.stopPlayback();
         super.onDestroy();

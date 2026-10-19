@@ -1,13 +1,15 @@
-# Shorts Browser 9.0.0
+# Shorts Browser 9.2.0
 
-## New in v9.0.0 — Cleaner and Updates
+## New in v9.2.0 — Music, Cleaner and browser controls
 
-- The Cleaner now uses rounded category cards that adapt to phone and tablet widths, with simple labels, subtle transitions and haptic feedback.
-- The Cleaner still only removes files after explicit selection and confirmation.
-- **Settings → Check for updates** opens the native updater. A signed APK from the separate public GitHub Releases feed can install over a previously signed version after Android confirmation.
-- **Stable signing is essential**: an old debug APK normally cannot be upgraded in-place with a new release signing key. See `RELEASE_UPDATES_GUIDE.md`.
-- The source remains Node.js-free.
-
+- **Select all extras** in the Cleaner marks only extra copies, keeping one file unselected in every duplicate group. **Clear** undoes bulk selections. Deletion still needs confirmation.
+- **ZIP files** opens a list of completed ZIP downloads saved by Shorts Browser. You can choose an Android-accessible folder to view and review additional ZIPs; the chosen folder is remembered when Android grants lasting access. Android 11+ may restrict selecting the root Downloads folder.
+- **Background music** uses a foreground media playback service. Playback can continue while navigating elsewhere or while the screen is locked, with previous, pause/play, next and stop controls in the system notification. The service stops if Android or the user stops it.
+- **Shuffle, Repeat, Queue and Sleep timer** are available in the music player. Queue displays playable local tracks, and selected entries can be opened directly.
+- **Saved websites** appear as cards with **Open website** and **Remove** actions. The browser menu uses the same dark rounded design as the rest of the app.
+- The video player's previous, next, play/pause and rotate buttons use Android vector artwork for consistent size and alignment; brightness and volume remain swipe gestures.
+- The page-download scanner now avoids listing ordinary watch pages as direct file downloads. Websites must supply actual downloadable files; protected streams remain unsupported.
+- Node.js is not required for app operation or building the Android APK.
 
 Standalone, **Node.js-free Android browser** with local video, music, PDF and book viewers. The application is written in Java with bundled HTML/CSS/JavaScript for the WebView home page. It does not require a server, Node.js, npm, npx, Flask, or the retired short-link media extractor. JavaScript runs inside Android WebView, not in a Node.js runtime.
 
@@ -18,26 +20,27 @@ Standalone, **Node.js-free Android browser** with local video, music, PDF and bo
 - **Library:** The persistent Library button opens the native file library; the six tabs are All, Videos, Music, PDFs & books, Downloads, and Cleaner. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
 - **Settings:** Change theme/search provider and manage browsing data. Theme switching is controlled in Settings, not repeated on the home page.
 - **Tabs:** The tabs button opens a visual grid of page previews, with New tab and Close current actions.
-- **Browser menu:** Home, Forward, Reload, Library, bookmarks, browsing history, and desktop/mobile site mode. Actions already visible in the toolbar, tabs sheet, or Settings are not repeated there.
+- **Browser menu:** Home, Forward, Reload, Save bookmark, Bookmarks, History, and desktop/mobile site mode. Library is accessed from the persistent bottom navigation, not repeated in the menu.
 
 ## Video and music
 
 The native video player has Play/Pause, ±10-second skip, Previous/Next when opened from a video list, timeline seeking, selectable playback speed, and a rotate button. Gesture controls remain active: horizontal swipe seeks, vertical swipe on the left changes player brightness, and vertical swipe on the right changes media volume. The dedicated brightness and volume *buttons* are intentionally absent; their gestures are preserved. Landscape/fullscreen and aspect-ratio handling still need validation on real Android devices.
 
-The music player supports playlists/queues, Previous/Next, ±10-second skips, Play/Pause, seeking, cover-art swipe, and back navigation. A file opened individually has no adjacent queue items; Next/Previous are meaningful only where a queue exists.
+The music player supports playlists/queues, Previous/Next, ±10-second skips, Play/Pause, seeking, cover-art swipe, Shuffle, Repeat off/all/one, a 15/30/60-minute sleep timer, and back navigation. A file opened individually has no adjacent queue items. The foreground playback service keeps local music playing when the player screen is closed; Android shows playback controls in its system notification. Users can stop the service from that notification.
 
-## Storage Cleaner (new in 9.0.0)
+## Storage Cleaner (new in 9.2.0)
 
 Open **Library → Cleaner → Open Storage Cleaner**. All six cleaning options live in **one** screen:
 
 - **Video copies / Music copies:** scan the videos or audio files Android grants the app permission to read. On Android 14, a partial video permission may scan only selected items.
-- **File copies / ZIP copies:** choose a folder in Android's system picker. Both features search inside that folder and its accessible subfolders (maximum depth six); ZIP mode only checks ZIP archives.
+- **File copies:** choose a folder in Android's system picker and check exact copies in that folder and accessible subfolders (maximum depth six).
+- **ZIPs:** completed ZIPs downloaded through Shorts Browser appear immediately. Select **Change folder** to include ZIPs from another Android-accessible folder. ZIPs are listed even if they have no duplicate; exact copies are identified by content checks. Android's system picker cannot grant unrestricted storage access.
 - **Junk review:** checks for *potentially unnecessary* `.tmp`, `.bak`, `.old`, `.log` and `.cache` files in a user-chosen folder. These extensions are **not** proof that a file is unneeded.
 - **Manual:** choose a folder, review files of any supported type (including videos, music, documents and ZIPs), select files individually and confirm removal.
 
-Duplicate detection first groups candidates by size, then verifies identical **SHA-256 content hashes**; similar filenames alone are not enough. Scans are limited to 600 eligible items for responsiveness, so they are not exhaustive in huge folders. No file is preselected, and attempting to select **every copy** in an exact duplicate group is blocked. Larger videos may take some time to hash.
+Duplicate detection first groups candidates by size, then verifies identical **SHA-256 content hashes**; similar filenames alone are not enough. Scans are limited to 600 eligible items for responsiveness, so they are not exhaustive in huge folders. No file is preselected. **Select all extras** checks one fewer item per duplicate group, keeping one copy, and **Clear** removes the selection. Attempting to select **every copy** in an exact duplicate group is blocked. Larger videos may take some time to hash.
 
-**Removal safety:** On Android 11+, media selected from the Videos/Music library is moved to **Android Trash** using a system-confirmation dialog. Media deletion from that view is unavailable on older Android versions; users can use their Files app instead. Files chosen through Android's folder picker are deleted only after explicit confirmation, and **may be permanently lost** depending on the document provider. The cleaner cannot erase other apps' private caches, read inaccessible folders, or scan the entire device without permission. Back up valuable items before deleting. No root or unrestricted storage permission is requested.
+**Removal safety:** On Android 11+, media selected from the Videos/Music library is moved to **Android Trash** using a system-confirmation dialog. Media deletion from that view is unavailable on older Android versions; users can use their Files app instead. Files chosen through Android's folder picker, as well as ZIP downloads owned by Shorts Browser, are removed only after explicit confirmation and **may be permanently lost**. Removing an app-owned ZIP download also removes its Download Manager record. The cleaner cannot erase other apps' private caches, read inaccessible folders, or scan the entire device without permission. Back up valuable items before deleting. No root or unrestricted storage permission is requested.
 
 ## Files and downloads
 

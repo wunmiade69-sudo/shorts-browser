@@ -13,6 +13,11 @@ final class DownloadStore {
     private static final int LIMIT = 80;
 
     static synchronized void add(Context context, long id, String title) {
+        add(context, id, title, "", "", "", "");
+    }
+
+    static synchronized void add(Context context, long id, String title,
+                                  String url, String userAgent, String mime, String referer) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONArray old = read(prefs);
         JSONArray next = new JSONArray();
@@ -20,6 +25,10 @@ final class DownloadStore {
         try {
             entry.put("id", id);
             entry.put("title", title);
+            entry.put("url", url == null ? "" : url);
+            entry.put("userAgent", userAgent == null ? "" : userAgent);
+            entry.put("mime", mime == null ? "" : mime);
+            entry.put("referer", referer == null ? "" : referer);
             next.put(entry);
             for (int i = 0; i < old.length() && next.length() < LIMIT; i++) {
                 JSONObject item = old.optJSONObject(i);
@@ -29,6 +38,17 @@ final class DownloadStore {
         prefs.edit().putString(KEY, next.toString()).apply();
     }
 
+    static synchronized void remove(Context context, long id) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        JSONArray old = read(prefs);
+        JSONArray keep = new JSONArray();
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject item = old.optJSONObject(i);
+            if (item != null && item.optLong("id", -1) != id) keep.put(item);
+        }
+        prefs.edit().putString(KEY, keep.toString()).apply();
+    }
+
     static synchronized ArrayList<Item> list(Context context) {
         JSONArray saved = read(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE));
         ArrayList<Item> entries = new ArrayList<>();
@@ -36,7 +56,9 @@ final class DownloadStore {
             JSONObject item = saved.optJSONObject(i);
             if (item == null) continue;
             long id = item.optLong("id", -1);
-            if (id >= 0) entries.add(new Item(id, item.optString("title", "Download")));
+            if (id >= 0) entries.add(new Item(id, item.optString("title", "Download"),
+                    item.optString("url", ""), item.optString("userAgent", ""),
+                    item.optString("mime", ""), item.optString("referer", "")));
         }
         return entries;
     }
@@ -49,7 +71,11 @@ final class DownloadStore {
     static final class Item {
         final long id;
         final String title;
-        Item(long id, String title) { this.id = id; this.title = title; }
+        final String url, userAgent, mime, referer;
+        Item(long id, String title, String url, String userAgent, String mime, String referer) {
+            this.id = id; this.title = title; this.url = url; this.userAgent = userAgent;
+            this.mime = mime; this.referer = referer;
+        }
     }
     private DownloadStore() {}
 }

@@ -18,7 +18,7 @@ final class PageMediaScanner {
             + "  var out=[],seen=Object.create(null);"
             + "  var file=/\\.(mp4|m4v|webm|mov|mp3|m4a|aac|ogg|wav|flac)(?:$|[?#])/i;"
             + "  var playlist=/\\.(m3u8|mpd)(?:$|[?#])/i;"
-            + "  function looksDownloadText(v){return /(download|get file|save|480p|720p|1080p|mp4|mp3|audio|video)/i.test(String(v||''));}"
+            + "  function looksDirectDownload(v){var q=String(v||'');return q.indexOf('/download')>=0||/[?&](?:download|file|attachment)=/i.test(q);}"
             + "  function add(raw,label,kind){"
             + "    try {"
             + "      if (!raw || out.length>=40) return;"
@@ -35,7 +35,7 @@ final class PageMediaScanner {
             + "    var raw=el.getAttribute('href')||el.getAttribute('src')||el.getAttribute('data-href')||el.getAttribute('data-src');"
             + "    var label=el.getAttribute('download')||el.getAttribute('title')||el.getAttribute('aria-label')||el.textContent||'Media file';"
             + "    var kind='link';"
-            + "    if(tag==='a'&&(el.hasAttribute('download')||looksDownloadText(label)||looksDownloadText(raw)))kind='download';"
+            + "    if(tag==='a'&&(el.hasAttribute('download')||looksDirectDownload(raw)))kind='download';"
             + "    else if(tag==='video'||tag==='audio'||tag==='source')kind='media';"
             + "    else if(/^\\s*(audio|video)\\//i.test(el.getAttribute('type')||''))kind='typed';"
             + "    add(raw,label,kind);"
@@ -43,7 +43,7 @@ final class PageMediaScanner {
             + "  Array.prototype.forEach.call(document.querySelectorAll('video,audio'),function(el){"
             + "    if(el.currentSrc)add(el.currentSrc,el.getAttribute('title')||'Playing media','media');"
             + "  });"
-            + "  add(location.href,document.title||'Current media file',looksDownloadText(document.title)?'download':'link');"
+            + "  add(location.href,document.title||'Current media file','link');"
             + "  return out;"
             + "})()";
 

@@ -197,6 +197,23 @@ public class LibraryActivity extends Activity {
 
     private void renderAll() {
         String search = fileSearch == null ? "" : fileSearch.getText().toString().trim();
+        if (search.isEmpty() && hasMediaPermission("video")) {
+            ArrayList<PlaybackHistory.Item> recent = PlaybackHistory.list(this);
+            if (!recent.isEmpty()) {
+                addSmallNote("Continue watching");
+                for (int i = 0; i < Math.min(3, recent.size()); i++) {
+                    PlaybackHistory.Item item = recent.get(i);
+                    addAction("▶", item.name,
+                            formatDuration(item.position) + " of " + formatDuration(item.duration), () -> {
+                        Intent player = new Intent(this, VideoPlayerActivity.class);
+                        player.setData(item.uri);
+                        player.putExtra("displayName", item.name);
+                        player.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(player);
+                    });
+                }
+            }
+        }
         if (!search.isEmpty()) {
             addHero("Files matching “" + search + "”", "Search covers media you have allowed Shorts Browser to read. For PDFs and books, choose the folder that contains them.");
             int found = 0;
@@ -298,15 +315,76 @@ public class LibraryActivity extends Activity {
         else if (status == DownloadManager.STATUS_PAUSED) detail = "Paused · waiting for connection";
         else if (status == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
         else detail = "Not found · it may have been removed";
-        addAction(status == DownloadManager.STATUS_SUCCESSFUL ? "✓" : "↓", item.title, detail, () -> {
-            if (state != DownloadManager.STATUS_SUCCESSFUL || manager == null) {
-                toast("File isn't ready yet. Tap Refresh downloads for the latest status."); return;
-            }
-            Uri downloaded = manager.getUriForDownloadedFile(item.id);
-            if (downloaded == null) { toast("The downloaded file is no longer available."); return; }
-            String mime = manager.getMimeTypeForDownloadedFile(item.id);
-            openDocumentUri(downloaded, item.title, mime);
-        });
+        addAction(status == DownloadManager.STATUS_SUCCESSFUL ? "✓" : "↓", item.title, detail, () ->
+                showDownloadActions(manager, item, state, detail));
+    }
+
+    private void showDownloadActions(DownloadManager manager, DownloadStore.Item item, int state, String detail) {
+        final boolean completed = state == DownloadManager.STATUS_SUCCESSFUL;
+        final boolean active = state == DownloadManager.STATUS_RUNNING
+                || state == DownloadManager.STATUS_PAUSED || state == DownloadManager.STATUS_PENDING;
+        ArrayList<String> choices = new ArrayList<>();
+        if (completed) choices.add("Open file");
+        if (state == DownloadManager.STATUS_FAILED && !item.url.isEmpty()) choices.add("Retry download");
+        if (active) choices.add("Cancel download");
+        choices.add("Remove from list" + (completed ? " and delete downloaded file" : ""));
+        choices.add("Close");
+        new AlertDialog.Builder(this).setTitle(item.title).setMessage(detail)
+                .setItems(choices.toArray(new String[0]), (dialog, which) -> {
+                    String selectedAction = choices.get(which);
+                    if ("Open file".equals(selectedAction)) {
+                        if (manager == null) return;
+                        Uri downloaded = manager.getUriForDownloadedFile(item.id);
+                        if (downloaded == null) { toast("File is no longer available."); return; }
+                        openDocumentUri(downloaded, item.title, manager.getMimeTypeForDownloadedFile(item.id));
+                    } else if ("Retry download".equals(selectedAction)) {
+                        retryDownload(item);
+                    } else if (selectedAction.startsWith("Cancel") || selectedAction.startsWith("Remove")) {
+                        new AlertDialog.Builder(this).setTitle("Remove download?")
+                                .setMessage("Removing a completed download also deletes its saved file.")
+                                .setNegativeButton("Keep", null)
+                                .setPositiveButton("Remove", (d, w) -> {
+                                    if (manager != null) manager.remove(item.id);
+                                    DownloadStore.remove(this, item.id);
+                                    render();
+                                }).show();
+                    }
+                }).show();
+    }
+
+    private void retryDownload(DownloadStore.Item item) {
+        Uri url;
+        try { url = Uri.parse(item.url); }
+        catch (Exception e) { toast("Download link is no longer valid."); return; }
+        String scheme = url.getScheme();
+        if (url.getHost() == null || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+            toast("Only website download links can be retried."); return;
+        }
+        try {
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Download service unavailable");
+            DownloadManager.Request request = new DownloadManager.Request(url);
+            String safeName = android.webkit.URLUtil.guessFileName(item.url, null,
+                    item.mime.isEmpty() ? null : item.mime);
+            String original = safeName.replace('/', '_').replace('\\', '_').replace('\r', '_').replace('\n', '_').replace('\t', '_');
+            int dot = original.lastIndexOf('.');
+            String tag = "_retry_" + System.currentTimeMillis();
+            String unique = dot > 0 ? original.substring(0, dot) + tag + original.substring(dot) : original + tag;
+            request.setTitle(item.title);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            if (!item.mime.isEmpty()) request.setMimeType(item.mime);
+            if (!item.userAgent.isEmpty()) request.addRequestHeader("User-Agent", item.userAgent);
+            String cookies = android.webkit.CookieManager.getInstance().getCookie(item.url);
+            if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
+            if (!item.referer.isEmpty()) request.addRequestHeader("Referer", item.referer);
+            request.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, unique);
+            long id = manager.enqueue(request);
+            DownloadStore.add(this, id, item.title, item.url, item.userAgent, item.mime, item.referer);
+            DownloadStore.remove(this, item.id);
+            toast("Download restarted. The website must still allow access.");
+            render();
+        } catch (Exception ex) { toast("Retry failed. The link may have expired."); }
     }
 
     private String downloadFailureReason(int reason) {
@@ -327,6 +405,14 @@ public class LibraryActivity extends Activity {
             return;
         }
         String search = fileSearch == null ? "" : fileSearch.getText().toString().trim();
+        if ("audio".equals(kind) && search.isEmpty()) {
+            addMusicShortcut("Favourites", MusicCollections.favorites(this));
+            addMusicShortcut("Recently played", MusicCollections.recent(this));
+            ArrayList<MusicCollections.Playlist> lists = MusicCollections.playlists(this);
+            for (MusicCollections.Playlist list : lists) {
+                addAction("♫", list.name, list.tracks.size() + " songs · saved playlist", () -> openSavedMusic(list.tracks));
+            }
+        }
         ArrayList<MediaRow> rows = queryMedia(collection, kind, search);
         if ("audio".equals(kind)) { visibleMusic.clear(); visibleMusic.addAll(rows); }
         if ("video".equals(kind)) { visibleVideos.clear(); visibleVideos.addAll(rows); }
@@ -335,6 +421,27 @@ public class LibraryActivity extends Activity {
         if (shown == 0) addSmallNote(search.isEmpty() ? "No matching files were found. Try Browse a folder or Open a file." : "No files match that name.");
         if (rows.size() >= 200) addSmallNote("Showing up to 200 files. Use search or browse a folder to find older items.");
         addSecondary("Browse another folder", this::pickFolder);
+    }
+
+    private void addMusicShortcut(String label, ArrayList<MusicCollections.Track> tracks) {
+        if (tracks.isEmpty()) return;
+        addAction("♫", label, tracks.size() + " tracks", () -> openSavedMusic(tracks));
+    }
+
+    private void openSavedMusic(ArrayList<MusicCollections.Track> tracks) {
+        if (tracks.isEmpty()) return;
+        ArrayList<String> uris = new ArrayList<>(), titles = new ArrayList<>();
+        for (MusicCollections.Track track : tracks) {
+            uris.add(track.uri); titles.add(track.title);
+        }
+        Intent intent = new Intent(this, MusicPlayerActivity.class);
+        intent.setData(Uri.parse(uris.get(0)));
+        intent.putExtra("displayName", titles.get(0));
+        intent.putExtra("queueIndex", 0);
+        intent.putStringArrayListExtra("queueUris", uris);
+        intent.putStringArrayListExtra("queueNames", titles);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(intent);
     }
 
     private ArrayList<MediaRow> queryMedia(Uri collection, String kind, String nameFilter) {

@@ -69,6 +69,8 @@ public class MainActivity extends Activity {
     private static final String KEY_BOOKMARKS = "browser_bookmarks_json";
     private static final String KEY_HISTORY = "browser_history_json";
     private static final String KEY_DESKTOP = "desktop_mode";
+    private static final String KEY_TABS = "browser_open_tabs_v2";
+    private static final String KEY_ACTIVE_TAB = "browser_active_tab_v2";
     private static final String APP_ASSET_ORIGIN = "https://appassets.androidplatform.net";
     private static final String HOME_URL = APP_ASSET_ORIGIN + "/assets/browser.html";
     private static final int MAX_SAVED_PAGES = 120;
@@ -162,7 +164,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         webTabs.add(webView);
         tabLabels.add("Shorts Browser");
-        webView.loadUrl(HOME_URL);
+        restoreSavedTabs();
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
@@ -186,6 +188,8 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
+        // Websites never get device location or recording permission automatically.
+        settings.setGeolocationEnabled(false);
         applyUserAgent(settings);
 
         view.setWebChromeClient(new WebChromeClient() {
@@ -193,6 +197,12 @@ public class MainActivity extends Activity {
                 showFullScreenVideo(customView, callback);
             }
             @Override public void onHideCustomView() { hideFullScreenVideo(); }
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {
+                request.deny();
+            }
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, android.webkit.GeolocationPermissions.Callback callback) {
+                callback.invoke(origin, false, false);
+            }
             @Override public boolean onCreateWindow(WebView source, boolean isDialog, boolean isUserGesture, Message resultMsg) {
                 if (!isUserGesture || webTabs.size() >= MAX_TABS) {
                     if (webTabs.size() >= MAX_TABS) toast("You have 12 tabs open. Close one first.");
@@ -236,6 +246,7 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView source, String url) {
                 super.onPageFinished(source, url);
                 updateTabLabel(source);
+                saveTabSessions();
                 Uri uri = safeUri(url);
                 if (uri == null) return;
                 if (source == webView) updateBrowserBar(uri);
@@ -310,6 +321,7 @@ public class MainActivity extends Activity {
 
     private void handleBrowserCommand(Uri command) {
         String action = lower(command.getHost());
+        if ("sitesettings".equals(action)) { showSiteSettings(); return; }
         if ("updates".equals(action)) {
             startActivity(new Intent(this, UpdateActivity.class));
             return;
@@ -361,6 +373,70 @@ public class MainActivity extends Activity {
         return false;
     }
 
+    /** Keep up to 12 web addresses, not page contents or session secrets. */
+    private void saveTabSessions() {
+        if (webTabs.isEmpty()) return;
+        JSONArray items = new JSONArray();
+        for (WebView tab : webTabs) {
+            String url = tab.getUrl();
+            Uri uri = safeUri(url);
+            if (isHttpPage(uri) && url != null && url.length() <= 2048
+                    && uri.getUserInfo() == null) items.put(url);
+            else items.put(HOME_URL);
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_TABS, items.toString())
+                .putInt(KEY_ACTIVE_TAB, activeTabIndex).apply();
+    }
+
+    private void restoreSavedTabs() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        JSONArray saved = readArray(prefs.getString(KEY_TABS, "[]"));
+        int wantedTab = prefs.getInt(KEY_ACTIVE_TAB, 0);
+        if (saved.length() == 0) { webView.loadUrl(HOME_URL); return; }
+        int count = Math.min(saved.length(), MAX_TABS);
+        for (int i = 0; i < count; i++) {
+            String url = saved.optString(i, HOME_URL);
+            Uri uri = safeUri(url);
+            if (!isHttpPage(uri) || url.length() > 2048 || uri.getUserInfo() != null) url = HOME_URL;
+            WebView tab = i == 0 ? webView : createBlankBrowserTab();
+            if (tab != null) tab.loadUrl(url);
+        }
+        switchToTab(Math.max(0, Math.min(wantedTab, webTabs.size() - 1)));
+    }
+
+    private void closeAllTabs() {
+        for (int i = webTabs.size() - 1; i >= 1; i--) {
+            WebView closing = webTabs.remove(i);
+            tabLabels.remove(i);
+            webContainer.removeView(closing);
+            closing.stopLoading(); closing.destroy();
+        }
+        activeTabIndex = 0;
+        webView = webTabs.get(0);
+        webView.setVisibility(View.VISIBLE);
+        goHome();
+        saveTabSessions();
+    }
+
+    private void showSiteSettings() {
+        Uri uri = webView == null ? null : safeUri(webView.getUrl());
+        String host = uri != null && uri.getHost() != null ? uri.getHost() : "this website";
+        String scheme = uri == null ? "" : uri.getScheme();
+        String security = "https".equalsIgnoreCase(scheme) ? "Secure HTTPS connection"
+                : "Connection is not HTTPS. Avoid entering personal details.";
+        new AlertDialog.Builder(this).setTitle("Site settings · " + host)
+                .setMessage(security + "\n\nLocation, camera and microphone access are not granted automatically. "
+                        + "You can clear cookies and website storage below. This may sign you out of sites.")
+                .setPositiveButton("Clear website data", (d, w) -> showClearDataDialog())
+                .setNegativeButton("Done", null).show();
+    }
+
+    @Override protected void onStop() {
+        saveTabSessions();
+        super.onStop();
+    }
+
     private void goHome() {
         if (webView == null) return;
         webView.loadUrl(HOME_URL);
@@ -384,6 +460,7 @@ public class MainActivity extends Activity {
         WebView next = createBlankBrowserTab();
         if (next == null) return;
         next.loadUrl(initialUrl == null ? HOME_URL : initialUrl);
+        saveTabSessions();
     }
 
     private void switchToTab(int index) {
@@ -392,6 +469,7 @@ public class MainActivity extends Activity {
         activeTabIndex = index;
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
+        saveTabSessions();
         updateBrowserBar(safeUri(webView.getUrl()));
     }
 
@@ -476,6 +554,16 @@ public class MainActivity extends Activity {
         close.setPadding(dp(12), dp(10), dp(12), dp(10));
         close.setOnClickListener(v -> { dialog.dismiss(); closeCurrentTab(); });
         footer.addView(close);
+        TextView closeAll = sheetText("CLOSE ALL", 13, ink);
+        closeAll.setPadding(dp(10), dp(10), dp(10), dp(10));
+        closeAll.setOnClickListener(v -> {
+            dialog.dismiss();
+            new AlertDialog.Builder(this).setTitle("Close all tabs?")
+                    .setMessage("All open tabs will close. You can open a new tab from the start page.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Close all", (d, w) -> closeAllTabs()).show();
+        });
+        footer.addView(closeAll);
         sheet.addView(footer, new LinearLayout.LayoutParams(-1, -2));
 
         dialog.setContentView(sheet);
@@ -527,26 +615,71 @@ public class MainActivity extends Activity {
         activeTabIndex = Math.min(activeTabIndex, webTabs.size() - 1);
         webView = null;
         switchToTab(activeTabIndex);
+        saveTabSessions();
     }
 
+    /** A single, compact browser menu rather than Android's unstyled text dialog. */
     private void showBrowserMenu() {
-        // Keep only actions not already visible in the toolbar, tabs panel, or Settings.
-        String[] items = {"Home", "Forward page", "Reload page", "Open library",
-                "Bookmark this page", "Bookmarks", "Browsing history",
-                desktopMode ? "Use mobile websites" : "Request desktop websites"};
-        new AlertDialog.Builder(this).setTitle("Shorts Browser").setItems(items, (dialog, which) -> {
-            switch (which) {
-                case 0: goHome(); break;
-                case 1: if (webView != null && webView.canGoForward()) webView.goForward(); break;
-                case 2: if (webView != null) webView.reload(); break;
-                case 3: openLibrary("all"); break;
-                case 4: addBookmark(); break;
-                case 5: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
-                case 6: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); break;
-                case 7: toggleDesktopMode(); break;
-                default: break;
-            }
-        }).show();
+        String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
+                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings"};
+        String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
+                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data"};
+        final Dialog dialog = new Dialog(this);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackground(panelShape(Color.rgb(17, 21, 30), 22));
+        sheet.setPadding(dp(18), dp(17), dp(18), dp(15));
+        TextView heading = sheetText("Browser menu", 20, Color.rgb(246, 247, 251));
+        heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        sheet.addView(heading);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(12), 0, 0);
+        scroll.addView(list);
+        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        for (int i = 0; i < actions.length; i++) {
+            final int action = i;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(14), dp(11), dp(14), dp(11));
+            row.setBackground(panelShape(Color.rgb(29, 35, 47), 13));
+            row.addView(sheetText(actions[i], 15, Color.rgb(240, 243, 249)));
+            row.addView(sheetText(details[i], 11, Color.rgb(149, 159, 177)));
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+            itemParams.bottomMargin = dp(7);
+            list.addView(row, itemParams);
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                dialog.dismiss();
+                switch (action) {
+                    case 0: goHome(); break;
+                    case 1: if (webView != null && webView.canGoForward()) webView.goForward(); break;
+                    case 2: if (webView != null) webView.reload(); break;
+                    case 3: addBookmark(); break;
+                    case 4: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
+                    case 5: showSavedPagesDialog(KEY_HISTORY, "History", true); break;
+                    case 6: toggleDesktopMode(); break;
+                    case 7: showSiteSettings(); break;
+                    default: break;
+                }
+            });
+        }
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.55f);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setGravity(Gravity.BOTTOM);
+            window.setLayout(-1, Math.min(getResources().getDisplayMetrics().heightPixels - dp(70), dp(640)));
+        }
     }
 
     private void openLibrary(String section) {
@@ -626,36 +759,121 @@ public class MainActivity extends Activity {
         source.evaluateJavascript("if(window.ShortsBrowser){window.ShortsBrowser.setNativeSearchEngine(" + engine + ");window.ShortsBrowser.setNativeRecents(" + JSONObject.quote(recent.toString()) + ");}", null);
     }
 
+    /** Saved-site cards open their URL directly; deleting a bookmark never removes the website. */
     private void showSavedPagesDialog(String prefKey, String title, boolean clearable) {
         JSONArray saved = readArray(getSharedPreferences(PREFS, MODE_PRIVATE).getString(prefKey, "[]"));
-        if (saved.length() == 0) {
-            new AlertDialog.Builder(this).setTitle(title).setMessage(prefKey.equals(KEY_BOOKMARKS)
-                    ? "Pages you bookmark will appear here." : "Websites you visit will appear here.").setPositiveButton("OK", null).show();
-            return;
-        }
-        JSONArray items = new JSONArray();
-        ArrayList<String> labels = new ArrayList<>();
+        final Dialog dialog = new Dialog(this);
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(dp(18), dp(18), dp(18), dp(18));
+        sheet.setBackground(panelShape(Color.rgb(17, 21, 30), 22));
+        TextView heading = sheetText(title, 20, Color.rgb(242, 244, 248));
+        heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        sheet.addView(heading);
+        TextView subtitle = sheetText(clearable ? "Tap a site to visit it again." :
+                "Tap Open to visit a saved site.", 12, Color.rgb(159, 169, 186));
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
+        subParams.setMargins(0, dp(6), 0, dp(12));
+        sheet.addView(subtitle, subParams);
+        ScrollView scroller = new ScrollView(this);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroller.addView(list);
+        sheet.addView(scroller, new LinearLayout.LayoutParams(-1, 0, 1f));
+        int count = 0;
         for (int i = 0; i < saved.length(); i++) {
             JSONObject item = saved.optJSONObject(i);
             if (item == null) continue;
-            String url = item.optString("url", "");
-            Uri uri = safeUri(url);
-            String label = item.optString("title", "Saved page");
-            if (uri != null && uri.getHost() != null) label += " · " + uri.getHost();
-            labels.add(label); items.put(item);
+            String raw = item.optString("url", "");
+            Uri target = safeUri(raw);
+            if (!isHttpPage(target)) continue;
+            count++;
+            String name = item.optString("title", "Saved website");
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(14), dp(12), dp(14), dp(10));
+            card.setBackground(panelShape(Color.rgb(27, 33, 45), 14));
+            TextView label = sheetText(name, 14, Color.rgb(242, 244, 248));
+            label.setMaxLines(2);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            card.addView(label);
+            TextView host = sheetText(target.getHost() == null ? raw : target.getHost(), 11, Color.rgb(156, 168, 185));
+            card.addView(host);
+            LinearLayout actions = new LinearLayout(this);
+            actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            TextView open = sheetText("OPEN WEBSITE", 12, Color.rgb(242, 194, 82));
+            open.setPadding(dp(9), dp(12), dp(9), dp(10));
+            open.setContentDescription("Open " + name);
+            actions.addView(open);
+            open.setOnClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                dialog.dismiss();
+                if (webView != null) webView.loadUrl(target.toString());
+            });
+            if (!clearable) {
+                TextView remove = sheetText("REMOVE", 12, Color.rgb(183, 191, 204));
+                remove.setPadding(dp(9), dp(12), dp(9), dp(10));
+                actions.addView(remove);
+                remove.setOnClickListener(v -> {
+                    v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                    removeSavedPage(prefKey, raw);
+                    dialog.dismiss();
+                    showSavedPagesDialog(prefKey, title, false);
+                });
+            }
+            card.addView(actions);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+            cp.bottomMargin = dp(9);
+            list.addView(card, cp);
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(title)
-                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
-                    JSONObject item = items.optJSONObject(which);
-                    if (item == null) return;
-                    Uri target = safeUri(item.optString("url", ""));
-                    if (target != null && isHttpPage(target)) webView.loadUrl(target.toString());
-                }).setNegativeButton("Close", null);
-        if (clearable) builder.setNeutralButton("Clear history", (dialog, which) -> {
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HISTORY, "[]").apply();
-            toast("Browsing history cleared.");
-        });
-        builder.show();
+        if (count == 0) list.addView(sheetText(clearable ? "No browsing history yet." :
+                "No bookmarks saved yet. Open a website, then choose Save bookmark from the browser menu.",
+                13, Color.rgb(168, 177, 191)));
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.END);
+        if (clearable && count > 0) {
+            TextView clear = sheetText("CLEAR HISTORY", 12, Color.rgb(242, 194, 82));
+            clear.setPadding(dp(10), dp(14), dp(10), dp(10));
+            clear.setOnClickListener(v -> {
+                new AlertDialog.Builder(this).setTitle("Clear history?")
+                        .setMessage("This only removes the list of visited sites.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Clear", (d, w) -> {
+                            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HISTORY, "[]").apply();
+                            dialog.dismiss();
+                        }).show();
+            });
+            bottom.addView(clear);
+        }
+        TextView close = sheetText("DONE", 12, Color.rgb(242, 244, 248));
+        close.setPadding(dp(10), dp(14), dp(10), dp(10));
+        close.setOnClickListener(v -> dialog.dismiss());
+        bottom.addView(close);
+        sheet.addView(bottom, new LinearLayout.LayoutParams(-1, -2));
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.6f);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setGravity(Gravity.CENTER);
+            window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(16), dp(420)),
+                    Math.min(getResources().getDisplayMetrics().heightPixels - dp(72), dp(610)));
+        }
+    }
+
+    private void removeSavedPage(String key, String url) {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        JSONArray old = readArray(prefs.getString(key, "[]"));
+        JSONArray kept = new JSONArray();
+        for (int i = 0; i < old.length(); i++) {
+            JSONObject item = old.optJSONObject(i);
+            if (item != null && !url.equals(item.optString("url", ""))) kept.put(item);
+        }
+        prefs.edit().putString(key, kept.toString()).apply();
     }
 
     private void showPageDownloads() {
@@ -891,7 +1109,7 @@ public class MainActivity extends Activity {
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Android download service is unavailable.");
             long id = manager.enqueue(request);
-            DownloadStore.add(this, id, name);
+            DownloadStore.add(this, id, name, url, userAgent, mimeType, referer);
             toast("Download added. Open Library → Downloads to track it.");
         } catch (Exception e) {
             toast("Could not start this download. Try the website's own download button.");

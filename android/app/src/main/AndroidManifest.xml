@@ -8,12 +8,15 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Shorts Browser"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/ShortsTheme"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
@@ -29,6 +32,8 @@
         <activity android:name=".UpdateActivity" android:exported="false" />
         <activity android:name=".VideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
         <activity android:name=".MusicPlayerActivity" android:exported="false" />
+        <service android:name=".MusicPlaybackService"
+            android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".PdfViewerActivity" android:exported="false" />
         <activity android:name=".BookReaderActivity" android:exported="false" />
     </application>

@@ -1,4 +1,4 @@
-# Shorts Browser 9.0.0 — Compatibility Report
+# Shorts Browser 9.2.0 — Compatibility Report
 
 Date: 2026-10-19
 
@@ -40,7 +40,7 @@ Date: 2026-10-19
 
 An offline passing test suite is not proof that every feature works on all Android devices. See `ANDROID_BUILD_GUIDE.md` for the build/install procedure.
 
-## Version 9.0.0 additions
+## Version 9.2.0 additions
 
 - Cleaner category grid adapts to phone/tablet widths; ripple, haptics and short transitions with motion setting support.
 - User-visible Cleaner labels revised for straightforward app terminology; no change to confirmation safeguards.

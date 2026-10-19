@@ -65,7 +65,7 @@ class IconSystemTests(unittest.TestCase):
         self.assertIn('download.setEnabled(count > 0)', src)
         self.assertIn('pageUrl.equals(source.getUrl())', src)
         self.assertIn('enqueueBrowserDownload(entries.get(i).url', src)
-        self.assertIn('DownloadStore.add(this, id, name)', src)
+        self.assertIn('DownloadStore.add(this, id, name, url, userAgent, mimeType, referer)', src)
         self.assertNotIn('yt-dlp', src.lower())
 
     def test_theme_icon_uses_svg_and_updates_accessibility(self):

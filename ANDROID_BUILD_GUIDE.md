@@ -1,14 +1,14 @@
-# Shorts Browser v9.0.0 — Upgrade in Termux
+# Shorts Browser v9.2.0 — Upgrade in Termux
 
 This upgrade applies to your **existing** `shorts-browser` GitHub repository. Do not run `git init` again and do not delete your `.git` directory.
 
 ## 1. Download and extract
 
-Save `shorts_browser_v8_9_storage_cleaner.zip` to your phone's Downloads folder. In Termux run:
+Save `shorts_browser_v9_1_cleaner_music_upgrade.zip` to your phone's Downloads folder. In Termux run:
 
 ```bash
 cd ~/shorts-project/shorts_upgraded
-unzip -o ~/storage/downloads/shorts_browser_v8_9_storage_cleaner.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v9_1_cleaner_music_upgrade.zip -d ~/shorts-project
 ```
 
 The ZIP contains the `shorts_upgraded/` folder so extraction updates the existing source. If updating an older checkout containing obsolete v8.6 artifacts, remove those unused files too:
@@ -34,7 +34,7 @@ Tests exercise UI contracts, SVG/vector XML, download wiring, Java playback math
 ```bash
 git status --short
 git add -A
-git commit -m "Improve Cleaner and add signed update support v9.0.0"
+git commit -m "Upgrade Shorts Browser v9.2.0 cleaner and music"
 git push origin main
 ```
 
@@ -57,7 +57,11 @@ If the build fails, use `gh run list --limit 3` to find the latest ID, then `gh 
 - Open **Settings**; theme and search engine controls should exist there once, and the theme button should work.
 - Open the **tab switcher**; page preview cards and New tab should work.
 - Open **Library → Cleaner** and test each scan category with harmless example files.
-- Confirm duplicate items are unchecked by default and selecting every duplicate copy is blocked.
+- Confirm duplicate items are unchecked by default. Tap **Select all extras**: it should select only removable duplicate copies, leaving one item unselected in every group.
+- Tap **ZIPs**: completed ZIPs previously downloaded by Shorts Browser should appear. Use **Change folder** to include other accessible ZIPs; Android 11+ may not permit choosing the Downloads folder root.
+- Open Music and try Shuffle, Repeat, Queue, and the Sleep timer. Return to Library or lock the screen and check playback continues with notification controls.
+- Open a website, use **Save bookmark**, then open **Bookmarks → Open website** to confirm it navigates. Remove a test bookmark if desired.
+- Confirm the video player's previous, next, play and rotate icons are clear and scale correctly in portrait and landscape.
 - For folder scans, check that Android asks you to choose a folder; never test deletion on irreplaceable files.
 - Play music and video and verify transport, rotation, and swipe gestures still work.
 

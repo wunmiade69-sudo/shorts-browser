@@ -1,33 +1,44 @@
 package com.shorts.downloader;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.widget.ImageView;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.media.AudioAttributes;
-import android.media.AudioManager;
-import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.FrameLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.EditText;
 
 import java.util.ArrayList;
 import java.util.Locale;
 
-/** Offline music player with a real library queue, transport controls and native playback. */
+/** UI for local music, with playback owned by MusicPlaybackService while the app is backgrounded. */
 public final class MusicPlayerActivity extends Activity {
     private static final int BG = Color.rgb(11, 13, 19);
     private static final int INK = Color.rgb(242, 243, 248);
@@ -35,13 +46,9 @@ public final class MusicPlayerActivity extends Activity {
     private static final int GOLD = Color.rgb(236, 187, 75);
     private static final int SURFACE = Color.rgb(30, 35, 47);
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final ArrayList<String> uris = new ArrayList<>();
-    private final ArrayList<String> names = new ArrayList<>();
-    private int index;
-    private MediaPlayer player;
-    private boolean prepared;
+    private boolean closed;
     private boolean seeking;
-    private boolean destroyed;
+    private boolean startedByThisScreen;
     private SeekBar timeline;
     private TextView elapsed;
     private TextView total;
@@ -50,20 +57,20 @@ public final class MusicPlayerActivity extends Activity {
     private TextView play;
     private TextView previous;
     private TextView next;
-
-    private final Runnable progressTicker = new Runnable() {
+    private TextView shuffle;
+    private TextView repeat;
+    private TextView sleep;
+    private TextView favorite;
+    private ImageView coverImage;
+    private TextView coverNote;
+    private final ExecutorService artWorker = Executors.newSingleThreadExecutor();
+    private int artRequest;
+    private int shownIndex = -1;
+    private final Runnable ticker = new Runnable() {
         @Override public void run() {
-            if (destroyed) return;
-            if (prepared && player != null) {
-                try {
-                    int duration = Math.max(0, player.getDuration());
-                    int position = Math.max(0, player.getCurrentPosition());
-                    if (!seeking) timeline.setProgress(Math.min(position, timeline.getMax()));
-                    elapsed.setText(clock(position));
-                    total.setText(clock(duration));
-                } catch (IllegalStateException ignored) { }
-            }
-            handler.postDelayed(this, 500);
+            if (closed) return;
+            updateFromService();
+            handler.postDelayed(this, 450);
         }
     };
 
@@ -71,32 +78,59 @@ public final class MusicPlayerActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
-        setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        ArrayList<String> queue = getIntent().getStringArrayListExtra("queueUris");
-        ArrayList<String> labels = getIntent().getStringArrayListExtra("queueNames");
-        if (queue != null && labels != null && queue.size() == labels.size() && !queue.isEmpty()) {
-            for (int i = 0; i < queue.size() && i < 120; i++) {
-                Uri uri = Uri.parse(queue.get(i));
-                if ("content".equalsIgnoreCase(uri.getScheme())) {
-                    uris.add(queue.get(i)); names.add(labels.get(i));
-                }
-            }
-        }
-        index = getIntent().getIntExtra("queueIndex", 0);
-        if (uris.isEmpty()) {
-            Uri selected = getIntent().getData();
-            if (selected == null) { finish(); return; }
-            uris.add(selected.toString());
-            names.add(getIntent().getStringExtra("displayName"));
-            index = 0;
-        }
-        index = Math.max(0, Math.min(index, uris.size() - 1));
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         buildLayout();
-        handler.post(progressTicker);
-        playAt(index);
+        startProvidedTrack(getIntent());
+        handler.post(ticker);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 67);
+        }
     }
 
-    /** Stable top app bar, centred album art and a bottom-anchored playback dock. */
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        startProvidedTrack(intent);
+        updateFromService();
+    }
+
+    private void startProvidedTrack(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        ArrayList<String> queue = intent.getStringArrayListExtra("queueUris");
+        ArrayList<String> names = intent.getStringArrayListExtra("queueNames");
+        Intent service = new Intent(this, MusicPlaybackService.class)
+                .setAction(MusicPlaybackService.ACTION_PLAY_QUEUE)
+                .setData(intent.getData());
+        service.putExtra("displayName", intent.getStringExtra("displayName"));
+        service.putExtra("queueIndex", intent.getIntExtra("queueIndex", 0));
+        if (queue != null && names != null && queue.size() == names.size()) {
+            service.putStringArrayListExtra("queueUris", queue);
+            service.putStringArrayListExtra("queueNames", names);
+        }
+        try {
+            ClipData grants = ClipData.newRawUri("Audio", intent.getData());
+            if (queue != null) for (String uri : queue) {
+                Uri item = Uri.parse(uri);
+                if ("content".equalsIgnoreCase(item.getScheme())) grants.addItem(new ClipData.Item(item));
+            }
+            service.setClipData(grants);
+            service.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+            else startService(service);
+            startedByThisScreen = true;
+        } catch (Exception e) { toast("Music could not start. Check file access and try again."); }
+    }
+
+    private void send(String action) {
+        try {
+            startService(new Intent(this, MusicPlaybackService.class).setAction(action));
+        } catch (Exception e) { toast("Music controls aren't available yet."); }
+    }
+    private void sendWithInt(String action, String field, int value) {
+        try { startService(new Intent(this, MusicPlaybackService.class).setAction(action).putExtra(field, value)); }
+        catch (Exception e) { toast("Music controls aren't available yet."); }
+    }
+
     private void buildLayout() {
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -109,14 +143,13 @@ public final class MusicPlayerActivity extends Activity {
         TextView back = control("‹", "Back to library", 48);
         back.setTextSize(32);
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        back.setOnClickListener(v -> finish());
+        back.setOnClickListener(v -> { haptic(v); finish(); });
         TextView heading = label("Now playing", 18, INK, true);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
         headingParams.setMargins(dp(14), 0, 0, 0);
         toolbar.addView(heading, headingParams);
         screen.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(76)));
 
-        // Album/title remain vertically centred in the space above the bottom controls.
         ScrollView coverScroll = new ScrollView(this);
         coverScroll.setFillViewport(true);
         coverScroll.setVerticalScrollBarEnabled(false);
@@ -128,45 +161,43 @@ public final class MusicPlayerActivity extends Activity {
         coverScroll.addView(coverColumn, new ScrollView.LayoutParams(-1, -1));
 
         FrameLayout cover = new FrameLayout(this);
-        GradientDrawable artBackground = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
+        GradientDrawable artBackground = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.rgb(247, 210, 119), Color.rgb(197, 145, 43)});
         artBackground.setCornerRadius(dp(28));
         cover.setBackground(artBackground);
         cover.setClipToOutline(true);
         cover.setContentDescription("Album art. Swipe left for next song, right for previous song.");
         cover.setClickable(true);
-        cover.setFocusable(true);
         TextView note = label("♫", 72, Color.rgb(22, 23, 31), true);
         note.setGravity(Gravity.CENTER);
         cover.addView(note, new FrameLayout.LayoutParams(-1, -1));
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
-        int artSize = Math.min(dp(248), Math.min(Math.round(screenWidth * .64f),
-                Math.max(dp(132), Math.round(screenHeight * .26f))));
-        LinearLayout.LayoutParams coverParams = new LinearLayout.LayoutParams(artSize, artSize);
-        coverParams.setMargins(0, dp(10), 0, dp(26));
-        coverColumn.addView(cover, coverParams);
+        coverNote = note;
+        coverImage = new ImageView(this);
+        coverImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        cover.addView(coverImage, new FrameLayout.LayoutParams(-1, -1));
+        int w = getResources().getDisplayMetrics().widthPixels;
+        int h = getResources().getDisplayMetrics().heightPixels;
+        int art = Math.min(dp(240), Math.min(Math.round(w * .62f), Math.max(dp(130), Math.round(h * .26f))));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(art, art);
+        cp.setMargins(0, dp(8), 0, dp(24));
+        coverColumn.addView(cover, cp);
         installCoverSwipe(cover);
 
-        title = label("Loading music", 21, INK, true);
+        title = label("Ready to play", 21, INK, true);
         title.setGravity(Gravity.CENTER);
         title.setMaxLines(2);
         title.setEllipsize(TextUtils.TruncateAt.END);
         coverColumn.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        caption = label("Your library", 12, MUTED, false);
+        caption = label("Local music", 12, MUTED, false);
         caption.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, dp(28));
         captionParams.topMargin = dp(6);
         coverColumn.addView(caption, captionParams);
 
-        // This playback dock always sits at the bottom of the usable screen.
         LinearLayout dock = new LinearLayout(this);
         dock.setOrientation(LinearLayout.VERTICAL);
-        dock.setPadding(dp(16), dp(16), dp(16), dp(18));
-        GradientDrawable dockBackground = new GradientDrawable();
-        dockBackground.setColor(Color.rgb(18, 22, 31));
-        dockBackground.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
+        dock.setPadding(dp(16), dp(12), dp(16), dp(13));
+        GradientDrawable dockBackground = shape(Color.rgb(18, 22, 31), 24);
         dock.setBackground(dockBackground);
         screen.addView(dock, new LinearLayout.LayoutParams(-1, -2));
 
@@ -175,22 +206,17 @@ public final class MusicPlayerActivity extends Activity {
         timeline.setProgressTintList(ColorStateList.valueOf(GOLD));
         timeline.setThumbTintList(ColorStateList.valueOf(GOLD));
         timeline.setProgressBackgroundTintList(ColorStateList.valueOf(Color.rgb(74, 81, 97)));
-        dock.addView(timeline, new LinearLayout.LayoutParams(-1, dp(40)));
+        dock.addView(timeline, new LinearLayout.LayoutParams(-1, dp(38)));
         timeline.setEnabled(false);
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onStartTrackingTouch(SeekBar bar) { seeking = true; }
-            @Override public void onProgressChanged(SeekBar bar, int amount, boolean user) {
-                if (user) elapsed.setText(clock(amount));
-            }
+            @Override public void onProgressChanged(SeekBar bar, int amount, boolean user) { if (user) elapsed.setText(clock(amount)); }
             @Override public void onStopTrackingTouch(SeekBar bar) {
-                if (prepared && player != null) {
-                    try { player.seekTo(bar.getProgress()); } catch (IllegalStateException ignored) { }
-                }
+                sendWithInt(MusicPlaybackService.ACTION_SEEK, MusicPlaybackService.EXTRA_POSITION, bar.getProgress());
                 seeking = false;
             }
         });
         LinearLayout times = new LinearLayout(this);
-        times.setGravity(Gravity.CENTER_VERTICAL);
         elapsed = label("0:00", 12, MUTED, false);
         total = label("0:00", 12, MUTED, false);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1));
@@ -199,8 +225,8 @@ public final class MusicPlayerActivity extends Activity {
 
         LinearLayout transport = new LinearLayout(this);
         transport.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(70));
-        rowParams.topMargin = dp(12);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, dp(64));
+        rowParams.topMargin = dp(7);
         dock.addView(transport, rowParams);
         previous = control("|◀", "Previous song", 48);
         TextView rewind = control("−10", "Rewind 10 seconds", 48);
@@ -211,163 +237,268 @@ public final class MusicPlayerActivity extends Activity {
         TextView forward = control("+10", "Forward 10 seconds", 48);
         next = control("▶|", "Next song", 48);
         for (TextView button : new TextView[]{previous, rewind, play, forward, next}) {
-            int height = button == play ? 64 : 50;
+            int height = button == play ? 62 : 50;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(height), button == play ? 1.2f : 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
             transport.addView(button, lp);
         }
-        previous.setOnClickListener(v -> { previousSong(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
-        rewind.setOnClickListener(v -> { skip(-10_000); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
-        play.setOnClickListener(v -> { toggle(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
-        forward.setOnClickListener(v -> { skip(10_000); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
-        next.setOnClickListener(v -> { nextSong(); v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); });
-        previous.setEnabled(false); next.setEnabled(false); play.setEnabled(false);
-        TextView hint = label("Swipe album art to change tracks", 11, MUTED, false);
+        previous.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_PREVIOUS); haptic(v); });
+        rewind.setOnClickListener(v -> { skip(-10_000); haptic(v); });
+        play.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_TOGGLE); haptic(v); });
+        forward.setOnClickListener(v -> { skip(10_000); haptic(v); });
+        next.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_NEXT); haptic(v); });
+
+        LinearLayout more = new LinearLayout(this);
+        more.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(-1, dp(48));
+        moreParams.topMargin = dp(9);
+        dock.addView(more, moreParams);
+        shuffle = control("Shuffle", "Toggle shuffle", 48);
+        repeat = control("Repeat off", "Cycle repeat mode", 48);
+        TextView queue = control("Queue", "Show play queue", 48);
+        sleep = control("Timer", "Set sleep timer", 48);
+        for (TextView button : new TextView[]{shuffle, repeat, queue, sleep}) {
+            button.setTextSize(12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            more.addView(button, lp);
+        }
+        shuffle.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_SHUFFLE); haptic(v); });
+        repeat.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_REPEAT); haptic(v); });
+        queue.setOnClickListener(v -> { haptic(v); showQueue(); });
+        sleep.setOnClickListener(v -> { haptic(v); showTimer(); });
+
+        LinearLayout collectionRow = new LinearLayout(this);
+        collectionRow.setGravity(Gravity.CENTER);
+        dock.addView(collectionRow, new LinearLayout.LayoutParams(-1, dp(45)));
+        favorite = control("♡ Favourite", "Add or remove favourite", 48);
+        TextView saveList = control("Save queue", "Save as playlist", 48);
+        TextView lists = control("Playlists", "Open saved playlists", 48);
+        for (TextView button : new TextView[]{favorite, saveList, lists}) {
+            button.setTextSize(12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(41), 1f);
+            lp.setMargins(dp(2), 0, dp(2), 0);
+            collectionRow.addView(button, lp);
+        }
+        favorite.setOnClickListener(v -> { haptic(v); toggleFavorite(); });
+        saveList.setOnClickListener(v -> { haptic(v); promptSavePlaylist(); });
+        lists.setOnClickListener(v -> { haptic(v); showPlaylists(); });
+
+        TextView hint = label("Swipe album art to change tracks · Music keeps playing in the background", 10, MUTED, false);
         hint.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, dp(23));
-        hintParams.topMargin = dp(7);
+        hint.setMaxLines(2);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, dp(32));
+        hintParams.topMargin = dp(5);
         dock.addView(hint, hintParams);
     }
 
     private void installCoverSwipe(View cover) {
-        final float[] startX = {0};
-        final float[] startY = {0};
+        final float[] x = {0}, y = {0};
         cover.setOnTouchListener((v, event) -> {
             switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    startX[0] = event.getX(); startY[0] = event.getY();
-                    return true;
+                case MotionEvent.ACTION_DOWN: x[0] = event.getX(); y[0] = event.getY(); return true;
                 case MotionEvent.ACTION_UP:
-                    float dx = event.getX() - startX[0];
-                    float dy = event.getY() - startY[0];
+                    float dx = event.getX() - x[0], dy = event.getY() - y[0];
                     if (Math.abs(dx) >= dp(55) && Math.abs(dx) > Math.abs(dy) * 1.3f) {
-                        if (dx < 0) nextSong(); else previousSong();
-                        v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    } else if (Math.abs(dx) < dp(16) && Math.abs(dy) < dp(16)) {
-                        v.performClick();
-                    }
+                        send(dx < 0 ? MusicPlaybackService.ACTION_NEXT : MusicPlaybackService.ACTION_PREVIOUS);
+                        haptic(v);
+                    } else if (Math.abs(dx) < dp(16) && Math.abs(dy) < dp(16)) v.performClick();
                     return true;
                 case MotionEvent.ACTION_CANCEL: return true;
                 default: return true;
             }
         });
-        cover.setOnClickListener(v -> toggle());
+        cover.setOnClickListener(v -> send(MusicPlaybackService.ACTION_TOGGLE));
     }
 
-    private void playAt(int track) {
-        if (destroyed || track < 0 || track >= uris.size()) return;
-        index = track;
-        prepared = false;
-        seeking = false;
-        releasePlayer();
-        title.setText(cleanTitle(names.get(index)));
-        caption.setText(uris.size() > 1 ? "Track " + (index + 1) + " / " + uris.size() : "Your library");
-        timeline.setProgress(0); timeline.setEnabled(false);
-        elapsed.setText("0:00"); total.setText("0:00");
-        play.setEnabled(false); play.setText("▶");
-        previous.setEnabled(index > 0);
-        next.setEnabled(index < uris.size() - 1);
-        try {
-            final MediaPlayer instance = new MediaPlayer();
-            player = instance;
-            instance.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-            instance.setDataSource(this, Uri.parse(uris.get(index)));
-            instance.setOnPreparedListener(mp -> {
-                if (destroyed || mp != player) return;
-                prepared = true;
-                timeline.setEnabled(true);
-                timeline.setMax(Math.max(1, mp.getDuration()));
-                total.setText(clock(mp.getDuration()));
-                play.setEnabled(true);
-                mp.start(); updatePlayButton();
-            });
-            instance.setOnCompletionListener(mp -> {
-                if (mp != player || destroyed) return;
-                if (index + 1 < uris.size()) nextSong();
-                else { mp.seekTo(0); timeline.setProgress(0); updatePlayButton(); }
-            });
-            instance.setOnErrorListener((mp, what, extra) -> {
-                if (mp == player && !destroyed) {
-                    prepared = false;
-                    play.setEnabled(false);
-                    toast("This audio file couldn't be played.");
-                }
-                return true;
-            });
-            instance.prepareAsync();
-        } catch (Exception e) { releasePlayer(); toast("Couldn't open this music file."); }
+    private void skip(int amount) {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || !state.ready) return;
+        int position = PlaybackMath.seek(state.position, amount, state.duration);
+        sendWithInt(MusicPlaybackService.ACTION_SEEK, MusicPlaybackService.EXTRA_POSITION, position);
     }
 
-    private void previousSong() { if (index > 0) playAt(index - 1); }
-    private void nextSong() { if (index + 1 < uris.size()) playAt(index + 1); }
-    private void toggle() {
-        if (!prepared || player == null) return;
-        try {
-            if (player.isPlaying()) player.pause(); else player.start();
-            updatePlayButton();
-        } catch (IllegalStateException e) { toast("Playback isn't ready."); }
+    private void showQueue() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || state.titles.isEmpty()) { toast("No tracks in the queue."); return; }
+        String[] labels = new String[state.titles.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = (state.index == i ? "▶  " : "    ") + cleanTitle(state.titles.get(i));
+        new AlertDialog.Builder(this).setTitle("Up next · " + state.titles.size() + " tracks")
+                .setItems(labels, (dialog, which) -> sendWithInt(MusicPlaybackService.ACTION_INDEX, "queueIndex", which))
+                .setNegativeButton("Close", null).show();
     }
-    private void skip(int ms) {
-        if (!prepared || player == null) return;
-        try {
-            int position = PlaybackMath.seek(player.getCurrentPosition(), ms, player.getDuration());
-            player.seekTo(position);
-            timeline.setProgress(position);
-            elapsed.setText(clock(position));
-        } catch (IllegalStateException e) { toast("Cannot seek in this file."); }
+    private void toggleFavorite() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || state.index >= state.uris.size()) return;
+        boolean added = MusicCollections.toggleFavourite(this,
+                state.uris.get(state.index), state.titles.get(state.index));
+        toast(added ? "Added to favourites" : "Removed from favourites");
+        updateFromService();
     }
-    private void updatePlayButton() {
-        boolean playing = prepared && player != null && player.isPlaying();
-        play.setText(playing ? "Ⅱ" : "▶");
-        play.setContentDescription(playing ? "Pause music" : "Play music");
+
+    private void promptSavePlaylist() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || state.uris.isEmpty()) { toast("No songs to save."); return; }
+        EditText name = new EditText(this);
+        name.setSingleLine(true); name.setHint("Playlist name");
+        name.setText("My playlist");
+        new AlertDialog.Builder(this).setTitle("Save playlist").setView(name)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    MusicCollections.savePlaylist(this, name.getText().toString(), state.uris, state.titles);
+                    toast("Playlist saved on this device.");
+                }).show();
     }
-    private void releasePlayer() {
-        if (player != null) {
-            try { player.reset(); } catch (Exception ignored) { }
-            player.release(); player = null;
+
+    private void showPlaylists() {
+        ArrayList<MusicCollections.Playlist> saved = MusicCollections.playlists(this);
+        if (saved.isEmpty()) { toast("No saved playlists yet."); return; }
+        String[] names = new String[saved.size()];
+        for (int i = 0; i < names.length; i++) names[i] = saved.get(i).name + " · " + saved.get(i).tracks.size() + " songs";
+        new AlertDialog.Builder(this).setTitle("Saved playlists")
+                .setItems(names, (d, which) -> {
+                    MusicCollections.Playlist playlist = saved.get(which);
+                    ArrayList<String> uris = new ArrayList<>(), titles = new ArrayList<>();
+                    for (MusicCollections.Track track : playlist.tracks) {
+                        uris.add(track.uri); titles.add(track.title);
+                    }
+                    playCollection(uris, titles);
+                }).setNegativeButton("Close", null).show();
+    }
+
+    private void playCollection(ArrayList<String> uris, ArrayList<String> names) {
+        if (uris.isEmpty()) return;
+        Intent intent = new Intent(this, MusicPlayerActivity.class);
+        intent.setData(Uri.parse(uris.get(0)));
+        intent.putExtra("displayName", names.get(0));
+        intent.putStringArrayListExtra("queueUris", uris);
+        intent.putStringArrayListExtra("queueNames", names);
+        intent.putExtra("queueIndex", 0);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        onNewIntent(intent);
+    }
+
+    private void showTimer() {
+        String[] labels = {"Off", "15 minutes", "30 minutes", "60 minutes"};
+        int[] minutes = {0, 15, 30, 60};
+        new AlertDialog.Builder(this).setTitle("Sleep timer")
+                .setItems(labels, (dialog, which) -> sendWithInt(MusicPlaybackService.ACTION_SLEEP, "minutes", minutes[which]))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    private void updateFromService() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        if (state == null || state.titles.isEmpty()) {
+            if (startedByThisScreen) caption.setText("Music stopped");
+            timeline.setEnabled(false); play.setEnabled(false);
+            return;
+        }
+        if (state.index != shownIndex) {
+            shownIndex = state.index;
+            title.setText(cleanTitle(state.titles.get(state.index)));
+            caption.setText("Track " + (state.index + 1) + " of " + state.titles.size());
+            if (state.index < state.uris.size()) loadCoverAndArtist(state.uris.get(state.index), shownIndex);
+        }
+        if (!seeking) {
+            timeline.setMax(Math.max(1, state.duration));
+            timeline.setProgress(Math.min(state.position, timeline.getMax()));
+            elapsed.setText(clock(state.position));
+        }
+        total.setText(clock(state.duration));
+        timeline.setEnabled(state.ready);
+        play.setEnabled(state.ready);
+        play.setText(state.playing ? "Ⅱ" : "▶");
+        play.setContentDescription(state.playing ? "Pause music" : "Play music");
+        previous.setAlpha(state.index > 0 || state.position > 0 ? 1f : .5f);
+        next.setAlpha(state.titles.size() > 1 ? 1f : .5f);
+        shuffle.setTextColor(state.shuffle ? GOLD : INK);
+        repeat.setText(state.repeat == 2 ? "Repeat 1" : state.repeat == 1 ? "Repeat all" : "Repeat off");
+        repeat.setTextColor(state.repeat > 0 ? GOLD : INK);
+        sleep.setText(state.sleepEndsAt > SystemClock.elapsedRealtime() ? "Timer on" : "Timer");
+        sleep.setTextColor(state.sleepEndsAt > SystemClock.elapsedRealtime() ? GOLD : INK);
+        if (favorite != null && state.index < state.uris.size()) {
+            boolean loved = MusicCollections.favourite(this, state.uris.get(state.index));
+            favorite.setText(loved ? "♥ Favourite" : "♡ Favourite");
+            favorite.setTextColor(loved ? GOLD : INK);
         }
     }
-    private String cleanTitle(String original) {
+
+    private void loadCoverAndArtist(String uriText, int forIndex) {
+        final int request = ++artRequest;
+        coverImage.setImageDrawable(null);
+        coverNote.setVisibility(View.VISIBLE);
+        artWorker.execute(() -> {
+            Bitmap image = null;
+            String artist = "";
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(this, Uri.parse(uriText));
+                artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+                byte[] bytes = retriever.getEmbeddedPicture();
+                if (bytes != null && bytes.length > 0 && bytes.length < 3_000_000) {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inJustDecodeBounds = true;
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                    opts.inSampleSize = Math.max(1, Math.max(opts.outWidth, opts.outHeight) / 512);
+                    opts.inJustDecodeBounds = false;
+                    image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
+                }
+            } catch (Exception ignored) { }
+            finally { try { retriever.release(); } catch (Exception ignored) {} }
+            final Bitmap artwork = image;
+            final String by = artist;
+            runOnUiThread(() -> {
+                if (closed || request != artRequest || forIndex != shownIndex) {
+                    if (artwork != null) artwork.recycle();
+                    return;
+                }
+                coverImage.setImageBitmap(artwork);
+                coverNote.setVisibility(artwork == null ? View.VISIBLE : View.GONE);
+                if (by != null && !by.trim().isEmpty()) caption.setText(by.trim());
+            });
+        });
+    }
+
+    private static String cleanTitle(String original) {
         if (original == null || original.trim().isEmpty()) return "Untitled track";
-        String result = original.replaceFirst("(?i)\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$", "");
-        result = result.replace('_', ' ').replaceAll("\\s+", " ").trim();
-        // WhatsApp-style audio IDs are not useful as titles; use a concise readable label.
+        String result = original.replaceFirst("(?i)\\.(mp3|m4a|aac|wav|ogg|opus|flac|amr)$", "")
+                .replace('_', ' ').replaceAll("\\s+", " ").trim();
         if (result.matches("(?i)AUD[- ]?[0-9]{8}[- ]?WA[0-9]+")) return "Audio recording";
         return result.isEmpty() ? "Untitled track" : result;
     }
-    private TextView label(String name, float size, int color, boolean bold) {
+    private TextView label(String text, float size, int color, boolean bold) {
         TextView view = new TextView(this);
-        view.setText(name); view.setTextSize(size); view.setTextColor(color);
+        view.setText(text); view.setTextSize(size); view.setTextColor(color);
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return view;
     }
-    private TextView control(String glyph, String description, int widthDp) {
-        TextView view = label(glyph, 19, INK, true);
+    private TextView control(String text, String description, int minDp) {
+        TextView view = label(text, 19, INK, true);
         view.setGravity(Gravity.CENTER);
         view.setContentDescription(description);
         view.setBackground(shape(SURFACE, 16));
+        view.setMinWidth(dp(minDp));
         view.setFocusable(true); view.setClickable(true);
-        view.setMinWidth(dp(widthDp));
         return view;
     }
-    private GradientDrawable shape(int color, int radiusDp) {
+    private GradientDrawable shape(int color, int radius) {
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color); shape.setCornerRadius(dp(radiusDp));
-        return shape;
+        shape.setColor(color); shape.setCornerRadius(dp(radius)); return shape;
     }
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
-    private String clock(int ms) {
+    private static String clock(int ms) {
         int seconds = Math.max(0, ms) / 1000;
         if (seconds >= 3600) return String.format(Locale.getDefault(), "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
         return String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60);
     }
+    private void haptic(View v) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); }
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_SHORT).show(); }
     @Override protected void onDestroy() {
-        destroyed = true;
+        artRequest++;
+        artWorker.shutdownNow();
+        closed = true;
         handler.removeCallbacksAndMessages(null);
-        releasePlayer();
+        // The service owns the MediaPlayer, so leaving this screen does not stop music.
         super.onDestroy();
     }
 }
