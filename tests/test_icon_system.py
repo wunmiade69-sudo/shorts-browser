@@ -28,7 +28,7 @@ class IconSystemTests(unittest.TestCase):
     def test_svg_sprite_has_no_unresolved_references(self):
         parser = SymbolCollector()
         parser.feed((ASSETS / 'browser.html').read_text())
-        self.assertGreaterEqual(len(parser.symbols), 16)
+        self.assertGreaterEqual(len(parser.symbols), 10)
         self.assertTrue(parser.references)
         for reference in parser.references:
             with self.subTest(reference=reference):
@@ -71,7 +71,9 @@ class IconSystemTests(unittest.TestCase):
     def test_theme_icon_uses_svg_and_updates_accessibility(self):
         html = (ASSETS / 'browser.html').read_text()
         js = (ASSETS / 'browser.js').read_text()
-        self.assertIn('id="themeButton"', html)
+        self.assertIn('id="themeSettingsButton"', html)
+        self.assertNotIn('id="themeButton"', html)
+        self.assertEqual(1, html.count('id="themeSettingsButton"'))
         self.assertIn('setThemeIcon(theme)', js)
         self.assertIn('setThemeIcon(next)', js)
         self.assertIn('aria-label', js)

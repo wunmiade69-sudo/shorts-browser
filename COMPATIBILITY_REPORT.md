@@ -1,21 +1,48 @@
-# Shorts Browser v8.6.0 — Vector UI Compatibility Report
+# Shorts Browser 9.0.0 — Compatibility Report
 
 Date: 2026-10-19
 
-## Validated offline
+## Offline checks performed
 
-- `python -m unittest discover -s tests -v`: **25/25 tests passed**.
+- Python regression suite: **48 tests passed** (including de-duplication and storage-cleaner safeguards).
 - `python scripts/check_browser_only.py`: **passed**.
-- All 7 new native Android vector drawable XML resources parsed successfully.
-- The 20 inline SVG symbols have consistent stroke attributes and no unresolved references.
-- Music queue navigation, video layout tests, the AndroidX setting, SDK installation script, launcher vector and DOM-ID checks remain covered.
-- Browser toolbar actions use 44dp touch targets. Home/Forward/Reload remain accessible in the browser menu on narrow screens.
-- The page-download selection sheet retains its explicit checkbox confirmation and the existing Android Download Manager integration. It does not introduce any new media extraction capability.
-- The project contains no Node.js/npm build dependency; WebView JavaScript is bundled locally.
+- Java `PlaybackMath` compile/run test via local JDK: **passed**.
+- Java `CleanerFingerprint` compile/run test (8 pure-Java assertions): **passed**.
+- Android SDK bootstrap script mock test and Bash syntax: **passed**.
+- Browser DOM-ID checks, bundled SVG references, native vector XML and Android manifest/source checks: **passed**.
+- Node.js/npm package/build dependencies: **not required by project**.
+
+## Specifically guarded against duplication
+
+- Library search must clear existing cards before filtering.
+- Home must not duplicate the persistent native address/search bar.
+- Exactly one theme and one search-provider selection control in Settings.
+- Library categories must use the tabs, not a second set of in-screen category buttons.
+- The single header Open file button must not be repeated as another button in every section.
+- The custom browser menu must not duplicate the tab switcher/new-tab actions and native options menu.
+- The Downloads screen must use the in-app tracker, not an older saved-folder view.
+- Unused SVG sprite symbols and legacy migration artifacts must be absent.
+
+## New storage-cleaner coverage
+
+- Native Cleaner screen registered once in the manifest and opened from the Library tab.
+- Six cleaner modes, scoped permission and selected-folder scan wiring, and bounded scan volume.
+- Candidate junk extension rules; files are never automatically selected.
+- SHA-256 content fingerprints and group-size filtering; all-copies selection is rejected.
+- Android MediaStore Trash confirmation and explicit file-provider deletion flow.
 
 ## Not yet verified
 
-- **Android Gradle APK compilation** was not available locally (no Android SDK installed). Run GitHub Actions before installing the upgrade.
-- Pixel-level appearance, ripple behavior, drawer size, orientation changes and accessibility must be tested on an actual Android phone.
-- Online direct-file downloads depend on the websites' permissions, response headers and Android Download Manager. Tests do not prove that any particular website offers a downloadable file.
-- The HTML screenshot preview was not generated in this environment; icon references were validated structurally instead.
+- **Complete Android Gradle compilation** and debug APK production on GitHub Actions.
+- Real-device tab thumbnail appearance and landscape/portrait layout on different screen sizes.
+- Downloads against an actual permitted direct-file server (HTTP redirects, cookies, response content-type, Android Download Manager failure states).
+- End-to-end media/folder access permissions, duplicate review, Trash consent, document deletion and accessibility on physical devices.
+
+An offline passing test suite is not proof that every feature works on all Android devices. See `ANDROID_BUILD_GUIDE.md` for the build/install procedure.
+
+## Version 9.0.0 additions
+
+- Cleaner category grid adapts to phone/tablet widths; ripple, haptics and short transitions with motion setting support.
+- User-visible Cleaner labels revised for straightforward app terminology; no change to confirmation safeguards.
+- Updates screen, Android installer consent flow and optional same-key signing infrastructure added.
+- Public release feed requires setup; no current release availability or signed APK compilation is claimed.

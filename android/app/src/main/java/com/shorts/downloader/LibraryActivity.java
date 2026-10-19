@@ -36,7 +36,6 @@ import java.util.Locale;
 public class LibraryActivity extends Activity {
     private static final String PREFS = "shorts_browser";
     private static final String KEY_TREE = "library_tree_uri";
-    private static final String KEY_DOWNLOADS_TREE = "downloads_tree_uri";
     private static final int PICK_FILE = 101;
     private static final int PICK_PDF = 102;
     private static final int PICK_BOOK = 103;
@@ -59,6 +58,7 @@ public class LibraryActivity extends Activity {
     private EditText fileSearch;
     private int pendingPicker = PICK_FILE;
     private final ArrayList<MediaRow> visibleMusic = new ArrayList<>();
+    private final ArrayList<MediaRow> visibleVideos = new ArrayList<>();
     private final ArrayList<TextView> sectionTabs = new ArrayList<>();
     private final ArrayList<String> sectionKeys = new ArrayList<>();
 
@@ -69,7 +69,6 @@ public class LibraryActivity extends Activity {
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
         buildShell();
-        restoreFolder();
         render();
         if ("videos".equals(section) || "music".equals(section)) requestMediaPermission("videos".equals(section) ? "video" : "audio");
     }
@@ -107,7 +106,7 @@ public class LibraryActivity extends Activity {
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabs.setPadding(0, 0, 0, dp(10));
-        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"downloads", "Downloads"}};
+        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"downloads", "Downloads"}, {"cleaner", "Cleaner"}};
         for (String[] item : items) {
             TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.WHITE : muted, section.equals(item[0]));
             tab.setGravity(Gravity.CENTER);
@@ -117,7 +116,7 @@ public class LibraryActivity extends Activity {
             lp.setMargins(0, 0, dp(6), 0);
             tabs.addView(tab, lp);
             sectionTabs.add(tab); sectionKeys.add(item[0]);
-            tab.setOnClickListener(v -> { section = item[0]; currentFolder = null; folderStack.clear(); render(); updateSectionTabs(); });
+            tab.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); section = item[0]; currentFolder = null; folderStack.clear(); render(); updateSectionTabs(); });
         }
         HorizontalScrollView tabScroll = new HorizontalScrollView(this);
         tabScroll.setHorizontalScrollBarEnabled(false);
@@ -162,7 +161,11 @@ public class LibraryActivity extends Activity {
 
     private void render() {
         updateSectionTabs();
-        if (fileSearch != null && fileSearch.getText().length() > 0) fileSearch.setText("");
+        if (fileSearch != null) {
+            // Document pickers have no filterable list here, so hide the inactive field.
+            fileSearch.setVisibility(("documents".equals(section) || "cleaner".equals(section)) && currentFolder == null ? View.GONE : View.VISIBLE);
+            if (fileSearch.getText().length() > 0) fileSearch.setText("");
+        }
         content.removeAllViews();
         if (currentFolder != null) {
             renderFolder(currentFolder);
@@ -173,17 +176,21 @@ public class LibraryActivity extends Activity {
             case "music": renderMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio"); break;
             case "documents": renderDocuments(); break;
             case "downloads": renderDownloads(); break;
-            case "folder": renderChooseFolder(); break;
+            case "cleaner": renderCleaner(); break;
             default: renderAll(); break;
         }
     }
 
     private void renderItemsOnly() {
         if (content == null) return;
+        // Replace the existing list before filtering. Otherwise each keystroke appends
+        // another copy of the same cards, creating duplicate rows and actions.
+        content.removeAllViews();
         if (currentFolder != null) renderFolder(currentFolder);
         else if ("videos".equals(section)) renderMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video");
         else if ("music".equals(section)) renderMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio");
         else if ("downloads".equals(section)) renderDownloads();
+        else if ("cleaner".equals(section)) renderCleaner();
         else if ("documents".equals(section)) renderDocuments();
         else renderAll();
     }
@@ -204,16 +211,10 @@ public class LibraryActivity extends Activity {
             }
             if (found == 0) addSmallNote("No matching media was found. Open a folder or use Open any file to find a document.");
             addSecondary("Browse folders", this::pickFolder);
-            addSecondary("Open any file", this::pickAnyFile);
             return;
         }
-        addHero("Everything you save, in one place", "Watch your films, play music, read PDFs and open novels stored on this phone.");
-        addAction("▶", "Videos", "Browse films and clips", () -> { section = "videos"; render(); });
-        addAction("♫", "Music", "Play audio files", () -> { section = "music"; render(); });
-        addAction("▤", "PDFs and books", "Open PDFs, EPUB novels and text books", () -> { section = "documents"; render(); });
-        addAction("↓", "Downloads", "Browse files downloaded from websites", () -> { section = "downloads"; render(); });
+        addHero("Your files", "Use the tabs above to browse media and downloads, or open a folder below.");
         addPrimary("Browse a folder", this::pickFolder);
-        addSecondary("Open any file", this::pickAnyFile);
         boolean hasRecentMedia = false;
         if (hasMediaPermission("video")) {
             ArrayList<MediaRow> videos = queryMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video", "");
@@ -232,24 +233,21 @@ public class LibraryActivity extends Activity {
                 hasRecentMedia = true;
             }
         }
-        if (!hasRecentMedia) addSmallNote("Your media appears here after you allow access. You can also open a single file or choose a folder.");
-        addSmallNote("For privacy, Android asks which media, files or folders Shorts Browser can open. You do not need to grant unrestricted access to every file.");
-    }
-
-    private void renderChooseFolder() {
-        addHero("Choose a folder", "Select a folder such as Downloads, Movies, Music or Documents. Shorts Browser can remember the folder you choose.");
-        addPrimary("Choose folder", this::pickFolder);
-        addSecondary("Open one file instead", this::pickAnyFile);
+        if (!hasRecentMedia) addSmallNote("No recent media yet. Use the tabs or choose a folder.");
     }
 
     private void renderDocuments() {
         addHero("Read and open documents", "Choose a PDF or book on your phone. EPUB and plain-text novels open in the built-in reader.");
         addAction("PDF", "Open a PDF", "Study notes, manuals and documents", this::pickPdf);
         addAction("Aa", "Read a novel or ebook", "EPUB and TXT books", this::pickBook);
-        addAction("▤", "Browse all files", "Choose a document from any folder", this::pickAnyFile);
-        addAction("▣", "Choose a folder", "Keep a folder available in your library", this::pickFolder);
         showSelectedFolderHint();
         addSmallNote("Word documents, spreadsheets and file types without a built-in viewer can open in another compatible app if one is installed.");
+    }
+
+    private void renderCleaner() {
+        addHero("Storage Cleaner", "One place to review duplicate videos, music, ZIP archives, files and potential junk. Nothing is deleted automatically.");
+        addPrimary("Open Storage Cleaner", () -> startActivity(new Intent(this, StorageCleanerActivity.class)));
+        addSmallNote("Duplicates are verified by file content. Files can only be reviewed where Android grants access. Removal always requires confirmation.");
     }
 
     private void renderDownloads() {
@@ -269,7 +267,6 @@ public class LibraryActivity extends Activity {
             }
             if (matches == 0) addSmallNote("No downloads match this name.");
         }
-        addSecondary("Open a file on this phone", this::pickAnyFile);
         addSmallNote("Shorts Browser lists downloads started in this app. Android saves them to your Downloads folder. Websites that do not offer direct file links cannot be downloaded using this feature.");
     }
 
@@ -327,18 +324,17 @@ public class LibraryActivity extends Activity {
         if (!hasMediaPermission(kind)) {
             addHero("Allow media access", "To list videos or music already on your phone, grant access to that media type. You can still choose a single file without granting library access.");
             addPrimary("Allow " + ("video".equals(kind) ? "video" : "music") + " access", () -> requestMediaPermission(kind));
-            addSecondary("Choose one file instead", this::pickAnyFile);
             return;
         }
         String search = fileSearch == null ? "" : fileSearch.getText().toString().trim();
         ArrayList<MediaRow> rows = queryMedia(collection, kind, search);
         if ("audio".equals(kind)) { visibleMusic.clear(); visibleMusic.addAll(rows); }
+        if ("video".equals(kind)) { visibleVideos.clear(); visibleVideos.addAll(rows); }
         int shown = 0;
         for (MediaRow row : rows) { addMediaRow(row, kind); shown++; }
         if (shown == 0) addSmallNote(search.isEmpty() ? "No matching files were found. Try Browse a folder or Open a file." : "No files match that name.");
         if (rows.size() >= 200) addSmallNote("Showing up to 200 files. Use search or browse a folder to find older items.");
         addSecondary("Browse another folder", this::pickFolder);
-        addSecondary("Open a file", this::pickAnyFile);
     }
 
     private ArrayList<MediaRow> queryMedia(Uri collection, String kind, String nameFilter) {
@@ -384,6 +380,7 @@ public class LibraryActivity extends Activity {
         item.addView(text("›", 24, muted, false));
         item.setOnClickListener(v -> {
             if ("audio".equals(kind)) openMusicWithQueue(row, visibleMusic);
+            else if ("video".equals(kind)) openVideoWithQueue(row, visibleVideos);
             else openDocumentUri(row.uri, row.name, "video/*");
         });
         LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -411,6 +408,27 @@ public class LibraryActivity extends Activity {
         startActivity(intent);
     }
 
+    private void openVideoWithQueue(MediaRow selected, ArrayList<MediaRow> queue) {
+        Intent intent = new Intent(this, VideoPlayerActivity.class);
+        intent.setData(selected.uri);
+        intent.putExtra("displayName", selected.name);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ArrayList<String> uris = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
+        int index = -1;
+        for (MediaRow row : queue) {
+            if (uris.size() >= 120) break;
+            if (row.uri.equals(selected.uri)) index = uris.size();
+            uris.add(row.uri.toString()); names.add(row.name);
+        }
+        if (index >= 0) {
+            intent.putStringArrayListExtra("queueUris", uris);
+            intent.putStringArrayListExtra("queueNames", names);
+            intent.putExtra("queueIndex", index);
+        }
+        startActivity(intent);
+    }
+
     private void renderFolder(DocumentFile folder) {
         String folderName;
         DocumentFile[] files;
@@ -419,11 +437,9 @@ public class LibraryActivity extends Activity {
             files = folder.listFiles();
         } catch (SecurityException e) {
             currentFolder = null;
-            String key = "downloads".equals(section) ? KEY_DOWNLOADS_TREE : KEY_TREE;
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(key).apply();
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(KEY_TREE).apply();
             addHero("Folder access expired", "Android no longer allows access to this folder. Choose it again to continue browsing.");
             addPrimary("Choose folder again", this::pickFolder);
-            addSecondary("Open one file", this::pickAnyFile);
             return;
         } catch (Exception e) {
             addSmallNote("This folder couldn't be opened. Choose it again or open a file directly.");
@@ -476,18 +492,7 @@ public class LibraryActivity extends Activity {
         }
     }
 
-    private void restoreFolder() {
-        String key;
-        if ("folder".equals(section)) key = KEY_TREE;
-        else if ("downloads".equals(section)) key = KEY_DOWNLOADS_TREE;
-        else return;
-        String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, "");
-        if (saved == null || saved.isEmpty()) return;
-        try { currentFolder = DocumentFile.fromTreeUri(this, Uri.parse(saved)); }
-        catch (Exception ignored) { currentFolder = null; }
-    }
     private DocumentFile getSavedFolder() { return getSavedFolder(KEY_TREE); }
-    private DocumentFile getSavedDownloadsFolder() { return getSavedFolder(KEY_DOWNLOADS_TREE); }
     private DocumentFile getSavedFolder(String key) {
         String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, "");
         if (saved == null || saved.isEmpty()) return null;
@@ -527,8 +532,6 @@ public class LibraryActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == PICK_TREE) {
-            boolean isDownloadsFolder = "downloads".equals(section);
-            String treeKey = isDownloadsFolder ? KEY_DOWNLOADS_TREE : KEY_TREE;
             boolean persisted = false;
             try {
                 int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
@@ -537,11 +540,11 @@ public class LibraryActivity extends Activity {
                 persisted = readFlags != 0;
             } catch (Exception ignored) { /* Some document providers grant access only for this session. */ }
             SharedPreferences.Editor editor = getSharedPreferences(PREFS, MODE_PRIVATE).edit();
-            if (persisted) editor.putString(treeKey, uri.toString()); else editor.remove(treeKey);
+            if (persisted) editor.putString(KEY_TREE, uri.toString()); else editor.remove(KEY_TREE);
             editor.apply();
             try {
                 currentFolder = DocumentFile.fromTreeUri(this, uri);
-                folderStack.clear(); section = isDownloadsFolder ? "downloads" : "all"; render();
+                folderStack.clear(); section = "all"; render();
                 toast(persisted ? "Folder added to your library." : "Folder opened for this session.");
             } catch (Exception e) {
                 currentFolder = null;

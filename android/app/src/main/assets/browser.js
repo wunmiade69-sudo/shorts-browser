@@ -28,7 +28,6 @@
       if (validEngine(storedEngine)) engine = storedEngine;
       theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
     } catch (_) {}
-    $('#searchEngine').value = engine;
     $('#settingsSearchEngine').value = engine;
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle('light', theme === 'light');
@@ -37,16 +36,17 @@
 
   function saveEngine(value) {
     const engine = validEngine(value) ? value : 'google';
-    $('#searchEngine').value = engine;
     $('#settingsSearchEngine').value = engine;
     try { localStorage.setItem(ENGINE_KEY, engine); } catch (_) {}
     location.href = `shorts://setsearch?engine=${encodeURIComponent(engine)}`;
   }
 
   function setThemeIcon(theme) {
-    const button = $('#themeButton');
+    const button = $('#themeSettingsButton');
     const reference = button.querySelector('use');
     if (reference) reference.setAttribute('href', theme === 'dark' ? '#icon-moon' : '#icon-sun');
+    const label = button.querySelector('.theme-label');
+    if (label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
     button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
   }
 
@@ -66,22 +66,6 @@
       if (active) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
     });
     window.scrollTo({top: 0, behavior: 'smooth'});
-  }
-
-  function searchOrOpen(raw) {
-    const value = String(raw || '').trim();
-    if (!value) { toast('Type a search or website first.'); return; }
-    const engine = $('#searchEngine').value || 'google';
-    if (/^https?:\/\//i.test(value)) {
-      location.href = `shorts://open?url=${encodeURIComponent(value)}`;
-      return;
-    }
-    const looksLikeDomain = !/\s/.test(value) && /^(localhost|[\w-]+(?:\.[\w-]+)+)(?::\d+)?(?:\/[^\s]*)?$/i.test(value);
-    if (looksLikeDomain) {
-      location.href = `shorts://open?url=${encodeURIComponent('https://' + value)}`;
-      return;
-    }
-    location.href = `shorts://search?q=${encodeURIComponent(value)}&engine=${encodeURIComponent(engine)}`;
   }
 
   function getRecents() {
@@ -124,17 +108,10 @@
     });
   }
 
-  $('#searchForm').addEventListener('submit', event => {
-    event.preventDefault();
-    searchOrOpen($('#searchInput').value);
-  });
-  $('#searchEngine').addEventListener('change', event => saveEngine(event.target.value));
   $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
-  $('#themeButton').addEventListener('click', setTheme);
   $('#themeSettingsButton').addEventListener('click', setTheme);
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
-  $$('[data-action="open-folder"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=folder'; }));
   $('#clearRecentSites').addEventListener('click', () => {
     try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
     renderRecents(); toast('Recently visited pages cleared.');
@@ -144,6 +121,7 @@
     renderRecents(); location.href = 'shorts://clearhistory';
   });
   $('#clearBrowserDataButton').addEventListener('click', () => { location.href = 'shorts://cleardata'; });
+  $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');
     if (!anchor || anchor.target === '_blank' || event.defaultPrevented || event.button !== 0) return;
@@ -160,7 +138,6 @@
   function setNativeSearchEngine(engine) {
     if (!validEngine(engine)) return;
     try { localStorage.setItem(ENGINE_KEY, engine); } catch (_) {}
-    $('#searchEngine').value = engine;
     $('#settingsSearchEngine').value = engine;
   }
   window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine};

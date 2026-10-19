@@ -45,7 +45,7 @@ def main() -> int:
     parser.feed(html)
     ids = parser.ids
     require("meta name=\"viewport\"" in html or "name=\"viewport\"" in html, "Mobile viewport metadata missing")
-    require("browser.css?v=8.6.0" in html and "browser.js?v=8.6.0" in html, "Cache-busted browser assets missing")
+    require("browser.css?v=9.0.0" in html and "browser.js?v=9.0.0" in html, "Cache-busted browser assets missing")
 
     # Every direct DOM id reference from JS must be represented in the HTML.
     literal_ids = set(re.findall(r"\$\(['\"]#([A-Za-z][A-Za-z0-9_-]*)['\"]\)", js))
@@ -56,10 +56,12 @@ def main() -> int:
         require(engine in html and engine in js, f"Search engine option missing from UI or logic: {engine}")
 
     main_java = (JAVA / "MainActivity.java").read_text(encoding="utf-8")
-    for required in ("shorts://search", "shorts://open", "shorts://library"):
+    for required in ("shorts://open", "shorts://library", "shorts://setsearch"):
         require(required in js, f"Missing native browser route in UI: {required}")
-    require('"newtab".equals(action)' in main_java and 'location.href = `shorts://search' in js,
-            "Native search/new-tab command handling is missing")
+    require('private void navigateAddress()' in main_java and 'buildSearchUrl(raw, selectedSearchEngine())' in main_java,
+            "Native address-bar search handling is missing")
+    require('"newtab".equals(action)' in main_java,
+            "Native new-tab command handling is missing")
     library_java = (JAVA / "LibraryActivity.java").read_text(encoding="utf-8")
     pdf_java = (JAVA / "PdfViewerActivity.java").read_text(encoding="utf-8")
     book_java = (JAVA / "BookReaderActivity.java").read_text(encoding="utf-8")
@@ -79,6 +81,12 @@ def main() -> int:
     require((JAVA / "PlaybackMath.java").is_file(), "Testable seek and timestamp calculations missing")
     require("yt-dlp" not in main_java.lower() and "ytsearch" not in main_java.lower(), "Legacy short-link extractor remains in Android shell")
     require("DownloadManager" in main_java, "Regular browser downloads are not wired to Android DownloadManager")
+    cleaner_java = (JAVA / "StorageCleanerActivity.java").read_text(encoding="utf-8")
+    require("MediaStore.createTrashRequest" in cleaner_java and "DocumentsContract.deleteDocument" in cleaner_java,
+            "Storage cleaner confirmation paths missing")
+    require((JAVA / "CleanerFingerprint.java").is_file(), "Content-based duplicate matcher missing")
+    require((JAVA / "UpdateActivity.java").is_file(), "Update screen missing")
+    require("shorts://updates" in js and "\"updates\".equals(action)" in main_java, "Settings update route missing")
 
     ns = {"android": "http://schemas.android.com/apk/res/android"}
     manifest = ET.parse(manifest_path).getroot()
@@ -87,14 +95,14 @@ def main() -> int:
     require("android.permission.READ_MEDIA_VIDEO" in permissions and "android.permission.READ_MEDIA_AUDIO" in permissions,
             "Scoped video/audio permissions missing")
     activities = {e.attrib.get(f"{{{ns['android']}}}name", "") for e in manifest.find("application").findall("activity")}
-    for activity in (".MainActivity", ".LibraryActivity", ".VideoPlayerActivity", ".MusicPlayerActivity", ".PdfViewerActivity", ".BookReaderActivity"):
+    for activity in (".MainActivity", ".LibraryActivity", ".StorageCleanerActivity", ".UpdateActivity", ".VideoPlayerActivity", ".MusicPlayerActivity", ".PdfViewerActivity", ".BookReaderActivity"):
         require(activity in activities, f"Activity missing from manifest: {activity}")
     ET.parse(icon_path)
 
     gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
-    require('versionCode 16' in gradle and 'versionName "8.6.0"' in gradle, "Expected Android release version is not set")
-    require("8.6.0" in html and "v=8.6.0" in html, "Browser UI release version/cache keys don't match")
-    require("Version 8.6.0" in html, "Visible app version is stale")
+    require('versionCode 20' in gradle and 'versionName "9.0.0"' in gradle, "Expected Android release version is not set")
+    require("9.0.0" in html and "v=9.0.0" in html, "Browser UI release version/cache keys don't match")
+    require("Version 9.0.0" in html, "Visible app version is stale")
     for legacy in (ROOT / "app.py", ROOT / "requirements.txt", ROOT / "templates", ROOT / "static"):
         require(not legacy.exists(), f"Legacy downloader source is still present: {legacy.relative_to(ROOT)}")
     require("short-link" in (ROOT / "README.md").read_text(encoding="utf-8").lower(), "README should document removal of the old link downloader")

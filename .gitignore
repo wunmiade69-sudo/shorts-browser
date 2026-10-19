@@ -27,3 +27,9 @@ dist/
 
 # CI SDK installation when using workspace-based Android SDK
 .android-sdk/
+
+# Release signing materials: NEVER commit these
+*.jks
+*.keystore
+*.p12
+*.b64

@@ -9,6 +9,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
@@ -20,8 +22,6 @@ import android.os.Environment;
 import android.os.Message;
 import android.text.InputType;
 import android.view.Gravity;
-import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -310,6 +310,10 @@ public class MainActivity extends Activity {
 
     private void handleBrowserCommand(Uri command) {
         String action = lower(command.getHost());
+        if ("updates".equals(action)) {
+            startActivity(new Intent(this, UpdateActivity.class));
+            return;
+        }
         if ("search".equals(action)) {
             String query = command.getQueryParameter("q");
             if (query == null || query.trim().isEmpty()) { toast("Type something to search for."); return; }
@@ -389,7 +393,6 @@ public class MainActivity extends Activity {
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
         updateBrowserBar(safeUri(webView.getUrl()));
-        invalidateOptionsMenu();
     }
 
     private void updateTabLabel(WebView source) {
@@ -401,23 +404,118 @@ public class MainActivity extends Activity {
             title = uri == null || uri.getHost() == null ? "New tab" : uri.getHost();
         }
         tabLabels.set(index, title.trim());
-        if (source == webView) invalidateOptionsMenu();
     }
 
     private void showTabsDialog() {
         if (webTabs.isEmpty()) { createNewTab(HOME_URL); return; }
-        String[] labels = new String[webTabs.size()];
+        final int panel = Color.rgb(17, 21, 30);
+        final int card = Color.rgb(28, 34, 46);
+        final int line = Color.rgb(45, 52, 66);
+        final int ink = Color.rgb(242, 244, 248);
+        final int muted = Color.rgb(158, 168, 184);
+        final int gold = Color.rgb(239, 192, 81);
+        final Dialog dialog = new Dialog(this);
+
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(dp(18), dp(18), dp(18), dp(18));
+        sheet.setBackground(panelShape(panel, 22));
+
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = sheetText("Open tabs · " + webTabs.size(), 19, ink);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView add = sheetText("NEW TAB", 13, Color.rgb(123, 229, 228));
+        add.setPadding(dp(10), dp(10), dp(10), dp(10));
+        add.setOnClickListener(v -> { dialog.dismiss(); createNewTab(HOME_URL); });
+        heading.addView(add);
+        sheet.addView(heading, new LinearLayout.LayoutParams(-1, -2));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(10), 0, dp(10));
+        scroll.addView(list);
+        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
         for (int i = 0; i < webTabs.size(); i++) {
-            Uri uri = safeUri(webTabs.get(i).getUrl());
-            String label = (i + 1) + ". " + tabLabels.get(i);
-            if (uri != null && uri.getHost() != null) label += " · " + uri.getHost();
-            if (i == activeTabIndex) label = "✓  " + label;
-            labels[i] = label;
+            final int which = i;
+            WebView tab = webTabs.get(i);
+            Uri uri = safeUri(tab.getUrl());
+            LinearLayout cardView = new LinearLayout(this);
+            cardView.setOrientation(LinearLayout.VERTICAL);
+            cardView.setPadding(dp(10), dp(10), dp(10), dp(10));
+            GradientDrawable background = panelShape(card, 16);
+            background.setStroke(dp(1), i == activeTabIndex ? gold : line);
+            cardView.setBackground(background);
+            ImageView preview = new ImageView(this);
+            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            preview.setImageBitmap(captureTabPreview(tab));
+            preview.setBackgroundColor(Color.rgb(13, 16, 22));
+            cardView.addView(preview, new LinearLayout.LayoutParams(-1, dp(112)));
+            TextView name = sheetText(tabLabels.get(i), 14, ink);
+            name.setMaxLines(2);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
+            nameParams.topMargin = dp(8);
+            cardView.addView(name, nameParams);
+            String host = uri != null && uri.getHost() != null ? uri.getHost() : "New tab";
+            TextView meta = sheetText((i == activeTabIndex ? "Current tab · " : "") + host, 11, muted);
+            cardView.addView(meta);
+            cardView.setOnClickListener(v -> { dialog.dismiss(); switchToTab(which); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(0, 0, 0, dp(10));
+            list.addView(cardView, lp);
         }
-        new AlertDialog.Builder(this).setTitle("Open tabs · " + webTabs.size())
-                .setItems(labels, (dialog, which) -> switchToTab(which))
-                .setNeutralButton("New tab", (dialog, which) -> createNewTab(HOME_URL))
-                .setNegativeButton("Close current", (dialog, which) -> closeCurrentTab()).show();
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.END);
+        TextView close = sheetText("CLOSE CURRENT", 13, ink);
+        close.setPadding(dp(12), dp(10), dp(12), dp(10));
+        close.setOnClickListener(v -> { dialog.dismiss(); closeCurrentTab(); });
+        footer.addView(close);
+        sheet.addView(footer, new LinearLayout.LayoutParams(-1, -2));
+
+        dialog.setContentView(sheet);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.60f);
+        }
+        dialog.show();
+        if (window != null) {
+            int screenWidth = getResources().getDisplayMetrics().widthPixels;
+            window.setGravity(Gravity.CENTER);
+            window.setLayout(Math.min(screenWidth - dp(18), dp(420)), Math.min(getResources().getDisplayMetrics().heightPixels - dp(40), dp(620)));
+        }
+    }
+
+    private Bitmap captureTabPreview(WebView tab) {
+        int width = Math.max(dp(180), Math.min(getResources().getDisplayMetrics().widthPixels - dp(56), dp(360)));
+        int measuredWidth = tab.getWidth();
+        int measuredHeight = tab.getHeight();
+        float ratio = (measuredWidth > 0 && measuredHeight > 0) ? (measuredHeight / (float) measuredWidth) : (9f / 16f);
+        int height = Math.max(dp(96), Math.min(dp(160), Math.round(width * ratio)));
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawColor(Color.rgb(13, 16, 22));
+        if (measuredWidth > 0 && measuredHeight > 0) {
+            float scale = Math.min(width / (float) measuredWidth, height / (float) measuredHeight);
+            int save = canvas.save();
+            canvas.translate((width - measuredWidth * scale) / 2f, (height - measuredHeight * scale) / 2f);
+            canvas.scale(scale, scale);
+            tab.draw(canvas);
+            canvas.restoreToCount(save);
+        } else {
+            TextView fallback = sheetText("Tab preview", 14, Color.rgb(190, 197, 210));
+            fallback.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            fallback.layout(0, 0, width, height);
+            fallback.draw(canvas);
+        }
+        return bitmap;
     }
 
     private void closeCurrentTab() {
@@ -431,38 +529,22 @@ public class MainActivity extends Activity {
         switchToTab(activeTabIndex);
     }
 
-    private void showSearchEngineDialog() {
-        String[] labels = {"Google", "Bing", "Brave Search", "DuckDuckGo", "Yahoo", "Ecosia", "Startpage", "Ask", "Yandex", "AOL Search", "Qwant", "Mojeek", "Wikipedia", "YouTube"};
-        String[] ids = {"google", "bing", "brave", "duckduckgo", "yahoo", "ecosia", "startpage", "ask", "yandex", "aol", "qwant", "mojeek", "wikipedia", "youtube"};
-        String current = selectedSearchEngine();
-        int checked = 0;
-        for (int i = 0; i < ids.length; i++) if (ids[i].equals(current)) checked = i;
-        new AlertDialog.Builder(this).setTitle("Default search engine")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_ENGINE, ids[which]).apply();
-                    webView.evaluateJavascript("try{localStorage.setItem('shorts-browser-search-engine-v1'," + JSONObject.quote(ids[which]) + ");document.querySelector('#searchEngine').value=" + JSONObject.quote(ids[which]) + ";document.querySelector('#settingsSearchEngine').value=" + JSONObject.quote(ids[which]) + ";}catch(e){}", null);
-                    dialog.dismiss(); toast("Search engine set to " + labels[which]);
-                }).setNegativeButton("Cancel", null).show();
-    }
-
     private void showBrowserMenu() {
-        String[] items = {"Home", "Forward page", "Reload page", "Open library", "Open downloads", "New tab", "Open tabs", "Close current tab", "Default search engine", "Bookmark this page", "Bookmarks", "Browsing history", desktopMode ? "Use mobile websites" : "Request desktop websites", "Clear website data"};
+        // Keep only actions not already visible in the toolbar, tabs panel, or Settings.
+        String[] items = {"Home", "Forward page", "Reload page", "Open library",
+                "Bookmark this page", "Bookmarks", "Browsing history",
+                desktopMode ? "Use mobile websites" : "Request desktop websites"};
         new AlertDialog.Builder(this).setTitle("Shorts Browser").setItems(items, (dialog, which) -> {
             switch (which) {
                 case 0: goHome(); break;
                 case 1: if (webView != null && webView.canGoForward()) webView.goForward(); break;
                 case 2: if (webView != null) webView.reload(); break;
                 case 3: openLibrary("all"); break;
-                case 4: openLibrary("downloads"); break;
-                case 5: createNewTab(HOME_URL); break;
-                case 6: showTabsDialog(); break;
-                case 7: closeCurrentTab(); break;
-                case 8: showSearchEngineDialog(); break;
-                case 9: addBookmark(); break;
-                case 10: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
-                case 11: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); break;
-                case 12: toggleDesktopMode(); break;
-                case 13: showClearDataDialog(); break;
+                case 4: addBookmark(); break;
+                case 5: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
+                case 6: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); break;
+                case 7: toggleDesktopMode(); break;
+                default: break;
             }
         }).show();
     }
@@ -846,7 +928,10 @@ public class MainActivity extends Activity {
                 ColorStateList.valueOf(Color.rgb(82, 88, 100)), surface, null));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
         browserBar.addView(button, params);
-        button.setOnClickListener(v -> action.run());
+        button.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            action.run();
+        });
     }
 
     private void showFullScreenVideo(View customView, WebChromeClient.CustomViewCallback callback) {
@@ -875,35 +960,6 @@ public class MainActivity extends Activity {
         try { if (fullScreenCallback != null) fullScreenCallback.onCustomViewHidden(); } catch (Exception ignored) {}
         setRequestedOrientation(previousOrientation);
         fullScreenView = null; fullScreenCallback = null; fullScreenContainer = null;
-    }
-
-    @Override public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, 1, 0, "Library"); menu.add(0, 2, 1, "Downloads"); menu.add(0, 3, 2, "New tab");
-        menu.add(0, 4, 3, "Tabs (" + webTabs.size() + ")"); menu.add(0, 5, 4, "Close current tab");
-        menu.add(0, 6, 5, "Search engine"); menu.add(0, 7, 6, "Bookmark this page");
-        menu.add(0, 8, 7, "Bookmarks"); menu.add(0, 9, 8, "History");
-        menu.add(0, 10, 9, desktopMode ? "Use mobile websites" : "Request desktop websites");
-        menu.add(0, 11, 10, "Clear website data");
-        menu.add(0, 12, 2, "Find page downloads");
-        return true;
-    }
-
-    @Override public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case 1: openLibrary("all"); return true;
-            case 2: openLibrary("downloads"); return true;
-            case 3: createNewTab(HOME_URL); return true;
-            case 4: showTabsDialog(); return true;
-            case 5: closeCurrentTab(); return true;
-            case 6: showSearchEngineDialog(); return true;
-            case 7: addBookmark(); return true;
-            case 8: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); return true;
-            case 9: showSavedPagesDialog(KEY_HISTORY, "Browsing history", true); return true;
-            case 10: toggleDesktopMode(); return true;
-            case 11: showClearDataDialog(); return true;
-            case 12: showPageDownloads(); return true;
-            default: return super.onOptionsItemSelected(item);
-        }
     }
 
     @Override public void onBackPressed() {

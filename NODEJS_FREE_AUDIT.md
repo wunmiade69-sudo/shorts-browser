@@ -1,7 +1,9 @@
-# Node.js-free build audit — Shorts Browser 8.2.0
+# Node.js-free build audit — Shorts Browser 8.8.0
 
-Build verification: 2026-10-18. The app uses Android Java and bundled HTML/CSS/JavaScript. Browser JavaScript runs in Android WebView, **not** in Node.js. The app and its CI instructions require no Node.js, npm, npx, or local server.
+The app uses Android Java, Android WebView, and bundled HTML/CSS/JavaScript. WebView JavaScript executes in the app's browser engine, **not** in Node.js. APK compilation runs on JDK 17, Gradle 8.9 and Android SDK 34 with AndroidX WebKit/DocumentFile.
 
-The Android build uses JDK 17, Gradle 8.9, Android Gradle Plugin 8.5.2, Android SDK 34, AndroidX WebKit and AndroidX DocumentFile. Android SDK command-line tools are installed by `scripts/install_android_sdk.sh` with an absolute `sdkmanager` path; no runner-installed `sdkmanager` assumption remains.
+The project's GitHub Actions workflow does not invoke node/npm/npx, require a package manifest, or start a local Node.js server. The Android command-line tools are provisioned by `scripts/install_android_sdk.sh`. GitHub and Gradle third-party actions may use their own runtimes internally; the application does not require a Node.js development toolchain.
 
-Validation: Python regression tests, mock Android SDK command-line bootstrap, Java playback-math tests, browser document ID checks, SVG/XML parsing, manifest checks, Bash syntax. A real Gradle APK build still needs GitHub Actions / an Android SDK environment. External GitHub Actions themselves may execute their own JavaScript internals, but the application project does not depend on Node.js.
+The obsolete migration helper that could delete tests has been removed. Static dependency checks run in `python scripts/check_browser_only.py` and the unit-test suite.
+
+**Pending:** The full Android APK build and real-device tests are performed through GitHub Actions and on the target phone, not by these offline tests.

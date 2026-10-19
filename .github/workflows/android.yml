@@ -37,6 +37,46 @@ jobs:
           gradle-version: '8.9'
       - name: Assemble debug APK (no Node.js)
         run: gradle -p android assembleDebug --no-daemon --stacktrace
+      # Optional signed APK. Use the SAME release keystore on every version.
+      # A debug APK uses an ephemeral runner key and is not an upgrade channel.
+      - name: Check release signing setup
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.SHORTS_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASS: ${{ secrets.SHORTS_KEYSTORE_PASSWORD }}
+          RELEASE_ALIAS: ${{ secrets.SHORTS_KEY_ALIAS }}
+          RELEASE_KEY_PASS: ${{ secrets.SHORTS_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_B64" ] && [ -n "$RELEASE_KEYSTORE_PASS" ] && [ -n "$RELEASE_ALIAS" ] && [ -n "$RELEASE_KEY_PASS" ]; then
+            echo "SIGNED_RELEASE_READY=true" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED_RELEASE_READY=false" >> "$GITHUB_ENV"
+            echo "No signed release configured; debug APK only."
+          fi
+      - name: Build signed update APK
+        if: env.SIGNED_RELEASE_READY == 'true'
+        env:
+          SHORTS_KEYSTORE_BASE64: ${{ secrets.SHORTS_KEYSTORE_BASE64 }}
+          SHORTS_KEYSTORE_PASSWORD: ${{ secrets.SHORTS_KEYSTORE_PASSWORD }}
+          SHORTS_KEY_ALIAS: ${{ secrets.SHORTS_KEY_ALIAS }}
+          SHORTS_KEY_PASSWORD: ${{ secrets.SHORTS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          export SHORTS_KEYSTORE_FILE="$RUNNER_TEMP/shorts-release.jks"
+          umask 077
+          printf '%s' "$SHORTS_KEYSTORE_BASE64" | base64 -d > "$SHORTS_KEYSTORE_FILE"
+          test -s "$SHORTS_KEYSTORE_FILE"
+          gradle -p android assembleRelease --no-daemon --stacktrace
+          sha256sum android/app/build/outputs/apk/release/app-release.apk > android/app/build/outputs/apk/release/SHA256SUMS.txt
+          rm -f "$SHORTS_KEYSTORE_FILE"
+      - name: Upload signed update APK
+        if: env.SIGNED_RELEASE_READY == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-browser-signed-update-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/SHA256SUMS.txt
+          if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

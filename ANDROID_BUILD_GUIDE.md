@@ -1,97 +1,68 @@
-# Shorts Browser 8.6.0 — Termux upgrade and APK build
+# Shorts Browser v9.0.0 — Upgrade in Termux
 
-This release is designed to update the **existing** GitHub repository. Do not create another repository or run `git init` again. Keep the current `.git` directory.
+This upgrade applies to your **existing** `shorts-browser` GitHub repository. Do not run `git init` again and do not delete your `.git` directory.
 
-## 1. Download and apply from Termux
+## 1. Download and extract
 
-Download `shorts_browser_v8_6_vector_ui_upgrade.zip` in ChatGPT and save it to your phone's Downloads folder.
+Save `shorts_browser_v8_9_storage_cleaner.zip` to your phone's Downloads folder. In Termux run:
 
 ```bash
-termux-setup-storage
 cd ~/shorts-project/shorts_upgraded
-# Optional: back up the previous source directory outside this checkout.
-cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_upgraded_backup
-unzip -o ~/storage/downloads/shorts_browser_v8_6_vector_ui_upgrade.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v8_9_storage_cleaner.zip -d ~/shorts-project
 ```
 
-**The ZIP contains `shorts_upgraded/` as its top-level directory.** This overlays the existing files while preserving your existing Git history.
-
-## 2. Run tests (still no Node.js)
+The ZIP contains the `shorts_upgraded/` folder so extraction updates the existing source. If updating an older checkout containing obsolete v8.6 artifacts, remove those unused files too:
 
 ```bash
-cd ~/shorts-project/shorts_upgraded
+rm -f ICON_PREVIEW.png scripts/convert_to_browser_only.sh
+```
+
+Do **not** run the retired conversion script: an old version of it deleted the `tests` directory.
+
+## 2. Run compatibility checks
+
+```bash
 pkg install python openjdk-17 bash -y
 python -m unittest discover -s tests -v
 python scripts/check_browser_only.py
-bash -n scripts/install_android_sdk.sh
 ```
 
-The tests check the browser markup/launcher SVG, file routes, manifest permissions, Android SDK setup via a mocked local SDK, and Java playback calculations. They do **not** compile the entire Android APK.
+Tests exercise UI contracts, SVG/vector XML, download wiring, Java playback mathematics, SHA-256 duplicate fingerprints, cleaning safeguards, and the GitHub workflow. They do not compile the complete APK or prove direct downloads work on every website.
 
-## 3. Upload to the current repository
+## 3. Push the update
 
 ```bash
-cd ~/shorts-project/shorts_upgraded
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v8.6.0 vector icon interface"
+git commit -m "Improve Cleaner and add signed update support v9.0.0"
 git push origin main
 ```
 
-If `git status` has no changes, confirm you extracted the correct ZIP to `~/shorts-project/`.
+If Git says `nothing to commit`, confirm the ZIP was extracted into the correct project folder.
 
-## 4. Build, download and install
+## 4. Build and install
 
 1. Open https://github.com/wunmiade69-sudo/shorts-browser/actions
-2. Open the newest **Build Android Browser APK** workflow, triggered by the commit.
-3. After a green success status, download `shorts-browser-debug-apk` under **Artifacts**.
-4. Extract `app-debug.apk` and install it through your phone's file manager. Android may ask you to allow installation from the file manager.
-5. If the APK build fails, use `gh run list --limit 3` to get the newest run ID, then `gh run view RUN_ID --log-failed` to see the exact failure step. Don't re-run an old failed build.
+2. Select the newest **Build Android Browser APK** run (not a rerun of an old failed commit).
+3. Once the run succeeds, download the `shorts-browser-debug-apk` artifact and extract `app-debug.apk`.
+4. Install the APK using the Android Files app. Allow the installation permission if prompted.
 
-If an old APK has a different debug signing certificate, uninstall the old copy before installing. This can erase app-specific data, so save important bookmarks/settings first.
+If the build fails, use `gh run list --limit 3` to find the latest ID, then `gh run view RUN_ID --log-failed`. Replace `RUN_ID` with the real number. Debug APKs signed with a different key may require uninstalling the previous copy; back up app data/bookmarks first.
 
-## 5. Enhanced video controls
+## 5. Quick phone checks
 
-The offline film player supports:
+- Search once through the **top address bar**; no second search field should be on the home page.
+- Open **Library → All**, type three characters in the file filter, and confirm cards do not multiply.
+- Open **Library → Downloads**; it must show tracked downloads, not an old folder-selection screen.
+- Open **Settings**; theme and search engine controls should exist there once, and the theme button should work.
+- Open the **tab switcher**; page preview cards and New tab should work.
+- Open **Library → Cleaner** and test each scan category with harmless example files.
+- Confirm duplicate items are unchecked by default and selecting every duplicate copy is blocked.
+- For folder scans, check that Android asks you to choose a folder; never test deletion on irreplaceable files.
+- Play music and video and verify transport, rotation, and swipe gestures still work.
 
-- Tap the video once to show/hide controls; double-tap the left or right side to skip back or forward 10 seconds.
-- Swipe horizontally anywhere on the video to scrub through the film, with an onscreen preview.
-- Swipe vertically on the **left** side to change **screen brightness** for this player; swipe on the **right** side to change **media volume**.
-- Tap the brightness (sun) or volume (music note) buttons for an accessible slider.
-- Select a playback speed (0.75×, 1×, 1.25×, 1.5×, or 2×). Support depends on the file codec and device.
-- Tap rotate for landscape or portrait mode.
+Report reproducible device issues or the newest GitHub build log before preparing a release APK.
 
-The player's brightness change does **not** modify the Android system-wide brightness preference. Website-hosted video playback remains controlled by the website's own player.
+## Updates without reinstalling each version
 
-## 6. Troubleshooting
-
-The workflow no longer calls `android-actions/setup-android@v3` or assumes that `sdkmanager` is on `PATH`. Instead it installs pinned Android command-line tools directly and uses an absolute executable path. Its build requires internet access from the GitHub runner to retrieve the SDK, Gradle and AndroidX dependencies. These requirements cannot be fully validated offline.
-
-## Using the new website downloads feature
-
-1. Open a website with downloadable media files (search results alone do not guarantee files).
-2. Tap **↓** beside the native browser address field.
-3. Tick one or more media files, then choose **Download selected**.
-4. Open **Library → Downloads** to see status and progress. Tap **Refresh downloads** for updated progress. Tap a completed file to play it.
-5. For a site-provided download link, the native download confirmation also works directly.
-
-The scanner only reads file links the current webpage exposes, and does not promise downloads from protected streaming providers.
-
-**Upgrade APK note:** GitHub-hosted debug builds may be signed by different debug keystores. If Android refuses to install over an older debug APK, back up bookmarks/settings before uninstalling the old app. Files already saved in the public Downloads directory are not normally deleted when uninstalling the app.
-
-## 8.6.0 device checks
-
-1. In Music, ensure the timeline and transport controls remain at the bottom while the cover/title stay centred; use both the Next/Previous buttons and swipe gestures on the cover.
-2. Test portrait videos that are **tall** (9:16) and **wide** (16:9). Both should be horizontally centred, with the controls at the lower edge; rotation should use full landscape width.
-3. Confirm voice-note filenames show as “Audio recording” when Android supplies a WhatsApp-style filename.
-4. In Library → Downloads verify the in-app tracker appears (if you still see “Choose your Downloads folder”, check that you actually installed the new APK rather than the older build).
-
-A successful GitHub build confirms APK compilation, not visual perfection. Check on your device before release.
-
-### Verify rotation and downloading
-
-1. Open a tall video, tap Rotate, turn the phone landscape, and confirm the video remains correctly fitted and its controls remain usable. Tap Rotate again to return to portrait.
-2. On a website video, enter full-screen mode, rotate the device, and exit full-screen. The browser should restore its original orientation request.
-3. Test the download button on a website hosting a directly downloadable MP4 (or a link with an HTML `download` attribute). Select a file, open **Library → Downloads**, tap Refresh, and confirm that it finishes and opens.
-4. Test a link without a file extension but with an explicit `download` attribute. Try downloading the same named file twice and verify both entries can complete.
-5. If a website shows zero results, open the actual video page first. Sites offering only DRM streams, segmented playlists, or cross-origin embedded players may not provide direct downloadable files.
+See `RELEASE_UPDATES_GUIDE.md` for the **same-key signed release** build, separate public updates repository, update checking and the initial debug-to-release signature limitation.

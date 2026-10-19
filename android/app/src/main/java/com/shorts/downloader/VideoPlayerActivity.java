@@ -25,6 +25,7 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.VideoView;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 /** Native offline film player. Controls use platform media APIs; no network or JS runtime. */
@@ -48,6 +49,11 @@ public final class VideoPlayerActivity extends Activity {
     private TextView feedback;
     private TextView speedButton;
     private TextView rotateButton;
+    private TextView previousButton;
+    private TextView nextButton;
+    private final ArrayList<String> uris = new ArrayList<>();
+    private final ArrayList<String> names = new ArrayList<>();
+    private int index;
     private AudioManager audio;
     private boolean prepared;
     private boolean portraitControls = false;
@@ -86,8 +92,28 @@ public final class VideoPlayerActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
-        Uri uri = getIntent().getData();
-        if (uri == null) { finish(); return; }
+        ArrayList<String> queue = getIntent().getStringArrayListExtra("queueUris");
+        ArrayList<String> labels = getIntent().getStringArrayListExtra("queueNames");
+        if (queue != null && labels != null && queue.size() == labels.size() && !queue.isEmpty()) {
+            for (int i = 0; i < queue.size() && i < 120; i++) {
+                Uri item = Uri.parse(queue.get(i));
+                String scheme = item.getScheme();
+                if (scheme != null && ("content".equalsIgnoreCase(scheme) || "file".equalsIgnoreCase(scheme))) {
+                    uris.add(queue.get(i));
+                    names.add(labels.get(i));
+                }
+            }
+        }
+        index = getIntent().getIntExtra("queueIndex", 0);
+        if (uris.isEmpty()) {
+            Uri selected = getIntent().getData();
+            if (selected == null) { finish(); return; }
+            uris.add(selected.toString());
+            String label = getIntent().getStringExtra("displayName");
+            names.add(TextUtils.isEmpty(label) ? "Local video" : label);
+            index = 0;
+        }
+        index = Math.max(0, Math.min(index, uris.size() - 1));
 
         frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(11, 13, 19));
@@ -101,15 +127,19 @@ public final class VideoPlayerActivity extends Activity {
         video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(-1, -1));
         buildTouchLayer();
-        buildHeader(getIntent().getStringExtra("displayName"));
+        buildHeader(names.isEmpty() ? getIntent().getStringExtra("displayName") : names.get(index));
         buildControls();
         buildFeedback();
 
         video.setOnPreparedListener(this::onVideoPrepared);
         video.setOnCompletionListener(mp -> {
-            updatePlayingState();
-            setControlsVisible(true);
-            showFeedback("Playback finished");
+            if (hasNextVideo()) {
+                playAt(index + 1);
+            } else {
+                updatePlayingState();
+                setControlsVisible(true);
+                showFeedback("Playback finished");
+            }
         });
         video.setOnErrorListener((mp, what, extra) -> {
             prepared = false;
@@ -122,7 +152,7 @@ public final class VideoPlayerActivity extends Activity {
                     .show();
             return true;
         });
-        video.setVideoURI(uri);
+        loadCurrentVideo();
         handler.post(updateProgress);
         updateLayoutForOrientation();
     }
@@ -149,7 +179,7 @@ public final class VideoPlayerActivity extends Activity {
         titleParams.setMargins(dp(7), 0, dp(8), 0);
         header.addView(name, titleParams);
         rotateButton = controlButton("⛶", "Rotate video", 44);
-        rotateButton.setOnClickListener(v -> toggleOrientation());
+        rotateButton.setOnClickListener(v -> { feedback(v); toggleOrientation(); });
         header.addView(rotateButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
     }
 
@@ -198,24 +228,24 @@ public final class VideoPlayerActivity extends Activity {
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
         controls.addView(actionRow, new LinearLayout.LayoutParams(-1, dp(58)));
-        TextView brightness = controlButton("☼", "Brightness", 44);
-        brightness.setOnClickListener(v -> showAdjustmentDialog(false));
-        addWeighted(actionRow, brightness);
+        previousButton = controlButton("|‹", "Previous video", 44);
+        previousButton.setOnClickListener(v -> { feedback(v); previousVideo(); });
+        addWeighted(actionRow, previousButton);
         TextView rewind = controlButton("−10", "Rewind 10 seconds", 48);
-        rewind.setOnClickListener(v -> skip(-SEEK_STEP_MS));
+        rewind.setOnClickListener(v -> { feedback(v); skip(-SEEK_STEP_MS); });
         addWeighted(actionRow, rewind);
         playButton = controlButton("▶", "Play or pause", 54);
         playButton.setTextSize(25);
         playButton.setTextColor(Color.BLACK);
         playButton.setBackground(rounded(GOLD, 28));
-        playButton.setOnClickListener(v -> togglePlayback());
+        playButton.setOnClickListener(v -> { feedback(v); togglePlayback(); });
         addWeighted(actionRow, playButton);
         TextView forward = controlButton("+10", "Forward 10 seconds", 48);
-        forward.setOnClickListener(v -> skip(SEEK_STEP_MS));
+        forward.setOnClickListener(v -> { feedback(v); skip(SEEK_STEP_MS); });
         addWeighted(actionRow, forward);
-        TextView volume = controlButton("♪", "Volume", 44);
-        volume.setOnClickListener(v -> showAdjustmentDialog(true));
-        addWeighted(actionRow, volume);
+        nextButton = controlButton("›|", "Next video", 44);
+        nextButton.setOnClickListener(v -> { feedback(v); nextVideo(); });
+        addWeighted(actionRow, nextButton);
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
@@ -224,7 +254,7 @@ public final class VideoPlayerActivity extends Activity {
         footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         speedButton = controlButton("1×", "Playback speed", 40);
         speedButton.setTextSize(12);
-        speedButton.setOnClickListener(v -> chooseSpeed());
+        speedButton.setOnClickListener(v -> { feedback(v); chooseSpeed(); });
         footer.addView(speedButton, new LinearLayout.LayoutParams(dp(54), dp(36)));
     }
 
@@ -329,6 +359,65 @@ public final class VideoPlayerActivity extends Activity {
         scheduleHide();
     }
 
+    private void loadCurrentVideo() {
+        if (video == null || uris.isEmpty()) return;
+        prepared = false;
+        Uri current = Uri.parse(uris.get(index));
+        video.setVideoURI(current);
+        String label = index < names.size() ? names.get(index) : getIntent().getStringExtra("displayName");
+        updateDisplayedTitle(label);
+        updateQueueButtons();
+    }
+
+    private void playAt(int targetIndex) {
+        if (targetIndex < 0 || targetIndex >= uris.size()) return;
+        index = targetIndex;
+        if (video != null) {
+            video.stopPlayback();
+            loadCurrentVideo();
+        }
+    }
+
+    private boolean hasPreviousVideo() { return index > 0; }
+    private boolean hasNextVideo() { return index + 1 < uris.size(); }
+
+    private void previousVideo() {
+        if (!hasPreviousVideo()) {
+            showFeedback("This is the first video");
+            return;
+        }
+        playAt(index - 1);
+        showFeedback("Previous video");
+    }
+
+    private void nextVideo() {
+        if (!hasNextVideo()) {
+            showFeedback("This is the last video");
+            return;
+        }
+        playAt(index + 1);
+        showFeedback("Next video");
+    }
+
+    private void updateDisplayedTitle(String title) {
+        if (header == null || header.getChildCount() < 2) return;
+        String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\.(mp4|mkv|webm|mov|m4v|avi)$", "");
+        if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+")) displayTitle = "Local video";
+        View maybeTitle = header.getChildAt(1);
+        if (maybeTitle instanceof TextView) ((TextView) maybeTitle).setText(displayTitle);
+    }
+
+    private void updateQueueButtons() {
+        if (previousButton != null) {
+            previousButton.setEnabled(hasPreviousVideo());
+            previousButton.setAlpha(hasPreviousVideo() ? 1f : .45f);
+        }
+        if (nextButton != null) {
+            nextButton.setEnabled(hasNextVideo());
+            nextButton.setAlpha(hasNextVideo() ? 1f : .45f);
+        }
+    }
+
     private void togglePlayback() {
         if (!prepared) return;
         if (video.isPlaying()) video.pause();
@@ -389,6 +478,8 @@ public final class VideoPlayerActivity extends Activity {
     }
 
     private MediaPlayer mediaPlayer;
+
+    private void feedback(View v) { v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); }
 
     private void toggleOrientation() {
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;

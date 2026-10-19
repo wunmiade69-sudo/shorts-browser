@@ -1,81 +1,61 @@
-# Shorts Browser 8.6.0 — Android browser and local library
+# Shorts Browser 9.0.0
 
-Shorts Browser is being repurposed from the old short-link downloader into a standalone Android browser with a private local media library. **The browser APK no longer requires Termux, Flask, yt-dlp, Node.js, npm, or any local server.** Browser JavaScript runs inside Android System WebView; it is not a Node.js backend. APK builds use JDK 17, Gradle, and the Android SDK.
+## New in v9.0.0 — Cleaner and Updates
 
-## New in v8.6.0 — unified icon design
+- The Cleaner now uses rounded category cards that adapt to phone and tablet widths, with simple labels, subtle transitions and haptic feedback.
+- The Cleaner still only removes files after explicit selection and confirmation.
+- **Settings → Check for updates** opens the native updater. A signed APK from the separate public GitHub Releases feed can install over a previously signed version after Android confirmation.
+- **Stable signing is essential**: an old debug APK normally cannot be upgraded in-place with a new release signing key. See `RELEASE_UPDATES_GUIDE.md`.
+- The source remains Node.js-free.
 
-- The native browser toolbar now uses bundled Android VectorDrawable icons with 44dp touch areas, haptic-free ripple feedback, accessible labels, and a highlighted download icon.
-- The bundled home screen uses 20 self-contained SVG symbols for navigation, library cards, settings, recent pages and theme controls (no external icon font or CDN).
-- A narrow-screen toolbar prioritizes the editable address bar. Home, Forward and Reload are always available in the browser menu.
-- The existing direct-file selector is presented in a right-side panel with individual checkboxes, Select all, a selected-file count and a View downloads button. It does not change link discovery or bypass website restrictions.
 
-## What this version is for
+Standalone, **Node.js-free Android browser** with local video, music, PDF and book viewers. The application is written in Java with bundled HTML/CSS/JavaScript for the WebView home page. It does not require a server, Node.js, npm, npx, Flask, or the retired short-link media extractor. JavaScript runs inside Android WebView, not in a Node.js runtime.
 
-- **Browse the web:** Google, Bing, Brave Search, DuckDuckGo, Yahoo, Ecosia, Startpage, Ask, Yandex, AOL Search, Qwant, Mojeek, Wikipedia and YouTube search are selectable from the address bar.
-- **Browser basics:** Back, Forward, Home, address/search, reload, multiple tabs, bookmarks, history, a mobile/desktop user-agent switch, full-screen website video, cookie/storage clearing and a user-invoked scan of directly downloadable links from the current webpage.
-- **Local videos and films:** Lists videos Android grants access to, plays selected video files in the built-in player with gesture-based brightness, volume, scrubbing and double-tap ±10-second skip; supports full-screen web video.
-- **Local music:** Lists audio files with permission and plays selected audio files in the built-in player with play/pause, a timeline, 10-second skips and a track queue with Previous/Next when opened from a music list or accessible folder. Background playback notifications are not implemented.
-- **PDF reader:** Opens a selected PDF in the built-in page-by-page reader.
-- **Novel and ebook reader:** Opens EPUB and TXT files in a built-in text reader with adjustable font size and saved reading position. HTML/Markdown text files are also supported.
-- **File manager:** Browse a folder that you explicitly select, reopen it later, or use Android's file picker to open an individual file. The app remembers a selected library folder. Browser downloads are managed inside the Downloads section. Unsupported office formats can be handed to another compatible app.
-- **Downloads:** A highlighted vector download button beside the address bar scans visible links on the open webpage for direct MP4/WebM/MOV and audio files. The slide-out selection panel shows the number found, supports choosing several files, and requires explicit confirmation. Android Download Manager saves each file to the phone's Downloads folder, while Library → Downloads shows this app's active/completed/failed downloads and opens saved files. This is not a social-media link extractor and does not bypass logins, DRM or site restrictions.
+## Navigation (one clear entry per function)
 
-The old short-link extraction flow, link-preview card, `yt-dlp` dependency and Python server are not part of this release.
+- **Search:** Use the editable address bar at the top of the browser. Choose its search provider under **Settings → Search engine**.
+- **Browse:** Home shortcuts and recently visited websites.
+- **Library:** The persistent Library button opens the native file library; the six tabs are All, Videos, Music, PDFs & books, Downloads, and Cleaner. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
+- **Settings:** Change theme/search provider and manage browsing data. Theme switching is controlled in Settings, not repeated on the home page.
+- **Tabs:** The tabs button opens a visual grid of page previews, with New tab and Close current actions.
+- **Browser menu:** Home, Forward, Reload, Library, bookmarks, browsing history, and desktop/mobile site mode. Actions already visible in the toolbar, tabs sheet, or Settings are not repeated there.
 
-## Storage and privacy
+## Video and music
 
-The app uses Android's scoped media permissions for videos/music and the Storage Access Framework for PDFs, books and folders. It does not request `MANAGE_EXTERNAL_STORAGE` (“all files access”). When you choose a folder, Android grants access to that folder; you can revoke it from Android settings. Search terms are sent to the search site you select. Browser cookies and website storage stay in the WebView profile on the device.
+The native video player has Play/Pause, ±10-second skip, Previous/Next when opened from a video list, timeline seeking, selectable playback speed, and a rotate button. Gesture controls remain active: horizontal swipe seeks, vertical swipe on the left changes player brightness, and vertical swipe on the right changes media volume. The dedicated brightness and volume *buttons* are intentionally absent; their gestures are preserved. Landscape/fullscreen and aspect-ratio handling still need validation on real Android devices.
 
-## Build a debug APK with GitHub Actions
+The music player supports playlists/queues, Previous/Next, ±10-second skips, Play/Pause, seeking, cover-art swipe, and back navigation. A file opened individually has no adjacent queue items; Next/Previous are meaningful only where a queue exists.
 
-1. Upload/push this project to a GitHub repository.
-2. Open **Actions → Build Android Browser APK → Run workflow**.
-3. Download the `shorts-browser-debug-apk` artifact from the successful run and extract `app-debug.apk`.
-4. Install the APK on Android. If updating an older debug-signed version fails due to a signing-key mismatch, uninstall the old APK first; files saved in public Downloads stay on the phone.
+## Storage Cleaner (new in 9.0.0)
 
-The workflow does not invoke Node.js, npm or npx. The SDK is installed via `scripts/install_android_sdk.sh`, so `sdkmanager` does not need to be preinstalled on the runner PATH. It builds with JDK 17, Gradle 8.9 and Android SDK 34. The project requires internet access during the first build to fetch AndroidX WebKit and DocumentFile.
+Open **Library → Cleaner → Open Storage Cleaner**. All six cleaning options live in **one** screen:
 
-## Local build
+- **Video copies / Music copies:** scan the videos or audio files Android grants the app permission to read. On Android 14, a partial video permission may scan only selected items.
+- **File copies / ZIP copies:** choose a folder in Android's system picker. Both features search inside that folder and its accessible subfolders (maximum depth six); ZIP mode only checks ZIP archives.
+- **Junk review:** checks for *potentially unnecessary* `.tmp`, `.bak`, `.old`, `.log` and `.cache` files in a user-chosen folder. These extensions are **not** proof that a file is unneeded.
+- **Manual:** choose a folder, review files of any supported type (including videos, music, documents and ZIPs), select files individually and confirm removal.
 
-Open `android/` in Android Studio or run:
+Duplicate detection first groups candidates by size, then verifies identical **SHA-256 content hashes**; similar filenames alone are not enough. Scans are limited to 600 eligible items for responsiveness, so they are not exhaustive in huge folders. No file is preselected, and attempting to select **every copy** in an exact duplicate group is blocked. Larger videos may take some time to hash.
 
-```bash
-gradle -p android assembleDebug --no-daemon
+**Removal safety:** On Android 11+, media selected from the Videos/Music library is moved to **Android Trash** using a system-confirmation dialog. Media deletion from that view is unavailable on older Android versions; users can use their Files app instead. Files chosen through Android's folder picker are deleted only after explicit confirmation, and **may be permanently lost** depending on the document provider. The cleaner cannot erase other apps' private caches, read inaccessible folders, or scan the entire device without permission. Back up valuable items before deleting. No root or unrestricted storage permission is requested.
+
+## Files and downloads
+
+Library → Downloads always shows the app's Android Download Manager tracking records rather than replacing the screen with a previously selected phone folder. The tracker displays pending, running, completed, or failed transfers and can open completed files. A repeated Library search now **replaces** its results rather than stacking duplicate file rows with each typed character.
+
+To download, open a webpage offering a **direct** media file, tap the gold download icon next to the address bar, select available files, and confirm. The browser cannot guarantee that a search result exposes a file URL. It does not bypass protected streaming services, DRM, login restrictions, or site permissions. Download only files you have permission to save.
+
+Android scoped media permissions and the Storage Access Framework are used for phone files. Unrestricted `MANAGE_EXTERNAL_STORAGE` permission is not requested. PDF and text/EPUB reading are basic viewers, not full editors.
+
+## Building
+
+Requirements: JDK 17, Gradle 8.9, Android Gradle Plugin 8.5.2, and Android SDK 34. GitHub Actions installs the Android command-line tools and builds a debug APK without running npm or Node.js.
+
+```sh
+python -m unittest discover -s tests -v
+python scripts/check_browser_only.py
 ```
 
-This requires JDK 17, the Android SDK platform/build tools for API 34, and Gradle 8.9. The APK output is `android/app/build/outputs/apk/debug/app-debug.apk`.
+For APK creation, open **GitHub → Actions → Build Android Browser APK** and download the `shorts-browser-debug-apk` artifact from a successful workflow run. Or run `gradle -p android assembleDebug --no-daemon` in an Android SDK/JDK environment.
 
-## Video player (local files)
-
-Tap to show or hide playback controls, double tap the left/right side to skip ±10 seconds, swipe horizontally to scrub, swipe up/down on the left for player brightness and on the right for media volume. Brightness and volume buttons also open an adjustable slider. Select speed from 0.75× to 2× or rotate to landscape. Video codecs and playback speed compatibility depend on the device.
-
-## Current limitations to test
-
-- Search-result pages and streaming providers that do not expose direct supported file URLs will show no available downloads. Sites can also refuse Download Manager requests; the app no longer tries to extract short/social-media links.
-- PDF rendering is a lightweight reader with page navigation; it is not a full annotation/OCR editor.
-- EPUB support is a basic text reader. Complex fixed-layout books, DRM-protected ebooks and some embedded fonts/layouts may not render exactly like a dedicated ebook app.
-- Downloads depend on the website's own direct file URL, cookie/session requirements and Android Download Manager.
-- The project must be built and tested on your device before describing it as production-ready.
-
-For current test results and remaining verification requirements, see `COMPATIBILITY_REPORT.md`. For existing Termux checkouts, follow `ANDROID_BUILD_GUIDE.md`.
-
-## Previous improvements retained
-
-- A download arrow in the native address bar scans the currently open webpage for **direct, exposed** media files. It does not extract segmented streams, bypass subscriptions, or defeat DRM. Only download material you are allowed to save.
-- Library → Downloads displays browser-initiated transfers with status and progress, and opens completed files without requiring a manual Downloads folder selection. It does not index old files downloaded by other apps.
-- Music player uses a consistent dark/gold layout, cleaned-up filenames, Back, Previous, Next, −10/+10, Play/Pause and seek. Previous/Next work with music opened from the media list or a selected folder. Opening just one file has no adjacent track queue.
-- In portrait, the video is fitted centrally with its aspect ratio preserved and a stable playback dock at the bottom of the screen. In landscape, the video occupies the screen and controls hide during playback.
-- Library filter tabs scroll horizontally, so Downloads stays reachable on narrow phones.
-- AndroidX support is explicitly enabled in `android/gradle.properties`.
-
-**Verification:** Offline source/regression tests pass; a complete Android APK compile and real-device media/download test are still required before release.
-
-## New in 8.5.0 — rotation and web downloads
-
-- **Rotation:** The local video player recalculates its fitted video area after every layout or orientation change, including screen-size changes. The rotate control switches between landscape and portrait. Full-screen video on websites can follow device rotation, and the previous orientation preference is restored upon exit.
-- **Download discovery:** The browser scans currently visible links, HTML media/source elements, and playing-media URLs. It also detects explicit download links whose URL has no extension and directly-addressed media files, while excluding manifest playlists and protected streams.
-- **Batch selection:** The download arrow now shows how many direct media URLs were found and allows selecting several in one dialog. You must open an actual video page; search results alone generally do not expose file URLs.
-- **Reliability:** New downloads use unique on-disk filenames so a second download does not fail merely because a same-named file already exists. The in-app Downloads list reports relevant Android Download Manager errors, including failed HTTP requests and insufficient space.
-- **No Node.js:** Browser UI JavaScript runs only inside Android WebView. The project and CI build do not require Node.js, npm, or npx.
-
-**Device verification remains necessary.** Some sites block direct downloads, use protected streaming formats, or require access that Android Download Manager cannot reproduce. The app does not bypass those restrictions.
+An offline source/test pass **does not certify** a successful APK compile or device UX. See `COMPATIBILITY_REPORT.md`, `CLEANER_REPORT.md` and `DEDUPLICATION_REPORT.md` for scope and remaining checks. Termux update commands are in `ANDROID_BUILD_GUIDE.md`.

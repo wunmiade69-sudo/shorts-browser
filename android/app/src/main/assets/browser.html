@@ -5,18 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0d13" />
   <title>Shorts Browser</title>
-  <link rel="stylesheet" href="browser.css?v=8.6.0" />
+  <link rel="stylesheet" href="browser.css?v=9.0.0" />
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-    <symbol id="icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
-    <symbol id="icon-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="icon-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-7h6v7"/></symbol>
-    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14 5l2-2"/><path d="M20 20v-4h-4"/></symbol>
     <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 18v3h16v-3"/></symbol>
-    <symbol id="icon-tabs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M8 3h10"/></symbol>
-    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v.1m0 6.9v.1m0 6.9v.1" stroke-width="3.4"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol>
     <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.6A8.7 8.7 0 0 1 10.4 3.5 8.7 8.7 0 1 0 20.5 13.6Z"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
     <symbol id="icon-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/></symbol>
@@ -26,29 +20,20 @@
     <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 3.7 10.4 2h3.2l.7 1.7 1.8.7 1.7-.7 2.3 2.3-.7 1.7.7 1.8 1.7.7v3.2l-1.7.7-.7 1.8.7 1.7-2.3 2.3-1.7-.7-1.8.7-.7 1.7h-3.2l-.7-1.7-1.8-.7-1.7.7-2.3-2.3.7-1.7-.7-1.8L2 13.6v-3.2l1.7-.7.7-1.8-.7-1.7 2.3-2.3 1.7.7z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="icon-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h6v6M19 5l-9 9"/><path d="M19 13v6H5V5h6"/></symbol>
-    <symbol id="icon-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 14h8M8 17h6"/></symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="icon-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 2h9v11H3z"/></symbol>
   </svg>
   <main class="app-shell">
     <header class="brand-row">
       <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M7 20h26M20 7c4 4 6 8 6 13s-2 9-6 13M20 7c-4 4-6 8-6 13s2 9 6 13"/><path d="m16 15 10 5-10 5z" class="play-mark"/></svg></div>
       <div><div class="brand-name">Shorts Browser</div><div class="brand-caption">Browse · Watch · Read · Listen</div></div>
-      <button id="themeButton" class="icon-button theme-button" aria-label="Switch to light theme" title="Change theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg></button>
     </header>
 
     <section id="browsePanel" class="panel active" aria-label="Browser home">
       <div class="welcome-block">
         <p class="eyebrow">START PAGE</p>
         <h1>Search and browse</h1>
-        <p class="subheading">Search the web or type a website address.</p>
+        <p class="subheading">Use the address bar above to search or open a website.</p>
       </div>
-      <form id="searchForm" class="search-box" role="search">
-        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
-        <input id="searchInput" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search or enter website" aria-label="Search or enter website" maxlength="500" />
-        <button class="primary search-submit" type="submit">Go</button>
-      </form>
-      <div class="engine-line"><label for="searchEngine">Search with</label><select id="searchEngine" aria-label="Search engine"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></div>
       <section class="section-block">
         <div class="section-heading"><h2>Quick links</h2></div>
         <div class="shortcut-grid">
@@ -67,7 +52,6 @@
           <a href="shorts://library?section=documents" class="action-tile"><span class="tile-icon documents"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-book"/></svg></span><span><b>PDFs & books</b><small>Read documents and novels</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://library?section=downloads" class="action-tile"><span class="tile-icon downloads"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-download"/></svg></span><span><b>Downloads</b><small>Track saved files and progress</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
         </div>
-        <button class="primary full-width" type="button" data-action="open-library">Open file manager</button>
       </section>
       <section id="recentSitesSection" class="section-block">
         <div class="section-heading"><h2>Recently visited</h2><button id="clearRecentSites" class="text-button" type="button">Clear</button></div>
@@ -77,11 +61,11 @@
 
     <section id="mePanel" class="panel" aria-label="Browser settings">
       <div class="page-heading"><p class="eyebrow">PREFERENCES</p><h1>Settings</h1><p class="subheading">Personalize your browser.</p></div>
-      <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary">Switch theme</button></div></section>
+      <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div></section>
       <section class="settings-card"><h2>Search engine</h2><p>Choose which site opens when you search from the address bar.</p><label class="field-label" for="settingsSearchEngine">Default search site</label><select id="settingsSearchEngine" class="wide-select"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></section>
-      <section class="settings-card"><h2>Files and reading</h2><button class="settings-link" data-action="open-library" type="button"><span>Open file manager</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><button class="settings-link" data-action="open-folder" type="button"><span>Choose a folder to browse</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><p class="small-note">Shorts Browser uses Android's file picker and media permissions. It doesn't need unrestricted access to every file on your phone.</p></section>
       <section class="settings-card"><h2>Privacy</h2><button id="clearHistoryButton" class="settings-link" type="button"><span>Clear browsing history</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><button id="clearBrowserDataButton" class="settings-link danger" type="button"><span>Clear cookies and website data</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><p class="small-note">Clearing website data may sign you out of websites.</p></section>
-      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 8.6.0</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+      <section class="settings-card"><h2>App updates</h2><p>Check for new versions and install them without clearing your files.</p><button id="openUpdates" class="settings-link" type="button"><span>Check for updates</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.0.0</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
     </section>
   </main>
 
@@ -91,6 +75,6 @@
     <button type="button" class="bottom-item" data-panel="mePanel"><span class="bottom-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-settings"/></svg></span><span>Settings</span></button>
   </nav>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>
-  <script src="browser.js?v=8.6.0" defer></script>
+  <script src="browser.js?v=9.0.0" defer></script>
 </body>
 </html>
