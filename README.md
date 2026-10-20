@@ -1,6 +1,10 @@
-**Current source release: v9.5.8 — Private Vault & File Security.** Read [`V9_5_8_PRIVATE_VAULT_SECURITY.md`](V9_5_8_PRIVATE_VAULT_SECURITY.md) before importing any irreplaceable files.
+**Current source release: v9.5.9 — PIN & Private Vault Experience.** Read [`V9_5_9_PIN_VAULT_UI_GUIDE.md`](V9_5_9_PIN_VAULT_UI_GUIDE.md) before importing private files or upgrading an existing vault.
 
-# Shorts Browser 9.5.1
+# Shorts Browser 9.5.9
+
+## v9.5.9 — On-device PIN + private photo and video imports
+
+Private Vault adds daily eight-digit PIN unlocking protected by Android Keystore and a separate PIN-derived key, strong-biometric compatibility checks, structured security and file-action screens, and separate Photo, Video and Files selection actions. The original files remain in their phone folders until you choose to remove them separately. Existing v9.5.8 encrypted vaults can be unlocked once with the recovery password before setting the PIN. Portable backups **still require the strong recovery password**; never rely on the PIN alone for migration or recovery. See `V9_5_9_PIN_VAULT_UI_GUIDE.md` for important signing, loss-of-data and device-testing warnings.
 
 The v9.3 release introduced private tabs (Android 9+), Wi-Fi-only download preference, local-video Picture-in-Picture (Android 8+) and optional SRT subtitles, a storage overview and large-file review, a Library music mini-player, queue reordering and playlist search, and backup/restore of bookmarks and saved music lists. It also adds opt-in publication of consistently signed APK updates via GitHub Releases. See `V9_3_RELEASE_NOTES.md` and `RELEASE_UPDATES_GUIDE.md` for supported devices and important limitations.
 

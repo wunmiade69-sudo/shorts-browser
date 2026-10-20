@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 33', gradle)
-        self.assertIn('versionName "9.5.8"', gradle)
-        self.assertIn('Version 9.5.8', self.html)
-        self.assertIn('browser.css?v=9.5.8', self.html)
-        self.assertIn('browser.js?v=9.5.8', self.html)
+        self.assertIn('versionCode 34', gradle)
+        self.assertIn('versionName "9.5.9"', gradle)
+        self.assertIn('Version 9.5.9', self.html)
+        self.assertIn('browser.css?v=9.5.9', self.html)
+        self.assertIn('browser.js?v=9.5.9', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',

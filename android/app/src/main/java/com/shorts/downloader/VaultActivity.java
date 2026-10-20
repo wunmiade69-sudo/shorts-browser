@@ -18,6 +18,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
 import android.text.InputType;
+import android.text.InputFilter;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -59,6 +60,8 @@ public class VaultActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private VaultStorage store;
+    private VaultPin pinUnlock;
+    private boolean securityScreen;
     private byte[] sessionKey;
     private byte[] previewBytes;
     private MediaPlayer mediaPlayer;
@@ -68,6 +71,7 @@ public class VaultActivity extends Activity {
     private Uri pendingExportUri;
     private Uri pendingBackupUri;
     private VaultStorage.Entry viewing;
+    private VaultStorage.Entry selectedFile;
     private long lastInteraction;
     private boolean filePickerOpen;
     private boolean working;
@@ -88,6 +92,7 @@ public class VaultActivity extends Activity {
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
         store = new VaultStorage(this);
+        pinUnlock = new VaultPin(this);
         lastInteraction = SystemClock.elapsedRealtime();
         handler.postDelayed(idleCheck, 10000);
         showCurrentScreen();
@@ -154,7 +159,7 @@ public class VaultActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = label("‹", 30, text, true);
         back.setGravity(Gravity.CENTER);
-        back.setOnClickListener(v -> { if (viewing != null) { closePreview(); showVault(); } else finish(); });
+        back.setOnClickListener(v -> { if (viewing != null) { closePreview(); showVault(); } else if (securityScreen || selectedFile != null) { securityScreen = false; selectedFile = null; showVault(); } else finish(); });
         header.addView(back, new LinearLayout.LayoutParams(dp(43),dp(48)));
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
@@ -168,6 +173,8 @@ public class VaultActivity extends Activity {
     }
 
     private void showLocked() {
+        securityScreen = false;
+        selectedFile = null;
         if (store == null) return;
         base("Private Vault", "Encrypted and stored only on this phone");
         LinearLayout hero = cardView();
@@ -181,35 +188,40 @@ public class VaultActivity extends Activity {
         TextView heading = label(store.exists() ? "Vault locked" : "Protect your private files", 20, text, true);
         heading.setGravity(Gravity.CENTER);
         hero.addView(heading);
+        boolean hasPin = pinUnlock != null && pinUnlock.configured();
         TextView info = label(store.exists()
-                ? "Enter your password or use your registered fingerprint. Files remain encrypted while locked."
-                : "Set a strong password to create an encrypted vault. A fingerprint can be added after setup.", 13, muted, false);
+                ? (hasPin ? "Enter your 8-digit PIN or use a registered fingerprint. Your private files remain encrypted."
+                        : "Unlock once with your recovery password, then set an 8-digit PIN for everyday access.")
+                : "Create a recovery password once, then choose an 8-digit PIN and optionally enable fingerprint.", 13, muted, false);
         info.setGravity(Gravity.CENTER);
         info.setPadding(dp(5), dp(12), dp(5), dp(14));
         hero.addView(info);
-        button(hero, store.exists() ? "Unlock with password" : "Create encrypted vault", true,
-                store.exists() ? this::askPassword : this::askNewPassword);
-        if (store.exists() && store.hasBiometricKey() && VaultBiometrics.available(this)) {
-            button(hero, "Unlock with fingerprint", false, this::unlockFingerprint);
+        if (!store.exists()) {
+            button(hero, "Create private vault", true, this::askNewPassword);
+            button(hero, "Restore encrypted backup", false, this::pickVaultBackup);
+        } else {
+            if (hasPin) button(hero, "Unlock with PIN", true, this::askPin);
+            if (store.hasBiometricKey()) {
+                if (VaultBiometrics.available(this)) button(hero, "Unlock with fingerprint", !hasPin, this::unlockFingerprint);
+                else button(hero, "Fingerprint help", false, this::showBiometricHelp);
+            }
+            button(hero, hasPin ? "Use recovery password" : "Unlock with recovery password", !hasPin, this::askPassword);
         }
-        if (!store.exists()) button(hero,"Restore encrypted backup",false,this::pickVaultBackup);
         root.addView(hero);
         spacer(18);
         infoPanel("Your privacy", "AES-256-GCM encryption  ·  Android Keystore fingerprint access",
-                "The vault keeps a secure copy of imported files. Originals stay in their existing folders until you delete them yourself.");
+                "Choose a photo, video, audio file or document from your phone. Shorts makes an encrypted copy; the original remains in your phone gallery or Files app.");
         if (!store.exists()) {
             spacer(10);
-            infoPanel("Important", "Keep your password safe",
-                    "There is no online account or password reset. Losing your password and device access can permanently lock your files. Standard app backups do not include the vault.");
+            infoPanel("Important", "Keep your recovery password safe",
+                    "Your PIN is for this phone. The recovery password is required to restore an encrypted backup on another phone. Never forget it.");
         }
     }
 
     private void askNewPassword() {
         EditText[] fields = passwordFields("Password (12+ characters)", "Confirm password");
         LinearLayout content = dialogFields(fields);
-        new AlertDialog.Builder(this).setTitle("Create Private Vault")
-                .setMessage("This password protects your encryption key. There is no password reset.")
-                .setView(content).setNegativeButton("Cancel", null)
+        new AlertDialog.Builder(this).setView(formPanel("Create Private Vault", "First, create a strong recovery password. Next, you will set your everyday 8-digit PIN.", content)).setNegativeButton("Cancel", null)
                 .setPositiveButton("Create vault", (d,w) -> {
                     char[] first = fields[0].getText().toString().toCharArray();
                     char[] second = fields[1].getText().toString().toCharArray();
@@ -222,7 +234,7 @@ public class VaultActivity extends Activity {
                     job("Creating encrypted vault…", () -> store.create(first), result -> {
                         sessionKey = result;
                         showVault();
-                        toast("Vault created. You can enable fingerprint in Vault settings.");
+                        askSetPin();
                     }, first);
                 }).show();
     }
@@ -232,16 +244,75 @@ public class VaultActivity extends Activity {
             toast("Too many attempts. Please wait before trying again."); return;
         }
         EditText[] fields = passwordFields("Vault password");
-        new AlertDialog.Builder(this).setTitle("Unlock Private Vault")
-                .setView(dialogFields(fields)).setNegativeButton("Cancel", null)
+        new AlertDialog.Builder(this).setView(formPanel("Recovery password", "Use the password created with your vault. Set a PIN afterward for faster unlocking.", dialogFields(fields))).setNegativeButton("Cancel", null)
                 .setPositiveButton("Unlock", (d,w) -> {
                     char[] pass = fields[0].getText().toString().toCharArray();
                     fields[0].getText().clear();
                     job("Unlocking…", () -> store.unlock(pass), key -> {
                         failures = 0; sessionKey = key; lastInteraction = SystemClock.elapsedRealtime();
                         showVault(); runPendingFileAction();
+                        if (!pinUnlock.configured()) askSetPin();
                     }, pass);
                 }).show();
+    }
+
+    /** Normal vault entry uses the PIN; password is kept only for encrypted backup recovery. */
+    private void askPin() {
+        if (pinUnlock.retryAfterMillis() > 0) {
+            toast("Please wait " + ((pinUnlock.retryAfterMillis()+999)/1000) + " seconds before retrying."); return;
+        }
+        EditText field = pinField("8-digit vault PIN");
+        LinearLayout inputs = dialogFields(new EditText[]{field});
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Unlock with PIN", "Your private files stay encrypted until you unlock them.", inputs))
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Recovery password", (d,w)->askPassword())
+                .setPositiveButton("Unlock", (d,w)-> {
+                    char[] pin = field.getText().toString().toCharArray(); field.getText().clear();
+                    if (!VaultPinCrypto.valid(pin)) { Arrays.fill(pin,'\0'); toast("Enter exactly eight digits."); return; }
+                    job("Unlocking vault…", () -> {
+                        byte[] master = pinUnlock.unlock(pin);
+                        try { store.list(master); return master; }
+                        catch (Exception e) { Arrays.fill(master,(byte)0); throw e; }
+                    }, master -> { failures=0; sessionKey=master; showVault(); runPendingFileAction(); }, pin);
+                }).show();
+    }
+
+    private void askSetPin() {
+        if (sessionKey == null) return;
+        EditText first = pinField("Create 8-digit PIN");
+        EditText second = pinField("Confirm your PIN");
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Set your vault PIN", "Use eight digits that are not easy to guess. The recovery password is still required for backups.", dialogFields(new EditText[]{first,second})))
+                .setNegativeButton("Later", null)
+                .setPositiveButton("Save PIN", (d,w) -> {
+                    char[] a=first.getText().toString().toCharArray();
+                    char[] b=second.getText().toString().toCharArray();
+                    first.getText().clear(); second.getText().clear();
+                    if (!VaultPinCrypto.valid(a) || !Arrays.equals(a,b)) {
+                        Arrays.fill(a,'\0');Arrays.fill(b,'\0');
+                        toast("Choose matching 8-digit PINs.");return;
+                    }
+                    Arrays.fill(b,'\0');
+                    byte[] key=sessionKey.clone();
+                    job("Securing PIN…", ()->{
+                        try { pinUnlock.configure(key,a); return Boolean.TRUE; }
+                        finally { Arrays.fill(key,(byte)0); }
+                    }, success->{ showVault();
+                        styledNotice("PIN enabled", "You can now unlock the vault using your eight-digit PIN. You may also enable fingerprint in Vault security.", "Done");
+                    }, a);
+                }).show();
+    }
+
+    private EditText pinField(String hint) {
+        EditText edit=new EditText(this);
+        edit.setHint(hint);edit.setTextColor(text);edit.setHintTextColor(muted);
+        edit.setSingleLine(true);
+        edit.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(8)});
+        edit.setBackground(round(secondary,12));
+        edit.setPadding(dp(16),0,dp(16),0);
+        return edit;
     }
 
     private interface Job<T> { T perform() throws Exception; }
@@ -249,8 +320,8 @@ public class VaultActivity extends Activity {
     private <T> void job(String message, Job<T> action, Success<T> onSuccess, char[] passwordToClear) {
         if (working) { if (passwordToClear != null) Arrays.fill(passwordToClear, '\0'); return; }
         working = true;
-        final AlertDialog progress = new AlertDialog.Builder(this).setTitle(message)
-                .setMessage("Please wait. Do not close the app.")
+        final AlertDialog progress = new AlertDialog.Builder(this)
+                .setView(formPanel(message, "Protecting your files securely. Please keep Shorts Browser open until this finishes.", null))
                 .setCancelable(false).create();
         progress.show();
         io.execute(() -> {
@@ -271,7 +342,10 @@ public class VaultActivity extends Activity {
                 if (error != null) {
                     failures++;
                     if (failures >= 5) { lockedUntil = SystemClock.elapsedRealtime() + 30_000; failures = 0; }
-                    toast("Vault operation failed. Check the password, file access or available space.");
+                    if ("Unlocking vault…".equals(message) && pinUnlock.retryAfterMillis() > 0)
+                        toast("Too many PIN attempts. Wait " + ((pinUnlock.retryAfterMillis()+999)/1000) + " seconds or use your recovery password.");
+                    else if ("Unlocking vault…".equals(message)) toast("Incorrect PIN. Try again or use your recovery password.");
+                    else toast("Vault operation failed. Check your unlock details, file access or free space.");
                 } else { lastInteraction = SystemClock.elapsedRealtime(); onSuccess.show(completed); }
             });
         });
@@ -279,7 +353,7 @@ public class VaultActivity extends Activity {
 
     private void unlockFingerprint() {
         if (!VaultBiometrics.available(this) || !store.hasBiometricKey()) {
-            toast("Set up a fingerprint on your phone and unlock with password first."); return;
+            toast("Set up a compatible fingerprint on your phone and unlock with PIN or recovery password first."); return;
         }
         try {
             byte[][] parts = store.readBiometric();
@@ -296,24 +370,34 @@ public class VaultActivity extends Activity {
                         showVault(); runPendingFileAction();
                     } catch (Exception e) {
                         if (master != null) Arrays.fill(master, (byte) 0);
-                        toast("Fingerprint key changed. Unlock using your password and set up fingerprint again.");
+                        toast("Fingerprint key is no longer valid. Unlock with PIN or recovery password and enable fingerprint again.");
                     }
                 }
                 @Override public void cancelledOrFailed(String explanation) { toast(explanation); }
             });
-        } catch (Exception e) { toast("Fingerprint is unavailable. Unlock with your password."); }
+        } catch (Exception e) { toast("Fingerprint could not unlock this vault. Your PIN and recovery password still work."); }
     }
 
     private void showVault() {
+        securityScreen = false;
+        selectedFile = null;
         if (sessionKey == null) { showLocked(); return; }
         closePreview();
         base("Private Vault", "Unlocked · Auto-locks after 2 minutes");
         LinearLayout actions = cardView();
-        button(actions, "+  Import private files", true, this::pickFiles);
-        button(actions, "Save encrypted vault backup", false, this::saveVaultBackup);
-        button(actions, "Vault security settings", false, this::showSecurity);
-        button(actions, "Lock vault", false, this::lockVault);
+        button(actions, "Add photos from phone", true, () -> pickFiles("image/*"));
+        button(actions, "Add videos from phone", false, () -> pickFiles("video/*"));
+        button(actions, "Add music or other files", false, () -> pickFiles("*/*"));
+        TextView originalNotice = label("An encrypted copy is created in the vault. Your original stays in Gallery or Files until you remove it yourself.",11,muted,false);
+        originalNotice.setPadding(dp(3),dp(12),dp(3),dp(4));
+        actions.addView(originalNotice);
         root.addView(actions);
+        spacer(12);
+        LinearLayout tools=cardView();
+        button(tools,"Vault security · PIN & fingerprint",false,this::showSecurity);
+        button(tools,"Save encrypted backup",false,this::saveVaultBackup);
+        button(tools,"Lock now",false,this::lockVault);
+        root.addView(tools);
         spacer(14);
         TextView heading = label("Your protected files", 16, text, true);
         root.addView(heading);
@@ -358,18 +442,36 @@ public class VaultActivity extends Activity {
 
     private void showFileActions(VaultStorage.Entry entry) {
         if (sessionKey == null) return;
-        String[] actions = {"View privately", "Export a decrypted copy", "Delete encrypted vault copy", "Cancel"};
-        new AlertDialog.Builder(this).setTitle(entry.name).setItems(actions, (d,which) -> {
-            if (which == 0) preview(entry);
-            if (which == 1) confirmExport(entry);
-            if (which == 2) confirmDelete(entry);
-        }).show();
+        selectedFile = entry;
+        base("Protected file", "Saved securely in your private vault");
+        LinearLayout details=cardView();
+        String type = entry.mime.startsWith("image/") ? "PHOTO" : entry.mime.startsWith("video/") ? "VIDEO"
+                : entry.mime.startsWith("audio/") ? "AUDIO" : "FILE";
+        TextView kind=label(type,12,gold,true);
+        kind.setPadding(0,0,0,dp(9));details.addView(kind);
+        details.addView(label(entry.name,18,text,true));
+        TextView size=label(formatSize(entry.size)+"  ·  Encrypted on this device",12,muted,false);
+        size.setPadding(0,dp(10),0,0);details.addView(size);
+        root.addView(details);
+        spacer(14);
+        LinearLayout actions=cardView();
+        button(actions,"View privately",true,()->preview(entry));
+        button(actions,"Export unencrypted copy",false,()->confirmExport(entry));
+        root.addView(actions);
+        spacer(12);
+        infoPanel("Private by default", "File contents stay encrypted",
+                "Exporting creates an unprotected copy outside your vault. Only export when you want another app to access the file.");
+        button(root,"Delete encrypted vault copy",false,()->confirmDelete(entry));
+        button(root,"Back to vault",false,()-> {selectedFile=null;showVault();});
     }
 
-    private void pickFiles() {
+    private void pickFiles() { pickFiles("*/*"); }
+    private void pickFiles(String mimeType) {
         if (sessionKey == null) return;
-        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        picker.setType("*/*");
+        // Gallery for photos/videos; Android Files picker for documents, ZIPs and audio.
+        Intent picker = new Intent("*/*".equals(mimeType)
+                ? Intent.ACTION_OPEN_DOCUMENT : Intent.ACTION_GET_CONTENT);
+        picker.setType(mimeType);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
         picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         try { filePickerOpen = true; startActivityForResult(picker, PICK_IMPORT); }
@@ -377,8 +479,8 @@ public class VaultActivity extends Activity {
     }
 
     private void confirmExport(VaultStorage.Entry entry) {
-        new AlertDialog.Builder(this).setTitle("Export an unencrypted copy?")
-                .setMessage("The exported file will NOT be protected by your vault. Choose its location carefully. The encrypted original stays in the vault.")
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Export unprotected copy?", "The exported file will no longer be private. The encrypted vault copy is kept. Choose where to save it carefully.", null))
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Choose destination",(d,w)-> {
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -391,8 +493,8 @@ public class VaultActivity extends Activity {
     }
 
     private void confirmDelete(VaultStorage.Entry entry) {
-        new AlertDialog.Builder(this).setTitle("Delete encrypted vault copy?")
-                .setMessage("This permanently removes the encrypted file from your vault. It does not delete a copy outside the vault. You cannot undo this.")
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Delete this vault copy?", "This permanently deletes the encrypted copy from your vault. Original files outside the vault are unaffected. This cannot be undone.", null))
                 .setNegativeButton("Keep",null)
                 .setPositiveButton("Delete",(d,w) -> {
                     byte[] key = sessionKey == null ? null : sessionKey.clone();
@@ -432,8 +534,8 @@ public class VaultActivity extends Activity {
 
     private void saveVaultBackup() {
         if (sessionKey == null) return;
-        new AlertDialog.Builder(this).setTitle("Back up your encrypted vault")
-                .setMessage("The backup remains encrypted and requires your vault password. Save it somewhere safe BEFORE uninstalling this app or changing APK signing keys. Never forget the password.")
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Back up your vault", "Your backup stays encrypted. Restore requires the original recovery password, not your 8-digit PIN. Save it before uninstalling.", null))
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Choose backup location",(d,w)-> {
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -454,9 +556,7 @@ public class VaultActivity extends Activity {
                 store.createEncryptedBackup(stream,key);
                 return Boolean.TRUE;
             }finally{Arrays.fill(key,(byte)0);}
-        },success->new AlertDialog.Builder(this).setTitle("Encrypted backup saved")
-                .setMessage("Keep this backup and your vault password safe. The fingerprint key isn't included: restore with your password and re-enable fingerprint after restoring.")
-                .setPositiveButton("Done",null).show(),null);
+        },success->styledNotice("Backup saved", "Keep the backup and recovery password safe. PIN and fingerprint are device-specific; set them up again after restoring.", "Done"),null);
     }
 
     private void pickVaultBackup() {
@@ -471,9 +571,8 @@ public class VaultActivity extends Activity {
     private void askRestorePassword(Uri source) {
         if(store.exists())return;
         EditText[] fields=passwordFields("Original vault password");
-        new AlertDialog.Builder(this).setTitle("Restore encrypted vault")
-                .setMessage("This will import your encrypted vault backup. You need the password used when the backup was created. This works only before a new vault is created.")
-                .setView(dialogFields(fields)).setNegativeButton("Cancel",null)
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Restore encrypted vault", "Choose your saved .svault file, then enter its original recovery password. You can create a new PIN after restoring.", dialogFields(fields))).setNegativeButton("Cancel",null)
                 .setPositiveButton("Restore encrypted files",(d,w)->{
                     char[] pass=fields[0].getText().toString().toCharArray();
                     fields[0].getText().clear();
@@ -483,9 +582,10 @@ public class VaultActivity extends Activity {
                             return store.restoreEncryptedBackup(stream,pass);
                         }
                     },key->{sessionKey=key;showVault();
-                            new AlertDialog.Builder(this).setTitle("Vault restored")
-                                    .setMessage("Your encrypted files have been restored. Set up fingerprint unlock again in Vault security settings.")
-                                    .setPositiveButton("Done",null).show();},pass);
+                            new AlertDialog.Builder(this)
+                                    .setView(formPanel("Vault restored", "Your encrypted files are ready. Set a new 8-digit PIN for this phone, then enable fingerprint if compatible.", null))
+                                    .setNegativeButton("Later",null)
+                                    .setPositiveButton("Set PIN",(d,w)->askSetPin()).show();},pass);
                 }).show();
     }
 
@@ -518,10 +618,8 @@ public class VaultActivity extends Activity {
             return new int[]{success, failures};
         }, outcome -> {
             showVault();
-            new AlertDialog.Builder(this).setTitle("Import complete")
-                    .setMessage(outcome[0] + " file(s) safely copied into your encrypted vault. "
-                            + outcome[1] + " failed. Original files were not deleted.")
-                    .setPositiveButton("Done",null).show();
+            styledNotice("Encrypted import complete", outcome[0] + " protected copy/copies added. "
+                    + outcome[1] + " could not be imported. Original photos and videos are still in their phone folders.", "Done");
         }, null);
     }
 
@@ -540,31 +638,44 @@ public class VaultActivity extends Activity {
 
     private void showSecurity() {
         if (sessionKey == null) return;
-        String option = store.hasBiometricKey() ? "Disable fingerprint unlock" : "Enable fingerprint unlock";
-        String[] items = {option, "Change vault password", "Lock now", "Cancel"};
-        new AlertDialog.Builder(this).setTitle("Vault security").setItems(items,(dialog,index)-> {
-            if (index == 0) {
-                if (store.hasBiometricKey()) {
-                    new AlertDialog.Builder(this).setTitle("Disable fingerprint unlock?")
-                            .setMessage("Your password will continue to unlock the vault.")
-                            .setNegativeButton("Cancel",null)
-                            .setPositiveButton("Disable",(d,w)-> {
-                                try { store.disableBiometric(); VaultBiometrics.deleteKey(); showVault(); }
-                                catch (Exception e) { toast("Couldn't disable fingerprint key."); }
-                            }).show();
-                } else enableFingerprint();
-            }
-            if (index == 1) askChangePassword();
-            if (index == 2) lockVault();
-        }).show();
+        securityScreen = true;
+        base("Vault security", "Manage your everyday unlock and recovery");
+        infoPanel("Unlock with PIN", pinUnlock.configured() ? "PIN active · 8 digits" : "Set up your PIN",
+                "An 8-digit PIN protects on-device access. Incorrect attempts trigger increasing wait times.");
+        button(root,pinUnlock.configured()?"Change vault PIN":"Set up 8-digit PIN",true,this::askSetPin);
+        spacer(12);
+        infoPanel("Fingerprint", store.hasBiometricKey()?"Enabled on this device":"Optional quick unlock",
+                "Uses Android's secure biometric prompt and a Keystore key. Fingerprint data is never stored by Shorts Browser.");
+        button(root,store.hasBiometricKey()?"Disable fingerprint":"Enable fingerprint",false,() -> {
+            if (store.hasBiometricKey()) {
+                new AlertDialog.Builder(this)
+                        .setView(formPanel("Disable fingerprint?", "PIN and recovery password unlocking will still work.", null))
+                        .setNegativeButton("Cancel",null)
+                        .setPositiveButton("Disable",(d,w)-> {
+                            try {store.disableBiometric();VaultBiometrics.deleteKey();showSecurity();}
+                            catch(Exception e){toast("Could not remove fingerprint unlock.");}
+                        }).show();
+            } else enableFingerprint();
+        });
+        spacer(12);
+        infoPanel("Recovery password", "Required for portable vault backups",
+                "Your existing recovery password can restore encrypted backups after reinstalling or moving devices.");
+        button(root,"Change recovery password",false,this::askChangePassword);
+        button(root,"Back to private files",false,()-> {securityScreen=false;showVault();});
+    }
+
+    private void showBiometricHelp() {
+        String problem = VaultBiometrics.availabilityIssue(this);
+        styledNotice("Fingerprint needs attention",
+                problem == null
+                  ? "Android could not authorize this vault fingerprint key. Confirm your enrolled fingerprint is still valid and try again. PIN and recovery password still work."
+                  : problem, "OK");
     }
 
     private void enableFingerprint() {
         if (sessionKey == null) return;
         if (!VaultBiometrics.available(this)) {
-            new AlertDialog.Builder(this).setTitle("Fingerprint unavailable")
-                    .setMessage("Add a fingerprint and a secure device screen lock in Android Settings, then return here. Your vault password still works.")
-                    .setPositiveButton("OK",null).show();
+            showBiometricHelp();
             return;
         }
         try {
@@ -575,18 +686,18 @@ public class VaultActivity extends Activity {
                     try {
                         byte[] encrypted = cipher.doFinal(sessionKey);
                         store.saveBiometric(cipher.getIV(),encrypted);
-                        showVault(); toast("Fingerprint unlock enabled. Keep your password safe.");
-                    } catch (Exception e) { toast("Fingerprint setup failed. Your password still works."); }
+                        showSecurity(); styledNotice("Fingerprint enabled", "Your phone can now unlock the vault with a strong enrolled fingerprint. The PIN and recovery password remain available.", "Done");
+                    } catch (Exception e) { showBiometricHelp(); }
                 }
                 @Override public void cancelledOrFailed(String error) { toast(error); }
             });
-        } catch (Exception e) { toast("Fingerprint setup unavailable. Use your password."); }
+        } catch (Exception e) { showBiometricHelp(); }
     }
 
     private void askChangePassword() {
         EditText[] fields = passwordFields("Current password", "New password (12+ characters)", "Confirm new password");
-        new AlertDialog.Builder(this).setTitle("Change vault password")
-                .setView(dialogFields(fields)).setNegativeButton("Cancel",null)
+        new AlertDialog.Builder(this)
+                .setView(formPanel("Change recovery password", "This changes the password required for restoring a portable encrypted backup. Your everyday vault PIN is unaffected.", dialogFields(fields))).setNegativeButton("Cancel",null)
                 .setPositiveButton("Change password",(d,w)-> {
                     char[] old = fields[0].getText().toString().toCharArray();
                     char[] updated = fields[1].getText().toString().toCharArray();
@@ -619,8 +730,8 @@ public class VaultActivity extends Activity {
     private void preview(VaultStorage.Entry entry) {
         if (sessionKey == null) return;
         if (entry.size > MAX_MEMORY_PREVIEW) {
-            new AlertDialog.Builder(this).setTitle("File too large for private preview")
-                    .setMessage("For privacy, this vault previews media in memory instead of creating unencrypted temporary files. Files larger than 64 MB must be exported explicitly to view in another app.")
+            new AlertDialog.Builder(this)
+                    .setView(formPanel("Private preview unavailable", "This file exceeds the 64 MB in-memory preview limit. For privacy, the vault will not create an unencrypted preview cache. You may explicitly export a copy to open in another app.", null))
                     .setNegativeButton("Cancel",null)
                     .setPositiveButton("Export copy",(d,w)->confirmExport(entry)).show();
             return;
@@ -720,6 +831,33 @@ public class VaultActivity extends Activity {
         } catch (Exception e) { toggle.setText("Preview unavailable for this file"); }
     }
 
+    private LinearLayout formPanel(String heading, String description, LinearLayout fields) {
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(20),dp(20),dp(20),dp(12));
+        LinearLayout headingRow = new LinearLayout(this);
+        headingRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView emblem = new ImageView(this);
+        emblem.setImageResource(R.drawable.ic_vault_shield);
+        emblem.setColorFilter(gold);
+        emblem.setPadding(dp(9), dp(9), dp(9), dp(9));
+        emblem.setBackground(round(secondary, 12));
+        headingRow.addView(emblem, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        TextView header=label(heading,19,text,true);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0,-2,1);
+        hp.leftMargin=dp(11);
+        headingRow.addView(header,hp);
+        panel.addView(headingRow);
+        TextView sub=label(description,13,muted,false);
+        sub.setLineSpacing(dp(3),1f);sub.setPadding(0,dp(15),0,dp(14));panel.addView(sub);
+        if(fields!=null)panel.addView(fields);
+        return panel;
+    }
+    private void styledNotice(String heading,String description,String doneLabel) {
+        new AlertDialog.Builder(this).setView(formPanel(heading,description,null))
+                .setPositiveButton(doneLabel,null).show();
+    }
+
     private EditText[] passwordFields(String... labels) {
         EditText[] fields = new EditText[labels.length];
         for(int i=0;i<labels.length;i++) {
@@ -776,6 +914,8 @@ public class VaultActivity extends Activity {
         return String.format(Locale.getDefault(),"%.1f MB",size/(1024.0*1024.0));
     }
     @Override public void onBackPressed() {
-        if(viewing!=null){closePreview();showVault();}else super.onBackPressed();
+        if(viewing!=null){closePreview();showVault();}
+        else if(securityScreen || selectedFile!=null){securityScreen=false;selectedFile=null;showVault();}
+        else super.onBackPressed();
     }
 }

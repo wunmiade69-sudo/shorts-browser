@@ -30,13 +30,35 @@ public final class VaultBiometrics {
     }
     private VaultBiometrics() { }
 
-    public static boolean available(Activity activity) {
+    /** Returns a user-actionable reason, or null when cryptographic fingerprint is supported. */
+    public static String availabilityIssue(Activity activity) {
         try {
             KeyguardManager guard = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+            if (guard == null || !guard.isDeviceSecure())
+                return "Set a secure screen lock (PIN, pattern, or password) in Android Settings.";
             FingerprintManager fingerprints = (FingerprintManager) activity.getSystemService(Context.FINGERPRINT_SERVICE);
-            return guard != null && guard.isDeviceSecure() && fingerprints != null
-                    && fingerprints.isHardwareDetected() && fingerprints.hasEnrolledFingerprints();
-        } catch (Exception ignored) { return false; }
+            if (fingerprints == null || !fingerprints.isHardwareDetected())
+                return "No compatible fingerprint sensor was found on this phone.";
+            if (!fingerprints.hasEnrolledFingerprints())
+                return "Enroll a fingerprint in Android Settings first.";
+            // Modern Android requires CLASS_3/BIOMETRIC_STRONG to authorize Keystore CryptoObjects.
+            // Merely having an enrolled weak biometric is not enough for vault encryption.
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.hardware.biometrics.BiometricManager manager =
+                        (android.hardware.biometrics.BiometricManager) activity.getSystemService(Context.BIOMETRIC_SERVICE);
+                if (manager == null || manager.canAuthenticate(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        != android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS)
+                    return "This device cannot currently use a strong fingerprint for encrypted vault unlocking. Try Android Settings or use your vault PIN.";
+            }
+            return null;
+        } catch (Exception failure) {
+            return "Fingerprint setup is not available on this Android device. Your PIN still works.";
+        }
+    }
+
+    public static boolean available(Activity activity) {
+        return availabilityIssue(activity) == null;
     }
 
     public static Cipher prepare(boolean encrypt, byte[] iv) throws Exception {
@@ -91,7 +113,7 @@ public final class VaultBiometrics {
                     new android.hardware.biometrics.BiometricPrompt.Builder(activity)
                             .setTitle("Unlock Private Vault")
                             .setSubtitle("Confirm your fingerprint")
-                            .setNegativeButton("Use password", activity.getMainExecutor(),
+                            .setNegativeButton("Use PIN", activity.getMainExecutor(),
                                     (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"))
                             .build();
             CancellationSignal signal = new CancellationSignal();
@@ -110,7 +132,7 @@ public final class VaultBiometrics {
                         @Override public void onAuthenticationError(int code, CharSequence error) {
                             if (complete) return;
                             complete = true;
-                            result.cancelledOrFailed("Fingerprint unavailable. Use your vault password.");
+                            result.cancelledOrFailed("Fingerprint unavailable. Use your vault PIN or recovery password.");
                         }
                     });
             return;
@@ -122,7 +144,7 @@ public final class VaultBiometrics {
         AlertDialog dialog = new AlertDialog.Builder(activity)
                 .setTitle("Unlock Private Vault")
                 .setMessage("Touch your fingerprint sensor to continue.")
-                .setNegativeButton("Use password", (d, w) -> signal.cancel()).create();
+                .setNegativeButton("Use PIN", (d, w) -> signal.cancel()).create();
         final boolean[] finished = {false};
         dialog.setOnCancelListener(d -> {
             signal.cancel();
@@ -146,7 +168,7 @@ public final class VaultBiometrics {
                         if (finished[0]) return;
                         finished[0] = true;
                         dialog.dismiss();
-                        result.cancelledOrFailed("Fingerprint unavailable. Use password.");
+                        result.cancelledOrFailed("Fingerprint unavailable. Use PIN.");
                     }
                 }, new Handler(Looper.getMainLooper()));
     }
