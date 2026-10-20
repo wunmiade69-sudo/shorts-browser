@@ -30,6 +30,15 @@
         </activity>
         <activity android:name=".PrivateBrowserActivity" android:process=":private" android:exported="false" />
         <activity android:name=".BackupActivity" android:exported="false" />
+        <!-- Only completed transfers initiated by this app produce an app notification. -->
+        <receiver android:name=".DownloadCompletionReceiver"
+            android:exported="true"
+            android:permission="android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".DownloadOpenActivity" android:exported="false" />
         <activity android:name=".LibraryActivity" android:exported="false" />
         <activity android:name=".StorageCleanerActivity" android:exported="false" />
         <activity android:name=".UpdateActivity" android:exported="false" />

@@ -46,7 +46,7 @@ final class DownloadStore {
             JSONObject item = old.optJSONObject(i);
             if (item != null && item.optLong("id", -1) != id) keep.put(item);
         }
-        prefs.edit().putString(KEY, keep.toString()).apply();
+        prefs.edit().putString(KEY, keep.toString()).remove("notified_" + id).apply();
     }
 
     static synchronized ArrayList<Item> list(Context context) {
@@ -61,6 +61,21 @@ final class DownloadStore {
                     item.optString("mime", ""), item.optString("referer", "")));
         }
         return entries;
+    }
+
+    static synchronized Item find(Context context, long id) {
+        if (id < 0) return null;
+        for (Item item : list(context)) if (item.id == id) return item;
+        return null;
+    }
+
+    /** Persist the completion alert marker so duplicate Android broadcasts do not alert twice. */
+    static synchronized boolean markCompletionNotified(Context context, long id) {
+        if (find(context, id) == null) return false;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String key = "notified_" + id;
+        if (prefs.getBoolean(key, false)) return false;
+        return prefs.edit().putBoolean(key, true).commit();
     }
 
     private static JSONArray read(SharedPreferences preferences) {

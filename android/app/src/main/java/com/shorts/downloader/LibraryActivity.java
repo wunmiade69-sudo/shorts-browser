@@ -62,6 +62,20 @@ public class LibraryActivity extends Activity {
     private LinearLayout miniPlayer;
     private TextView miniTitle;
     private TextView miniToggle;
+    private TextView screenTitle;
+    private TextView screenSubtitle;
+    private TextView openFileButton;
+    private String downloadsFilter = "all";
+    private TextView downloadsEmptyMessage;
+    private final ArrayList<DownloadCardState> downloadCards = new ArrayList<>();
+    private boolean downloadTickerEnabled;
+    private final Runnable downloadTicker = new Runnable() {
+        @Override public void run() {
+            if (!downloadTickerEnabled) return;
+            if ("downloads".equals(section)) refreshDownloadCards();
+            miniHandler.postDelayed(this, 1500);
+        }
+    };
     private boolean miniRunning;
     private final Handler miniHandler = new Handler(Looper.getMainLooper());
     private final Runnable miniTicker = new Runnable() {
@@ -105,7 +119,9 @@ public class LibraryActivity extends Activity {
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
         TextView title = text("Your library", 20, ink, true);
+        screenTitle = title;
         TextView subtitle = text("Files saved on this phone", 11, muted, false);
+        screenSubtitle = subtitle;
         titleBox.addView(title); titleBox.addView(subtitle);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleParams.setMargins(dp(5), 0, 0, 0); header.addView(titleBox, titleParams);
@@ -115,6 +131,7 @@ public class LibraryActivity extends Activity {
         open.setBackground(round(card2, line, 11));
         header.addView(open, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
         open.setOnClickListener(v -> pickAnyFile());
+        openFileButton = open;
         root.addView(header);
 
         LinearLayout tabs = new LinearLayout(this);
@@ -170,6 +187,11 @@ public class LibraryActivity extends Activity {
         miniTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         miniTitle.setOnClickListener(v -> openCurrentMusic());
         miniPlayer.addView(miniTitle, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        TextView miniPrevious = text("|‹", 21, ink, true);
+        miniPrevious.setGravity(Gravity.CENTER);
+        miniPrevious.setContentDescription("Previous track");
+        miniPrevious.setOnClickListener(v -> sendMiniAction(MusicPlaybackService.ACTION_PREVIOUS));
+        miniPlayer.addView(miniPrevious, new LinearLayout.LayoutParams(dp(42), dp(46)));
         miniToggle = text("▶", 22, gold, true);
         miniToggle.setGravity(Gravity.CENTER);
         miniToggle.setContentDescription("Play or pause music");
@@ -180,6 +202,11 @@ public class LibraryActivity extends Activity {
         miniNext.setContentDescription("Next track");
         miniNext.setOnClickListener(v -> sendMiniAction(MusicPlaybackService.ACTION_NEXT));
         miniPlayer.addView(miniNext, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        TextView miniClose = text("×", 25, ink, true);
+        miniClose.setGravity(Gravity.CENTER);
+        miniClose.setContentDescription("Stop music and close mini-player");
+        miniClose.setOnClickListener(v -> stopMiniPlayback());
+        miniPlayer.addView(miniClose, new LinearLayout.LayoutParams(dp(46), dp(46)));
         miniPlayer.setVisibility(View.GONE);
         root.addView(miniPlayer, new LinearLayout.LayoutParams(-1, dp(62)));
     }
@@ -189,17 +216,22 @@ public class LibraryActivity extends Activity {
         miniRunning = true;
         miniHandler.removeCallbacks(miniTicker);
         miniHandler.post(miniTicker);
+        downloadTickerEnabled = true;
+        miniHandler.removeCallbacks(downloadTicker);
+        miniHandler.post(downloadTicker);
     }
     @Override protected void onPause() {
         miniRunning = false;
         miniHandler.removeCallbacks(miniTicker);
+        downloadTickerEnabled = false;
+        miniHandler.removeCallbacks(downloadTicker);
         super.onPause();
     }
     private void refreshMiniPlayer() {
         if (miniPlayer == null) return;
         MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
         boolean active = state != null && !state.titles.isEmpty();
-        miniPlayer.setVisibility(active ? View.VISIBLE : View.GONE);
+        miniPlayer.setVisibility(active && !"downloads".equals(section) ? View.VISIBLE : View.GONE);
         if (!active) return;
         int index = Math.max(0, Math.min(state.index, state.titles.size() - 1));
         miniTitle.setText(state.titles.get(index));
@@ -212,6 +244,13 @@ public class LibraryActivity extends Activity {
             refreshMiniPlayer();
         } catch (Exception ignored) { toast("Music player is unavailable."); }
     }
+    private void stopMiniPlayback() {
+        // Stop the actual playback service; hiding the card alone would leave audio playing.
+        stopService(new Intent(this, MusicPlaybackService.class));
+        miniPlayer.setVisibility(View.GONE);
+        miniHandler.postDelayed(this::refreshMiniPlayer, 250);
+    }
+
     private void openCurrentMusic() {
         MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
         if (state == null) return;
@@ -231,6 +270,12 @@ public class LibraryActivity extends Activity {
 
     private void render() {
         updateSectionTabs();
+        if (screenTitle != null) screenTitle.setText("downloads".equals(section) ? "Downloads" : "Your library");
+        if (screenSubtitle != null) screenSubtitle.setText("downloads".equals(section) ? "Files saved with Shorts Browser" : "Files saved on this phone");
+        if (openFileButton != null) openFileButton.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE);
+        refreshMiniPlayer();
+        downloadCards.clear();
+        downloadsEmptyMessage = null;
         if (fileSearch != null) {
             // Document pickers have no filterable list here, so hide the inactive field.
             fileSearch.setVisibility(("documents".equals(section) || "cleaner".equals(section)) && currentFolder == null ? View.GONE : View.VISIBLE);
@@ -253,6 +298,8 @@ public class LibraryActivity extends Activity {
 
     private void renderItemsOnly() {
         if (content == null) return;
+        downloadCards.clear();
+        downloadsEmptyMessage = null;
         // Replace the existing list before filtering. Otherwise each keystroke appends
         // another copy of the same cards, creating duplicate rows and actions.
         content.removeAllViews();
@@ -337,8 +384,9 @@ public class LibraryActivity extends Activity {
         addSmallNote("Duplicates are verified by file content. Files can only be reviewed where Android grants access. Removal always requires confirmation.");
     }
 
+    /** This screen is app download history only, never a scan of general phone media. */
     private void renderDownloads() {
-        addHero("Downloads", "Track and open files saved through Shorts Browser.");
+        addHero("Your downloads", "Track files downloaded through Shorts Browser. Tap a card for actions.");
         CheckBox wifi = new CheckBox(this);
         wifi.setText("Wi-Fi only for new downloads");
         wifi.setTextColor(ink); wifi.setTextSize(13);
@@ -346,110 +394,207 @@ public class LibraryActivity extends Activity {
         wifi.setChecked(DownloadPolicy.wifiOnly(this));
         wifi.setOnCheckedChangeListener((button, checked) -> {
             DownloadPolicy.setWifiOnly(this, checked);
-            button.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
             toast(checked ? "New downloads will wait for Wi-Fi." : "New downloads may use mobile data.");
         });
-        content.addView(wifi, new LinearLayout.LayoutParams(-1, dp(48)));
-        if (DownloadPolicy.lowSpace(this)) addSmallNote("Low storage · clear space before downloading large files.");
+        content.addView(wifi, new LinearLayout.LayoutParams(-1, dp(45)));
+        if (DownloadPolicy.lowSpace(this)) addSmallNote("Storage is low. Free some space before saving large files.");
+        LinearLayout filters = new LinearLayout(this);
+        filters.setOrientation(LinearLayout.HORIZONTAL);
+        String[] filterNames = {"All", "Active", "Completed", "Failed"};
+        for (String name : filterNames) {
+            final String key = name.toLowerCase(Locale.ROOT);
+            TextView chip = text(name, 11, downloadsFilter.equals(key) ? bg : ink, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(6), 0, dp(6), 0);
+            chip.setBackground(round(downloadsFilter.equals(key) ? gold : card2,
+                    downloadsFilter.equals(key) ? gold : line, 12));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(39), 1f);
+            params.setMargins(0, 0, dp(4), 0);
+            filters.addView(chip, params);
+            chip.setOnClickListener(v -> { downloadsFilter = key; render(); });
+        }
+        content.addView(filters);
         addSecondary("Refresh downloads", this::render);
         ArrayList<DownloadStore.Item> saved = DownloadStore.list(this);
-        String filter = fileSearch == null ? "" : fileSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String search = fileSearch == null ? "" : fileSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
         if (saved.isEmpty()) {
-            addSmallNote("No browser downloads yet. Visit a page, tap the download arrow beside the address bar and choose an available file.");
-        } else {
-            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            int matches = 0;
-            for (DownloadStore.Item item : saved) {
-                if (!filter.isEmpty() && !item.title.toLowerCase(Locale.ROOT).contains(filter)) continue;
-                addTrackedDownload(manager, item);
-                matches++;
-            }
-            if (matches == 0) addSmallNote("No downloads match this name.");
+            addSmallNote("No downloads yet. Open a website and tap its download button, or use Download from link.");
+            return;
         }
-        addSmallNote("Shorts Browser lists downloads started in this app. Android saves them to your Downloads folder. Websites that do not offer direct file links cannot be downloaded using this feature.");
+        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        for (DownloadStore.Item item : saved) {
+            if (!search.isEmpty() && !item.title.toLowerCase(Locale.ROOT).contains(search)) continue;
+            addTrackedDownload(manager, item);
+        }
+        downloadsEmptyMessage = text("No downloads match this filter.", 12, muted, false);
+        downloadsEmptyMessage.setPadding(dp(6), dp(12), dp(6), dp(12));
+        content.addView(downloadsEmptyMessage);
+        refreshDownloadCards();
+        addSmallNote("Only Shorts Browser downloads appear here. Other phone videos, music, PDFs and ZIPs remain in their library tabs.");
+    }
+
+    private static final class DownloadCardState {
+        final DownloadStore.Item item;
+        final LinearLayout card;
+        final TextView stateLabel, amountLabel, percentLabel, speedLabel;
+        final android.widget.ImageView icon;
+        final android.widget.ProgressBar bar;
+        int state = -1;
+        String detail = "Checking download";
+        long bytes = 0;
+        long lastBytes = -1;
+        long lastSampleTime = 0;
+        DownloadCardState(DownloadStore.Item item, LinearLayout card, android.widget.ImageView icon, TextView stateLabel,
+                          TextView amountLabel, TextView percentLabel, TextView speedLabel,
+                          android.widget.ProgressBar bar) {
+            this.item = item; this.card = card; this.icon = icon; this.stateLabel = stateLabel;
+            this.amountLabel = amountLabel; this.percentLabel = percentLabel;
+            this.speedLabel = speedLabel; this.bar = bar;
+        }
     }
 
     private void addTrackedDownload(DownloadManager manager, DownloadStore.Item item) {
-        int status = -1;
-        long complete = 0, total = -1;
-        int reason = 0;
-        if (manager != null) {
-            DownloadManager.Query query = new DownloadManager.Query().setFilterById(item.id);
-            try (Cursor cursor = manager.query(query)) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    int statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
-                    int currentIndex = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
-                    int totalIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
-                    int reasonIndex = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
-                    if (reasonIndex >= 0) reason = cursor.getInt(reasonIndex);
-                    if (statusIndex >= 0) status = cursor.getInt(statusIndex);
-                    if (currentIndex >= 0) complete = cursor.getLong(currentIndex);
-                    if (totalIndex >= 0) total = cursor.getLong(totalIndex);
-                }
-            } catch (Exception ignored) { /* Download entry may have been deleted by Android. */ }
-        }
-        final int state = status;
-        String detail;
-        if (status == DownloadManager.STATUS_SUCCESSFUL) detail = "Ready to open";
-        else if (status == DownloadManager.STATUS_FAILED) detail = downloadFailureReason(reason);
-        else if (status == DownloadManager.STATUS_RUNNING) detail = total > 0 ?
-                "Downloading · " + Math.min(100, 100 * complete / total) + "%" : "Downloading";
-        else if (status == DownloadManager.STATUS_PAUSED) detail = pausedDownloadReason(reason);
-        else if (status == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
-        else detail = "Not found · it may have been removed";
-        // Keep download progress inside its own file card so status and actions stay together.
-        int percent = total > 0 ? (int) Math.min(100L, Math.max(0L, complete) * 100L / total) : -1;
-        addDownloadCard(item.title, detail, state, percent, () ->
-                showDownloadActions(manager, item, state, detail));
-    }
-
-    private void addDownloadCard(String filename, String detail, int state, int progress, Runnable action) {
-        LinearLayout cardView = new LinearLayout(this);
-        cardView.setOrientation(LinearLayout.VERTICAL);
-        cardView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        cardView.setBackground(round(card, line, 16));
-        LinearLayout headline = new LinearLayout(this);
-        headline.setGravity(Gravity.CENTER_VERTICAL);
-        TextView icon = text(state == DownloadManager.STATUS_SUCCESSFUL ? "✓" :
-                state == DownloadManager.STATUS_FAILED ? "!" : "↓", 20,
-                state == DownloadManager.STATUS_SUCCESSFUL ? Color.rgb(83, 181, 122) :
-                state == DownloadManager.STATUS_FAILED ? Color.rgb(216, 92, 92) : gold, true);
-        icon.setGravity(Gravity.CENTER);
-        icon.setBackground(round(card2, line, 12));
-        headline.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(13), dp(13), dp(13), dp(13));
+        tile.setBackground(round(card, line, 16));
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView fileIcon = new android.widget.ImageView(this);
+        fileIcon.setImageResource(R.drawable.ic_nav_download);
+        fileIcon.setImageTintList(android.content.res.ColorStateList.valueOf(gold));
+        fileIcon.setPadding(dp(11), dp(11), dp(11), dp(11));
+        fileIcon.setBackground(round(card2, line, 12));
+        head.addView(fileIcon, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text(filename, 13, ink, true);
-        title.setMaxLines(2);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(title);
-        TextView sub = text(detail, 11, muted, false);
-        sub.setPadding(0, dp(5), 0, 0);
-        labels.addView(sub);
-        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        textParams.setMargins(dp(12), 0, dp(9), 0);
-        headline.addView(labels, textParams);
-        headline.addView(text("›", 23, muted, false));
-        cardView.addView(headline);
-        if (state == DownloadManager.STATUS_RUNNING || state == DownloadManager.STATUS_PAUSED) {
-            android.widget.ProgressBar bar = new android.widget.ProgressBar(
-                    this, null, android.R.attr.progressBarStyleHorizontal);
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(gold));
-            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(line));
-            bar.setMax(100);
-            if (progress < 0) bar.setIndeterminate(true);
-            else bar.setProgress(progress);
-            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, dp(7));
-            progressParams.setMargins(0, dp(13), 0, 0);
-            cardView.addView(bar, progressParams);
+        TextView name = text(item.title, 13, ink, true);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(name);
+        TextView stateLabel = text("Checking download", 11, muted, false);
+        labels.addView(stateLabel);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        labelParams.setMargins(dp(10), 0, dp(6), 0);
+        head.addView(labels, labelParams);
+        TextView percent = text("", 12, gold, true);
+        head.addView(percent);
+        tile.addView(head);
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(100);
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(gold));
+        bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(line));
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(-1, dp(7));
+        barParams.setMargins(0, dp(13), 0, dp(6));
+        tile.addView(bar, barParams);
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        TextView amount = text("0 B / Checking size", 12, ink, true);
+        bottom.addView(amount, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView speed = text("", 11, muted, false);
+        bottom.addView(speed);
+        tile.addView(bottom);
+        DownloadCardState model = new DownloadCardState(item, tile, fileIcon, stateLabel, amount, percent, speed, bar);
+        downloadCards.add(model);
+        tile.setContentDescription(item.title + ". Download status and options.");
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            showDownloadActions(manager, item, model.state, model.detail);
+        });
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+        rowParams.setMargins(0, 0, 0, dp(9));
+        content.addView(tile, rowParams);
+    }
+
+    /** Batch-query tracked IDs and update existing widgets without resetting scrolling or search. */
+    private void refreshDownloadCards() {
+        if (!"downloads".equals(section) || downloadCards.isEmpty()) return;
+        DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        if (manager == null) return;
+        long[] ids = new long[downloadCards.size()];
+        java.util.HashMap<Long, DownloadCardState> rows = new java.util.HashMap<>();
+        for (int i = 0; i < downloadCards.size(); i++) {
+            DownloadCardState row = downloadCards.get(i);
+            ids[i] = row.item.id;
+            rows.put(row.item.id, row);
+            row.state = -1;
         }
-        cardView.setClickable(true);
-        cardView.setFocusable(true);
-        cardView.setContentDescription(filename + ". " + detail + ". Tap for download actions.");
-        cardView.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); action.run(); });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.setMargins(0, 0, 0, dp(10));
-        content.addView(cardView, lp);
+        long now = android.os.SystemClock.elapsedRealtime();
+        DownloadManager.Query query = new DownloadManager.Query().setFilterById(ids);
+        try (Cursor cursor = manager.query(query)) {
+            if (cursor != null) {
+                int idCol = cursor.getColumnIndex(DownloadManager.COLUMN_ID);
+                int stateCol = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                int downloadedCol = cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR);
+                int totalCol = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                int reasonCol = cursor.getColumnIndex(DownloadManager.COLUMN_REASON);
+                while (cursor.moveToNext()) {
+                    if (idCol < 0) break;
+                    DownloadCardState row = rows.get(cursor.getLong(idCol));
+                    if (row == null) continue;
+                    int state = stateCol < 0 ? -1 : cursor.getInt(stateCol);
+                    long bytes = downloadedCol < 0 ? 0L : Math.max(0L, cursor.getLong(downloadedCol));
+                    long total = totalCol < 0 ? -1L : cursor.getLong(totalCol);
+                    int reason = reasonCol < 0 ? 0 : cursor.getInt(reasonCol);
+                    updateDownloadCard(row, state, bytes, total, reason, now);
+                }
+            }
+        } catch (Exception ignored) { /* Entry may have been removed by Android. */ }
+        for (DownloadCardState row : downloadCards) {
+            if (row.state == -1) updateDownloadCard(row, -1, 0L, -1L, 0, now);
+        }
+        if (downloadsEmptyMessage != null) {
+            boolean anyVisible = false;
+            for (DownloadCardState row : downloadCards) {
+                if (row.card.getVisibility() == View.VISIBLE) { anyVisible = true; break; }
+            }
+            downloadsEmptyMessage.setVisibility(anyVisible ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private void updateDownloadCard(DownloadCardState row, int state, long bytes, long total, int reason, long now) {
+        String detail;
+        if (state == DownloadManager.STATUS_SUCCESSFUL) detail = "Completed · Tap to open";
+        else if (state == DownloadManager.STATUS_FAILED) detail = downloadFailureReason(reason);
+        else if (state == DownloadManager.STATUS_RUNNING) detail = "Downloading";
+        else if (state == DownloadManager.STATUS_PAUSED) detail = pausedDownloadReason(reason);
+        else if (state == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
+        else detail = "Not found · download may have been removed";
+        int progress = DownloadProgress.percent(bytes, total);
+        if (state == DownloadManager.STATUS_SUCCESSFUL) progress = 100;
+        row.state = state;
+        row.detail = detail;
+        row.stateLabel.setText(detail);
+        row.amountLabel.setText(DownloadProgress.amount(bytes, total));
+        row.icon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                state == DownloadManager.STATUS_SUCCESSFUL ? Color.rgb(83, 181, 122) :
+                state == DownloadManager.STATUS_FAILED ? Color.rgb(216, 92, 92) : gold));
+        row.percentLabel.setText(progress < 0 ? "" : progress + "%");
+        row.bar.setVisibility(state == DownloadManager.STATUS_RUNNING || state == DownloadManager.STATUS_PAUSED
+                || state == DownloadManager.STATUS_PENDING || state == DownloadManager.STATUS_SUCCESSFUL
+                ? View.VISIBLE : View.GONE);
+        row.bar.setIndeterminate(progress < 0 && state != DownloadManager.STATUS_SUCCESSFUL);
+        if (progress >= 0) row.bar.setProgress(progress);
+        String speed = "";
+        if (state == DownloadManager.STATUS_RUNNING && row.lastSampleTime > 0 && now > row.lastSampleTime
+                && bytes >= row.lastBytes) {
+            long bytesPerSecond = DownloadProgress.bytesPerSecond(row.lastBytes, bytes, now - row.lastSampleTime);
+            if (bytesPerSecond > 0) speed = DownloadProgress.readableBytes(bytesPerSecond) + "/s";
+        }
+        row.speedLabel.setText(speed);
+        row.lastSampleTime = now;
+        row.lastBytes = bytes;
+        boolean visible = downloadsFilter.equals("all")
+                || downloadsFilter.equals("active") && (state == DownloadManager.STATUS_RUNNING
+                        || state == DownloadManager.STATUS_PAUSED || state == DownloadManager.STATUS_PENDING)
+                || downloadsFilter.equals("completed") && state == DownloadManager.STATUS_SUCCESSFUL
+                || downloadsFilter.equals("failed") && (state == DownloadManager.STATUS_FAILED || state == -1);
+        row.card.setVisibility(visible ? View.VISIBLE : View.GONE);
+        row.card.setContentDescription(row.item.title + ". " + detail + ". " + row.amountLabel.getText()
+                + ". Tap for download actions.");
     }
 
     /** Actions are intentionally separate: hiding a history entry must never delete a file. */
@@ -539,7 +684,7 @@ public class LibraryActivity extends Activity {
             String tag = "_retry_" + System.currentTimeMillis();
             String unique = dot > 0 ? original.substring(0, dot) + tag + original.substring(dot) : original + tag;
             request.setTitle(item.title);
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             request.setAllowedOverMetered(!DownloadPolicy.wifiOnly(this));
             if (DownloadPolicy.wifiOnly(this)) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
             if (DownloadPolicy.lowSpace(this)) toast("Storage is running low. Review space before retrying.");

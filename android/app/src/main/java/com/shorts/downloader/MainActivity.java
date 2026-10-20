@@ -1225,7 +1225,7 @@ public class MainActivity extends Activity {
             DownloadManager.Request request = new DownloadManager.Request(uri);
             request.setTitle(name);
             request.setDescription("Downloading with Shorts Browser");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             request.setAllowedOverMetered(!DownloadPolicy.wifiOnly(this));
             if (DownloadPolicy.wifiOnly(this)) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
             request.setAllowedOverRoaming(false);

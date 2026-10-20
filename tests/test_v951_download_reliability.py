@@ -55,15 +55,15 @@ class Version951DownloadReliability(unittest.TestCase):
         self.assertIn('DownloadStore.add(this, id, name, url, userAgent, mimeType, referer)', self.main)
         self.assertIn('CookieManager.getInstance().getCookie(url)', self.main)
         self.assertIn('!isTrustedAppPage(referer)', self.main)
-        self.assertIn('showDownloadActions(manager, item, state, detail)', self.library)
+        self.assertIn('showDownloadActions(manager, item, model.state, model.detail)', self.library)
         self.assertIn('downloadFailureReason(reason)', self.library)
 
     def test_patch_version(self):
         build = (ROOT/'android/app/build.gradle').read_text()
         html = (ROOT/'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionName "9.5.1"', build)
-        self.assertIn('versionCode 26', build)
-        self.assertIn('Version 9.5.1', html)
+        self.assertIn('versionName "9.5.2"', build)
+        self.assertIn('versionCode 27', build)
+        self.assertIn('Version 9.5.2', html)
 
 if __name__ == '__main__':
     unittest.main()

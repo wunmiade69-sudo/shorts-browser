@@ -21,7 +21,7 @@ class Experience92Tests(unittest.TestCase):
             self.assertIn(term, stored)
         self.assertIn('retryDownload(DownloadStore.Item item)', library)
         self.assertIn('manager.enqueue(request)', library)
-        self.assertIn('Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED', library)
+        self.assertIn('Request.VISIBILITY_VISIBLE', library)
 
     def test_download_cancel_requires_confirmation(self):
         library = src('LibraryActivity.java')
@@ -120,8 +120,8 @@ class Experience92Tests(unittest.TestCase):
     def test_version_and_permissions(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('versionCode 26', gradle)
-        self.assertIn('versionName "9.5.1"', gradle)
+        self.assertIn('versionCode 27', gradle)
+        self.assertIn('versionName "9.5.2"', gradle)
         self.assertIn('minSdk 24', gradle)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', manifest)
         self.assertNotIn('android.permission.CAMERA', manifest)

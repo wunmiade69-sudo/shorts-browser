@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 26', gradle)
-        self.assertIn('versionName "9.5.1"', gradle)
-        self.assertIn('Version 9.5.1', self.html)
-        self.assertIn('browser.css?v=9.5.1', self.html)
-        self.assertIn('browser.js?v=9.5.1', self.html)
+        self.assertIn('versionCode 27', gradle)
+        self.assertIn('versionName "9.5.2"', gradle)
+        self.assertIn('Version 9.5.2', self.html)
+        self.assertIn('browser.css?v=9.5.2', self.html)
+        self.assertIn('browser.js?v=9.5.2', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',
@@ -115,10 +115,10 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_download_cards_have_real_status_and_progress(self):
         library = (JAVA / 'LibraryActivity.java').read_text()
-        for term in ('addDownloadCard(item.title, detail, state, percent',
+        for term in ('addTrackedDownload(manager, item)',
                      'DownloadManager.STATUS_RUNNING', 'DownloadManager.STATUS_PAUSED',
-                     'progressBarStyleHorizontal', 'setIndeterminate(true)',
-                     'setProgress(progress)', 'showDownloadActions(manager, item, state, detail)'):
+                     'progressBarStyleHorizontal', 'row.bar.setIndeterminate(progress < 0',
+                     'row.bar.setProgress(progress)', 'showDownloadActions(manager, item, model.state, model.detail)'):
             self.assertIn(term, library)
 
     def test_guide_keyboard_focus_and_touch_targets(self):
