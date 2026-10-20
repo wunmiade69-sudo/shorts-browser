@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
     private WebView webView;
     private LinearLayout browserBar;
     private LinearLayout navigationHost;
+    // Settings lives in a trusted local WebView panel, but is not a browser page.
+    private final java.util.WeakHashMap<WebView, Boolean> settingsOpenInTabs = new java.util.WeakHashMap<>();
     private LinearLayout webContainer;
     private EditText addressInput;
     private TextView tabCountBadge;
@@ -124,15 +126,15 @@ public class MainActivity extends Activity {
         if (narrow) {
             LinearLayout navStrip = new LinearLayout(this);
             navStrip.setGravity(Gravity.CENTER_VERTICAL);
-            navStrip.setPadding(dp(7), dp(2), dp(7), 0);
+            navStrip.setPadding(dp(8), 0, dp(8), 0);
             navStrip.setBackgroundColor(Color.rgb(23, 27, 34));
             navigationHost = navStrip;
-            root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(48)));
+            root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(44)));
         } else {
             navigationHost = browserBar;
         }
         root.addView(browserBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(54)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
 
         // Always-visible browser navigation, including on narrower phones.
         addBrowserButton(navigationHost, R.drawable.ic_nav_back, "Back", false,
@@ -150,13 +152,13 @@ public class MainActivity extends Activity {
         addressInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         addressInput.setImeOptions(EditorInfo.IME_ACTION_GO);
         addressInput.setSelectAllOnFocus(true);
-        addressInput.setPadding(dp(11), 0, dp(7), 0);
+        addressInput.setPadding(dp(10), 0, dp(6), 0);
         GradientDrawable addressBackground = new GradientDrawable();
         addressBackground.setColor(Color.rgb(34, 40, 51));
         addressBackground.setCornerRadius(dp(13));
         addressBackground.setStroke(dp(1), Color.rgb(48, 55, 70));
         addressInput.setBackground(addressBackground);
-        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, dp(41), 1f);
+        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, dp(40), 1f);
         addressParams.setMargins(dp(2), 0, dp(2), 0);
         browserBar.addView(addressInput, addressParams);
         addressInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -260,6 +262,10 @@ public class MainActivity extends Activity {
                 }
                 if ("intent".equals(scheme) || "file".equals(scheme) || "content".equals(scheme)) return true;
                 if ("http".equals(scheme) || "https".equals(scheme)) {
+                    if (source == webView && !isTrustedAppPage(target.toString())) {
+                        settingsOpenInTabs.remove(source);
+                        setBrowserChromeVisible(true);
+                    }
                     if (source == webView) updateBrowserBar(target);
                     return false;
                 }
@@ -271,7 +277,13 @@ public class MainActivity extends Activity {
                 saveTabSessions();
                 Uri uri = safeUri(url);
                 if (uri == null) return;
-                if (source == webView) updateBrowserBar(uri);
+                if (source == webView) {
+                    // A newly loaded page always starts in browse mode; the local
+                    // Settings panel explicitly opts out when selected.
+                    settingsOpenInTabs.remove(source);
+                    setBrowserChromeVisible(true);
+                    updateBrowserBar(uri);
+                }
                 if (isHttpPage(uri) && !isTrustedAppPage(url)) {
                     addBrowserHistory(source, url);
                 }
@@ -438,6 +450,16 @@ public class MainActivity extends Activity {
 
     private void handleBrowserCommand(Uri command) {
         String action = lower(command.getHost());
+        if ("screen".equals(action)) {
+            String view = command.getQueryParameter("view");
+            if (!"settings".equals(view) && !"browse".equals(view)) return;
+            if (webView != null && isTrustedAppPage(webView.getUrl())) {
+                boolean settings = "settings".equals(view);
+                settingsOpenInTabs.put(webView, settings);
+                setBrowserChromeVisible(!settings);
+            }
+            return;
+        }
         if ("sitesettings".equals(action)) { showSiteSettings(); return; }
         if ("diagnostics".equals(action)) { showDiagnostics(); return; }
         if ("downloadpolicy".equals(action)) {
@@ -593,6 +615,8 @@ public class MainActivity extends Activity {
 
     private void goHome() {
         if (webView == null) return;
+        settingsOpenInTabs.remove(webView);
+        setBrowserChromeVisible(true);
         webView.loadUrl(HOME_URL);
         addressInput.clearFocus();
     }
@@ -626,6 +650,7 @@ public class MainActivity extends Activity {
         webView.setVisibility(View.VISIBLE);
         saveTabSessions();
         updateTabCountBadge();
+        setBrowserChromeVisible(!Boolean.TRUE.equals(settingsOpenInTabs.get(webView)));
         updateBrowserBar(safeUri(webView.getUrl()));
     }
 
@@ -786,6 +811,7 @@ public class MainActivity extends Activity {
         tabLabels.remove(index);
         webContainer.removeView(closing);
         closing.stopLoading();
+        settingsOpenInTabs.remove(closing);
         closing.destroy();
         int nextIndex = activeTabIndex;
         if (index < activeTabIndex) nextIndex--;
@@ -1379,6 +1405,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setBrowserChromeVisible(boolean visible) {
+        int state = visible ? View.VISIBLE : View.GONE;
+        if (browserBar != null) browserBar.setVisibility(state);
+        if (navigationHost != null && navigationHost != browserBar) navigationHost.setVisibility(state);
+        // The app home and Settings still show their own in-page navigation.
+    }
+
     private void updateBrowserBar(Uri target) {
         if (addressInput == null) return;
         runOnUiThread(() -> {
@@ -1402,16 +1435,16 @@ public class MainActivity extends Activity {
         button.setImageResource(iconRes);
         button.setColorFilter(accent ? Color.rgb(212, 168, 79) : Color.rgb(220, 224, 234));
         button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        button.setPadding(dp(10), dp(10), dp(10), dp(10));
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setContentDescription(description);
         button.setFocusable(true);
         button.setClickable(true);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(accent ? Color.rgb(53, 44, 27) : Color.TRANSPARENT);
-        surface.setCornerRadius(dp(12));
+        surface.setCornerRadius(dp(10));
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(Color.rgb(82, 88, 100)), surface, null));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(46), dp(46));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
         host.addView(button, params);
         button.setOnClickListener(v -> {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
@@ -1424,18 +1457,18 @@ public class MainActivity extends Activity {
         ImageButton icon = new ImageButton(this);
         icon.setImageResource(R.drawable.ic_nav_tabs);
         icon.setColorFilter(Color.rgb(220, 224, 234));
-        icon.setPadding(dp(7), dp(7), dp(7), dp(7));
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setBackgroundColor(Color.TRANSPARENT);
         icon.setContentDescription("Show open tabs");
         holder.addView(icon, new FrameLayout.LayoutParams(-1, -1));
         tabCountBadge = new TextView(this);
         tabCountBadge.setGravity(Gravity.CENTER);
-        tabCountBadge.setTextSize(10);
+        tabCountBadge.setTextSize(9);
         tabCountBadge.setTypeface(null, android.graphics.Typeface.BOLD);
         tabCountBadge.setTextColor(Color.rgb(21, 24, 31));
-        tabCountBadge.setBackground(panelShape(Color.rgb(212, 168, 79), 8));
-        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(dp(19), dp(19), Gravity.TOP | Gravity.END);
+        tabCountBadge.setBackground(panelShape(Color.rgb(212, 168, 79), 7));
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP | Gravity.END);
         badgeLp.setMargins(0, 0, 0, 0);
         holder.addView(tabCountBadge, badgeLp);
         holder.setContentDescription("Open tabs");
@@ -1446,7 +1479,7 @@ public class MainActivity extends Activity {
             showTabsDialog();
         });
         icon.setOnClickListener(v -> holder.performClick());
-        host.addView(holder, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        host.addView(holder, new LinearLayout.LayoutParams(dp(44), dp(44)));
         updateTabCountBadge();
     }
 

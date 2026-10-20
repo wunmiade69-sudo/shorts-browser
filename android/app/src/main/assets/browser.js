@@ -61,6 +61,11 @@
 
   function showPanel(panelId) {
     $$('.panel').forEach(panel => panel.classList.toggle('active', panel.id === panelId));
+    const settings = panelId === 'mePanel';
+    document.body.classList.toggle('settings-view', settings);
+    // The local page is trusted by MainActivity; the native navigation must
+    // disappear on Settings, not float above app preferences.
+    location.href = 'shorts://screen?view=' + (settings ? 'settings' : 'browse');
     $$('.bottom-item[data-panel]').forEach(item => {
       const active = item.dataset.panel === panelId;
       item.classList.toggle('active', active);

@@ -41,3 +41,16 @@ html{background:var(--bg);scrollbar-color:var(--border) transparent}body{backgro
 /* Touch accessibility, focus containment and restrained entry motion. */
 .guide-open{overflow:hidden}.help-trigger{min-height:44px}.text-button{min-height:44px}.guide-close{min-width:44px;min-height:44px}
 @media(prefers-reduced-motion:no-preference){.guide-dialog{animation:guide-appear .24s ease-out}.hero-card{animation:hero-enter .32s ease-out}@keyframes guide-appear{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes hero-enter{from{opacity:.3;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+
+/* v9.5.5: Settings is an app destination, not a website behind browser chrome. */
+body.settings-view .brand-row{display:none}
+body.settings-view .app-shell{padding-top:23px}
+.settings-heading{padding:0 2px 2px}
+.settings-heading h1{font-size:29px;letter-spacing:-.65px}
+.settings-card{border-radius:16px;padding:17px;margin-bottom:11px}
+.settings-card h2{font-size:15px}
+.settings-card>p{font-size:12px;line-height:1.55}
+.hero-card{padding-bottom:22px}
+.hero-card .compact-search{max-width:240px;margin-top:16px;padding:10px 13px;min-height:46px;font-size:12px}
+.hero-card .compact-search .ui-icon{width:18px;height:18px}
+@media (max-width:420px){.app-shell{padding:16px 15px 24px}.brand-row{margin-bottom:20px}.hero-card{padding:19px 20px}.hero-card h1{font-size:clamp(26px,7vw,31px)}}

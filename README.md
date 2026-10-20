@@ -1,3 +1,5 @@
+**Current source release: v9.5.5 — Premium UI refinement.** See [`V9_5_5_PREMIUM_UI_RELEASE_NOTES.md`](V9_5_5_PREMIUM_UI_RELEASE_NOTES.md).
+
 # Shorts Browser 9.5.1
 
 The v9.3 release introduced private tabs (Android 9+), Wi-Fi-only download preference, local-video Picture-in-Picture (Android 8+) and optional SRT subtitles, a storage overview and large-file review, a Library music mini-player, queue reordering and playlist search, and backup/restore of bookmarks and saved music lists. It also adds opt-in publication of consistently signed APK updates via GitHub Releases. See `V9_3_RELEASE_NOTES.md` and `RELEASE_UPDATES_GUIDE.md` for supported devices and important limitations.

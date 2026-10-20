@@ -36,9 +36,9 @@ import java.util.Locale;
 
 /** Native offline film player. Controls use platform media APIs; no network or JS runtime. */
 public final class VideoPlayerActivity extends Activity {
-    private static final int GOLD = Color.rgb(242, 194, 82);
+    private static final int GOLD = Color.rgb(213, 168, 78);
     private static final int WHITE = Color.rgb(245, 246, 249);
-    private static final int MUTED = Color.rgb(178, 184, 194);
+    private static final int MUTED = Color.rgb(170, 180, 194);
     private static final int SEEK_STEP_MS = 10_000;
     private static final long CONTROLS_TIMEOUT_MS = 4000;
     private static final long DOUBLE_TAP_MS = 280;
@@ -71,6 +71,7 @@ public final class VideoPlayerActivity extends Activity {
     private boolean scrubbing;
     private boolean screenLocked;
     private ImageButton lockButton;
+    private TextView lockAction;
     private long lastPositionSave;
     private float playbackSpeed = 1f;
     private float gestureX;
@@ -133,7 +134,7 @@ public final class VideoPlayerActivity extends Activity {
         index = Math.max(0, Math.min(index, uris.size() - 1));
 
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(Color.rgb(11, 13, 19));
+        frame.setBackgroundColor(Color.rgb(8, 10, 15));
         // Configuration changes can arrive before the new measured dimensions are ready.
         frame.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
@@ -153,11 +154,13 @@ public final class VideoPlayerActivity extends Activity {
         subtitleLabel.setBackground(rounded(Color.argb(140, 0, 0, 0), 12));
         subtitleLabel.setVisibility(View.GONE);
         FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        subtitleParams.setMargins(dp(16), 0, dp(16), dp(198));
+        subtitleParams.setMargins(dp(16), 0, dp(16), dp(178));
         frame.addView(subtitleLabel, subtitleParams);
         lockButton = iconButton(R.drawable.ic_player_lock, "Lock video controls");
-        lockButton.setBackground(rounded(Color.argb(225, 28, 33, 45), 18));
-        FrameLayout.LayoutParams lockParams = new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        lockButton.setBackground(outlined(Color.argb(230, 27, 32, 43), 15, Color.rgb(59, 66, 82)));
+        // Unlock affordance floats over the video only WHILE locked.
+        lockButton.setVisibility(View.GONE);
+        FrameLayout.LayoutParams lockParams = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         lockParams.rightMargin = dp(16);
         frame.addView(lockButton, lockParams);
         lockButton.setOnClickListener(v -> { feedback(v); toggleScreenLock(); });
@@ -192,18 +195,18 @@ public final class VideoPlayerActivity extends Activity {
     private void buildHeader(String title) {
         header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(12), dp(10), dp(12), dp(10));
-        header.setBackground(rounded(Color.argb(220, 14, 17, 23), 18));
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(64), Gravity.TOP);
-        params.setMargins(dp(12), dp(10), dp(12), 0);
+        header.setPadding(dp(7), dp(4), dp(7), dp(4));
+        header.setBackground(outlined(Color.argb(200, 21, 26, 35), 15, Color.argb(120, 65, 73, 88)));
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
+        params.setMargins(dp(12), dp(9), dp(12), 0);
         frame.addView(header, params);
         ImageButton back = iconButton(R.drawable.ic_nav_back, "Back to library");
         back.setOnClickListener(v -> finish());
-        header.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        header.addView(back, new LinearLayout.LayoutParams(dp(42), dp(42)));
         String displayTitle = TextUtils.isEmpty(title) ? "Now playing" : title.replace('_', ' ').replaceFirst("(?i)\\.(mp4|mkv|webm|mov|m4v|avi)$", "");
         if (displayTitle.matches("(?i)VID[- ]?[0-9]{8}[- ]?WA[0-9]+") ||
                 displayTitle.matches("(?i)[0-9a-f]{22,}")) displayTitle = "Local video";
-        TextView name = label(displayTitle, 15, WHITE);
+        TextView name = label(displayTitle, 14, WHITE);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         name.setTypeface(null, 1);
@@ -212,26 +215,26 @@ public final class VideoPlayerActivity extends Activity {
         header.addView(name, titleParams);
         rotateButton = iconButton(R.drawable.ic_player_rotate, "Rotate video");
         rotateButton.setOnClickListener(v -> { feedback(v); toggleOrientation(); });
-        header.addView(rotateButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        header.addView(rotateButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
         if (Build.VERSION.SDK_INT >= 26) {
             ImageButton pip = iconButton(R.drawable.ic_player_pip, "Picture-in-Picture");
             pip.setOnClickListener(v -> { feedback(v); enterMiniVideo(); });
-            header.addView(pip, new LinearLayout.LayoutParams(dp(44), dp(44)));
+            header.addView(pip, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
     }
 
     private void buildControls() {
         controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
-        controls.setPadding(dp(16), dp(12), dp(16), dp(14));
-        controls.setBackground(rounded(Color.argb(229, 15, 18, 25), 20));
+        controls.setPadding(dp(14), dp(10), dp(14), dp(11));
+        controls.setBackground(outlined(Color.argb(239, 22, 27, 36), 18, Color.rgb(46, 53, 67)));
         FrameLayout.LayoutParams boxParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        boxParams.setMargins(dp(10), 0, dp(10), dp(13));
+        boxParams.setMargins(dp(12), 0, dp(12), dp(14));
         frame.addView(controls, boxParams);
 
         LinearLayout timeline = new LinearLayout(this);
         timeline.setGravity(Gravity.CENTER_VERTICAL);
-        controls.addView(timeline, new LinearLayout.LayoutParams(-1, dp(45)));
+        controls.addView(timeline, new LinearLayout.LayoutParams(-1, dp(39)));
         timeLabel = label("0:00", 12, WHITE);
         timeLabel.setMinWidth(dp(38));
         timeline.addView(timeLabel);
@@ -240,7 +243,7 @@ public final class VideoPlayerActivity extends Activity {
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
         progress.setThumbTintList(android.content.res.ColorStateList.valueOf(GOLD));
         progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(87, 94, 108)));
-        LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(0, dp(38), 1);
         seekParams.setMargins(dp(5), 0, dp(5), 0);
         timeline.addView(progress, seekParams);
         durationLabel = label("0:00", 12, MUTED);
@@ -264,19 +267,22 @@ public final class VideoPlayerActivity extends Activity {
 
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setGravity(Gravity.CENTER);
-        controls.addView(actionRow, new LinearLayout.LayoutParams(-1, dp(58)));
+        controls.addView(actionRow, new LinearLayout.LayoutParams(-1, dp(57)));
         previousButton = iconButton(R.drawable.ic_player_previous, "Previous video");
         previousButton.setOnClickListener(v -> { feedback(v); previousVideo(); });
         addWeighted(actionRow, previousButton);
-        TextView rewind = controlButton("−10", "Rewind 10 seconds", 48);
+        TextView rewind = controlButton("−10", "Rewind 10 seconds", 42);
+        rewind.setTextSize(15);
         rewind.setOnClickListener(v -> { feedback(v); skip(-SEEK_STEP_MS); });
         addWeighted(actionRow, rewind);
         playButton = iconButton(R.drawable.ic_player_play, "Play or pause");
         playButton.setColorFilter(Color.BLACK);
-        playButton.setBackground(rounded(GOLD, 28));
+        playButton.setBackground(rounded(GOLD, 26));
+        playButton.setPadding(dp(10), dp(10), dp(10), dp(10));
         playButton.setOnClickListener(v -> { feedback(v); togglePlayback(); });
         addWeighted(actionRow, playButton);
-        TextView forward = controlButton("+10", "Forward 10 seconds", 48);
+        TextView forward = controlButton("+10", "Forward 10 seconds", 42);
+        forward.setTextSize(15);
         forward.setOnClickListener(v -> { feedback(v); skip(SEEK_STEP_MS); });
         addWeighted(actionRow, forward);
         nextButton = iconButton(R.drawable.ic_player_next, "Next video");
@@ -285,17 +291,23 @@ public final class VideoPlayerActivity extends Activity {
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
-        controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(36)));
-        TextView hint = label("Swipe: seek · light · volume", 11, MUTED);
+        controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(42)));
+        TextView hint = label("Swipe controls", 11, MUTED);
         footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         speedButton = controlButton("1×", "Playback speed", 40);
         speedButton.setTextSize(12);
         speedButton.setOnClickListener(v -> { feedback(v); chooseSpeed(); });
-        footer.addView(speedButton, new LinearLayout.LayoutParams(dp(54), dp(36)));
+        footer.addView(speedButton, new LinearLayout.LayoutParams(dp(48), dp(36)));
         TextView subtitle = controlButton("CC", "Select a subtitle file", 38);
         subtitle.setTextSize(13);
         subtitle.setOnClickListener(v -> { feedback(v); pickSubtitle(); });
-        footer.addView(subtitle, new LinearLayout.LayoutParams(dp(47), dp(36)));
+        footer.addView(subtitle, new LinearLayout.LayoutParams(dp(44), dp(36)));
+        lockAction = controlButton("Lock", "Lock video controls", 36);
+        lockAction.setTextSize(11);
+        lockAction.setOnClickListener(v -> { feedback(v); toggleScreenLock(); });
+        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(dp(45), dp(36));
+        lockParams.leftMargin = dp(5);
+        footer.addView(lockAction, lockParams);
     }
 
     private void buildFeedback() {
@@ -403,6 +415,7 @@ public final class VideoPlayerActivity extends Activity {
         durationLabel.setText(formatTime(safeDuration()));
         setControlsVisible(true);
         scheduleHide();
+        scheduleHide();
     }
 
     private void loadCurrentVideo() {
@@ -439,6 +452,7 @@ public final class VideoPlayerActivity extends Activity {
         lockButton.setImageResource(screenLocked ? R.drawable.ic_player_unlock : R.drawable.ic_player_lock);
         lockButton.setContentDescription(screenLocked ? "Unlock video controls" : "Lock video controls");
         handler.removeCallbacks(hideControls);
+        if (lockButton != null) lockButton.setVisibility(screenLocked ? View.VISIBLE : View.GONE);
         if (screenLocked) {
             controls.setVisibility(View.GONE);
             header.setVisibility(View.GONE);
@@ -575,8 +589,8 @@ public final class VideoPlayerActivity extends Activity {
         rotateButton.setContentDescription(landscape ? "Return to portrait" : "Rotate video to landscape");
         if (landscape) {
             video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(64), Gravity.TOP);
-            headerParams.setMargins(dp(12), dp(10), dp(12), 0);
+            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
+            headerParams.setMargins(dp(12), dp(9), dp(12), 0);
             header.setLayoutParams(headerParams);
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             controlParams.setMargins(dp(10), 0, dp(10), dp(12));
@@ -592,8 +606,8 @@ public final class VideoPlayerActivity extends Activity {
 
             // A tall video must be fitted and CENTERED, rather than left-aligned in an
             // overly wide VideoView. Keep room for the transport dock on short screens.
-            int top = dp(78);
-            int bottomSpace = dp(188); // keep a stable, bottom-aligned control dock
+            int top = dp(70);
+            int bottomSpace = dp(174); // keep a stable, bottom-aligned control dock
             int availableHeight = Math.max(dp(170), height - top - bottomSpace);
             int stage = Math.max(dp(170), Math.min(Math.round(width / aspect), availableHeight));
             int renderedWidth = Math.min(width, Math.max(dp(110), Math.round(stage * aspect)));
@@ -603,13 +617,14 @@ public final class VideoPlayerActivity extends Activity {
             videoParams.topMargin = top + Math.max(0, (availableHeight - stage) / 2);
             video.setLayoutParams(videoParams);
 
-            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(60), Gravity.TOP);
-            headerParams.setMargins(dp(12), dp(7), dp(12), 0);
+            FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
+            headerParams.setMargins(dp(12), dp(9), dp(12), 0);
             header.setLayoutParams(headerParams);
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             controlParams.setMargins(dp(10), 0, dp(10), dp(12));
             controls.setLayoutParams(controlParams);
             setControlsVisible(true);
+            scheduleHide();
         }
     }
 
@@ -645,7 +660,7 @@ public final class VideoPlayerActivity extends Activity {
             subtitleLabel.setVisibility(View.GONE);
             video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         } else {
-            lockButton.setVisibility(View.VISIBLE);
+            lockButton.setVisibility(screenLocked ? View.VISIBLE : View.GONE);
             updateLayoutForOrientation();
             setControlsVisible(!screenLocked);
         }
@@ -741,7 +756,6 @@ public final class VideoPlayerActivity extends Activity {
     private void setControlsVisible(boolean visible) {
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) visible = false;
         else if (screenLocked) visible = false;
-        else if (portraitControls) visible = true;
         controlsVisible = visible;
         if (controls != null) controls.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (header != null) header.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -749,14 +763,14 @@ public final class VideoPlayerActivity extends Activity {
     }
     private void scheduleHide() {
         handler.removeCallbacks(hideControls);
-        if (!portraitControls && controlsVisible && video != null && video.isPlaying() && !scrubbing) {
+        if (controlsVisible && video != null && video.isPlaying() && !scrubbing && !screenLocked) {
             handler.postDelayed(hideControls, CONTROLS_TIMEOUT_MS);
         }
     }
 
     private void addWeighted(LinearLayout parent, View view) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(52), 1f);
-        params.setMargins(dp(2), 0, dp(2), 0);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(48), 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
         parent.addView(view, params);
     }
     private ImageButton iconButton(int drawable, String contentDescription) {
@@ -764,9 +778,9 @@ public final class VideoPlayerActivity extends Activity {
         view.setImageResource(drawable);
         view.setColorFilter(WHITE);
         view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        view.setPadding(dp(13), dp(13), dp(13), dp(13));
+        view.setPadding(dp(12), dp(12), dp(12), dp(12));
         view.setContentDescription(contentDescription);
-        view.setBackground(rounded(Color.rgb(37, 42, 52), 13));
+        view.setBackground(rounded(Color.rgb(38, 45, 57), 12));
         view.setClickable(true);
         view.setFocusable(true);
         return view;
@@ -775,7 +789,7 @@ public final class VideoPlayerActivity extends Activity {
         TextView view = label(title, 18, WHITE);
         view.setGravity(Gravity.CENTER);
         view.setContentDescription(contentDescription);
-        view.setBackground(rounded(Color.rgb(37, 42, 52), 13));
+        view.setBackground(rounded(Color.rgb(38, 45, 57), 12));
         view.setClickable(true);
         view.setFocusable(true);
         view.setMinWidth(dp(widthDp));
@@ -786,6 +800,12 @@ public final class VideoPlayerActivity extends Activity {
         view.setText(text); view.setTextSize(sp); view.setTextColor(color);
         return view;
     }
+    private GradientDrawable outlined(int color, int radiusDp, int borderColor) {
+        GradientDrawable result = rounded(color, radiusDp);
+        result.setStroke(dp(1), borderColor);
+        return result;
+    }
+
     private GradientDrawable rounded(int color, int radiusDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color); drawable.setCornerRadius(dp(radiusDp));

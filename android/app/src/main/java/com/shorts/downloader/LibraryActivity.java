@@ -161,7 +161,7 @@ public class LibraryActivity extends Activity {
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabs.setPadding(0, 0, 0, dp(10));
-        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"downloads", "Downloads"}, {"cleaner", "Cleaner"}};
+        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"cleaner", "Cleaner"}};
         for (String[] item : items) {
             TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.rgb(23, 27, 34) : muted, section.equals(item[0]));
             tab.setGravity(Gravity.CENTER);
@@ -335,6 +335,7 @@ public class LibraryActivity extends Activity {
         if (screenTitle != null) screenTitle.setText("downloads".equals(section) ? "Downloads" : "Your library");
         if (screenSubtitle != null) screenSubtitle.setText("downloads".equals(section) ? "Files saved with Shorts Browser" : "Files saved on this phone");
         if (libraryTabs != null) libraryTabs.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE);
+        if (searchButton != null) searchButton.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE);
         if (openFileButton != null) {
             openFileButton.setVisibility(View.VISIBLE);
             openFileButton.setText("downloads".equals(section) ? "Library" : "Open file");

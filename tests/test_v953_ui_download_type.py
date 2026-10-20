@@ -1,4 +1,4 @@
-"""v9.5.4 targeted UI and real file-content classification regression tests."""
+"""v9.5.5 targeted UI and real file-content classification regression tests."""
 from pathlib import Path
 import subprocess
 import tempfile
