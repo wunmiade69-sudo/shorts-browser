@@ -1,4 +1,4 @@
-**Current source release: v9.5.6 — Real media previews.** See [`V9_5_6_MEDIA_PREVIEWS.md`](V9_5_6_MEDIA_PREVIEWS.md).
+**Current source release: v9.5.7 — Real media previews.** See [`V9_5_6_MEDIA_PREVIEWS.md`](V9_5_6_MEDIA_PREVIEWS.md).
 
 # Shorts Browser 9.5.1
 
@@ -89,3 +89,8 @@ python scripts/check_browser_only.py
 For APK creation, open **GitHub → Actions → Build Android Browser APK** and download the `shorts-browser-debug-apk` artifact from a successful workflow run. Or run `gradle -p android assembleDebug --no-daemon` in an Android SDK/JDK environment.
 
 An offline source/test pass **does not certify** a successful APK compile or device UX. See `COMPATIBILITY_REPORT.md`, `CLEANER_REPORT.md` and `DEDUPLICATION_REPORT.md` for scope and remaining checks. Termux update commands are in `ANDROID_BUILD_GUIDE.md`.
+
+
+## v9.5.7 Cleaner fix
+
+The Cleaner now separates **Duplicates** from **All files**, combines ZIP archives from tracked downloads and selected folders, and uses structured deletion reviews and cached previews. See `V9_5_7_CLEANER_FIXES.md` for the Android folder-access limits and safety details.

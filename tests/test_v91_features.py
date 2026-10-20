@@ -44,13 +44,13 @@ class Version91Features(unittest.TestCase):
     def test_folder_permission_can_be_remembered(self):
         for value in ('getPersistedUriPermissions()', 'cleaner_folder',
                       'takePersistableUriPermission', 'startScan(folderUri)',
-                      'Change folder', 'Intent.ACTION_OPEN_DOCUMENT_TREE'):
+                      'Choose another folder', 'Intent.ACTION_OPEN_DOCUMENT_TREE'):
             self.assertIn(value, self.cleaner)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', self.cleaner)
 
     def test_bulk_deletion_requires_review(self):
         for value in ('new AlertDialog.Builder(this).setTitle("Review "',
-                      'setPositiveButton(isMediaMode()', 'createTrashRequest',
+                      'setPositiveButton(useAndroidTrash ?', 'createTrashRequest',
                       'DocumentsContract.deleteDocument'):
             self.assertIn(value, self.cleaner)
 
@@ -131,8 +131,8 @@ class Version91Features(unittest.TestCase):
     def test_new_version_and_no_node_ci(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 31', gradle)
-        self.assertIn('versionName "9.5.6"', gradle)
+        self.assertIn('versionCode 32', gradle)
+        self.assertIn('versionName "9.5.7"', gradle)
         self.assertIn('assembleDebug', workflow)
         self.assertNotIn('setup-node', workflow)
         self.assertNotIn('npm install', workflow)

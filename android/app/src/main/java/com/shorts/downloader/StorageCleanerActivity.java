@@ -11,9 +11,12 @@ import android.content.res.ColorStateList;
 import android.animation.ValueAnimator;
 import android.view.HapticFeedbackConstants;
 import android.widget.ProgressBar;
+import android.widget.ImageView;
 import android.graphics.drawable.RippleDrawable;
 import android.widget.GridLayout;
 import android.database.Cursor;
+import android.provider.OpenableColumns;
+import android.content.ClipData;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -62,8 +65,10 @@ public final class StorageCleanerActivity extends Activity {
     private static final int PICK_FOLDER = 420;
     private static final int PERMISSION_MEDIA = 421;
     private static final int CONFIRM_TRASH = 422;
+    private static final int PICK_FILES = 423;
     private static final int MAX_ITEMS = 600;
     private static final int MAX_FOLDER_DEPTH = 6;
+    private static final int MAX_INLINE_PREVIEWS = 90;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -72,6 +77,7 @@ public final class StorageCleanerActivity extends Activity {
     private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "Manual", "Large files"};
     private String mode = "Video copies";
     private volatile Uri folderUri;
+    private final ArrayList<Uri> pickedUris = new ArrayList<>();
     private int scanGeneration;
     private boolean scanning;
     private boolean destroyed;
@@ -218,11 +224,11 @@ public final class StorageCleanerActivity extends Activity {
         switch (name) {
             case "Video copies": return "Videos";
             case "Music copies": return "Music";
-            case "File copies": return "Files";
+            case "File copies": return "Duplicates";
             case "ZIP copies": return "ZIPs";
             case "Junk review": return "Temp files";
             case "Large files": return "Large files";
-            default: return "Choose files";
+            default: return "All files";
         }
     }
 
@@ -256,7 +262,9 @@ public final class StorageCleanerActivity extends Activity {
         scanning = false;
         scanProgress.setVisibility(View.GONE);
         rebuildChips();
-        if ("ZIP copies".equals(mode) || (!isMediaMode() && folderUri != null)) startScan(folderUri);
+        // The ZIP view can show completed app downloads even before a folder is chosen.
+        // All files and duplicate-file scans require the user's chosen folder.
+        if ("ZIP copies".equals(mode) || (!isMediaMode() && (folderUri != null || !pickedUris.isEmpty()))) startScan(folderUri);
         else renderIntro();
         animateContent();
     }
@@ -275,10 +283,10 @@ public final class StorageCleanerActivity extends Activity {
             description = "Find songs that are identical, even if they have different names.";
         } else if ("File copies".equals(mode)) {
             heading = "Find duplicate files";
-            description = "Choose a folder and look for extra copies.";
+            description = "Scan a selected folder and its subfolders. Only byte-for-byte matching files appear here. Use All files to browse every accessible file.";
         } else if ("ZIP copies".equals(mode)) {
-            heading = "ZIP files";
-            description = "ZIPs saved in Shorts Browser appear automatically. To find other ZIPs, choose a folder that Android allows access to.";
+            heading = "ZIP archives";
+            description = "See ZIPs downloaded through Shorts Browser and scan a selected folder for ZIPs from other apps. Exact duplicate ZIPs are marked.";
         } else if ("Junk review".equals(mode)) {
             heading = "Temporary files";
             description = "Find .tmp, .bak, .old and .log files. Review them before you delete anything.";
@@ -286,26 +294,37 @@ public final class StorageCleanerActivity extends Activity {
             heading = "Review large files";
             description = "Choose a folder. Files larger than 50 MB appear first, sorted by size.";
         } else {
-            heading = "Choose files to remove";
-            description = "Pick a folder, select files, then confirm.";
+            heading = "Browse all accessible files";
+            description = "Choose a folder to scan its files and subfolders, whether or not they are duplicates. Nothing is deleted automatically.";
         }
         content.addView(panel(heading, description));
         TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) :
-                (folderUri == null ? "Choose folder" : "Scan selected folder"));
+                ("ZIP copies".equals(mode) && folderUri == null ? "Show app ZIP downloads" :
+                        folderUri == null ? "Choose folder" : "Scan selected folder"));
         start.setOnClickListener(v -> {
             feedback(v);
             if (media) checkMediaAccessAndScan();
-            else if (folderUri != null) startScan(folderUri);
+            else if (folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);
             else chooseFolder();
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(50));
         params.setMargins(0, dp(14), 0, dp(8));
         content.addView(start, params);
         if (!media && folderUri != null) {
-            TextView change = button("Change folder");
+            TextView change = button("Choose another folder");
             change.setOnClickListener(v -> { feedback(v); chooseFolder(); });
             content.addView(change, new LinearLayout.LayoutParams(-1, dp(46)));
         }
+        if ("ZIP copies".equals(mode) && folderUri == null) {
+            TextView folder = button("Scan a folder for more ZIPs");
+            folder.setBackground(touchBackground(SURFACE, 13));
+            folder.setTextColor(TEXT);
+            folder.setOnClickListener(v -> { feedback(v); chooseFolder(); });
+            LinearLayout.LayoutParams extra = new LinearLayout.LayoutParams(-1, dp(47));
+            extra.topMargin = dp(8);
+            content.addView(folder, extra);
+        }
+        if (!media) addFilePickerShortcut();
         updateSelectionBar();
     }
 
@@ -326,6 +345,27 @@ public final class StorageCleanerActivity extends Activity {
             return;
         }
         startScan(null);
+    }
+
+    private void chooseIndividualFiles() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        try { startActivityForResult(intent, PICK_FILES); }
+        catch (Exception ex) { toast("No file picker is available on this device."); }
+    }
+
+    private void addFilePickerShortcut() {
+        TextView picked = button("Choose individual files to scan");
+        picked.setBackground(touchBackground(SURFACE, 13));
+        picked.setTextColor(TEXT);
+        picked.setOnClickListener(v -> { feedback(v); chooseIndividualFiles(); });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(47));
+        params.topMargin = dp(8);
+        content.addView(picked, params);
     }
 
     private void chooseFolder() {
@@ -356,6 +396,26 @@ public final class StorageCleanerActivity extends Activity {
                 getPreferences(MODE_PRIVATE).edit().putString("cleaner_folder", folderUri.toString()).apply();
             } catch (RuntimeException ignored) { /* The live picker grant may still work. */ }
             startScan(folderUri);
+        } else if (code == PICK_FILES) {
+            if (result != RESULT_OK || data == null) return;
+            pickedUris.clear();
+            HashSet<Uri> distinct = new HashSet<>();
+            ClipData clips = data.getClipData();
+            if (clips != null) {
+                for (int i = 0; i < clips.getItemCount() && pickedUris.size() < MAX_ITEMS; i++) {
+                    Uri uri = clips.getItemAt(i).getUri();
+                    if (uri != null && distinct.add(uri)) pickedUris.add(uri);
+                }
+            }
+            Uri single = data.getData();
+            if (single != null && distinct.add(single) && pickedUris.size() < MAX_ITEMS) pickedUris.add(single);
+            int grant = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            for (Uri uri : pickedUris) {
+                try { getContentResolver().takePersistableUriPermission(uri, grant); }
+                catch (Exception ignored) { /* Picker permission remains usable for this session. */ }
+            }
+            if (pickedUris.isEmpty()) toast("No files were selected.");
+            else startScan(folderUri);
         } else if (code == CONFIRM_TRASH) {
             selected.clear();
             if (result == RESULT_OK) toast("Selected media moved to Android Trash.");
@@ -367,7 +427,7 @@ public final class StorageCleanerActivity extends Activity {
     private void startScan(Uri tree) {
         final boolean media = isMediaMode();
         final Uri target = media ? null : (tree != null ? tree : folderUri);
-        if (!media && target == null && !"ZIP copies".equals(mode)) { chooseFolder(); return; }
+        if (!media && target == null && pickedUris.isEmpty() && !"ZIP copies".equals(mode)) { chooseFolder(); return; }
         final String startedMode = mode;
         final int generation = ++scanGeneration;
         scanning = true;
@@ -384,8 +444,11 @@ public final class StorageCleanerActivity extends Activity {
         worker.execute(() -> {
             ArrayList<Entry> entries;
             try {
+                // Merge ZIPs that the app downloaded with ZIPs in a folder explicitly
+                // granted by Android; neither source hides the other.
                 entries = media ? enumerateMedia(startedMode) :
-                        target == null && "ZIP copies".equals(startedMode) ? enumerateTrackedZips() : enumerateTree(target, startedMode);
+                        "ZIP copies".equals(startedMode) ? enumerateZipsFromGrantedSources(target)
+                                : enumerateFolderAndPickedFiles(target, startedMode);
                 int count = entries.size();
                 ArrayList<Entry> matches;
                 if ("ZIP copies".equals(startedMode)) {
@@ -450,7 +513,11 @@ public final class StorageCleanerActivity extends Activity {
         if (manager == null) return zips;
         for (DownloadStore.Item saved : DownloadStore.list(this)) {
             if (zips.size() >= MAX_ITEMS) break;
-            if (!saved.title.toLowerCase(Locale.ROOT).endsWith(".zip")) continue;
+            // Some servers send ZIP archives without a .zip extension.
+            boolean zipNamed = saved.title.toLowerCase(Locale.ROOT).endsWith(".zip");
+            boolean zipMime = "application/zip".equalsIgnoreCase(saved.mime)
+                    || "application/x-zip-compressed".equalsIgnoreCase(saved.mime);
+            if (!zipNamed && !zipMime) continue;
             try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(saved.id))) {
                 if (cursor == null || !cursor.moveToFirst()) continue;
                 int status = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
@@ -466,6 +533,67 @@ public final class StorageCleanerActivity extends Activity {
             } catch (Exception ignored) { /* A download can be removed outside this app. */ }
         }
         return zips;
+    }
+
+    /** Read a user-selected set of individual documents without scanning device-wide storage. */
+    private ArrayList<Entry> enumeratePickedFiles(String selectedMode) {
+        ArrayList<Entry> results = new ArrayList<>();
+        for (Uri uri : new ArrayList<>(pickedUris)) {
+            if (results.size() >= MAX_ITEMS || Thread.currentThread().isInterrupted()) break;
+            String title = null;
+            long size = 0;
+            try (Cursor c = getContentResolver().query(uri,
+                    new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
+                if (c != null && c.moveToFirst()) {
+                    int nameCol = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                    int sizeCol = c.getColumnIndex(OpenableColumns.SIZE);
+                    if (nameCol >= 0) title = c.getString(nameCol);
+                    if (sizeCol >= 0 && !c.isNull(sizeCol)) size = Math.max(0, c.getLong(sizeCol));
+                }
+            } catch (Exception ignored) { continue; }
+            if (title == null) continue;
+            String lower = title.toLowerCase(Locale.ROOT);
+            String mime = "";
+            try { mime = getContentResolver().getType(uri); } catch (Exception ignored) {}
+            if ("ZIP copies".equals(selectedMode) && !lower.endsWith(".zip")
+                    && !"application/zip".equalsIgnoreCase(mime)
+                    && !"application/x-zip-compressed".equalsIgnoreCase(mime)) continue;
+            if ("Junk review".equals(selectedMode) && !CleanerFingerprint.isPotentialJunkName(lower)) continue;
+            if (isDuplicateMode(selectedMode) && size <= 0) continue;
+            DocumentFile file = DocumentFile.fromSingleUri(this, uri);
+            boolean writable = file != null && file.canWrite();
+            Entry entry = new Entry(uri, title, size, false, writable);
+            entry.note = "Individually selected file";
+            results.add(entry);
+        }
+        return results;
+    }
+
+    private ArrayList<Entry> enumerateFolderAndPickedFiles(Uri chosenFolder, String selectedMode) {
+        ArrayList<Entry> results = chosenFolder == null ? new ArrayList<>() : enumerateTree(chosenFolder, selectedMode);
+        Set<String> known = new HashSet<>();
+        for (Entry item : results) known.add(item.key());
+        for (Entry item : enumeratePickedFiles(selectedMode)) {
+            if (results.size() >= MAX_ITEMS) break;
+            if (known.add(item.key())) results.add(item);
+        }
+        return results;
+    }
+
+    /** Include app downloads, accessible folder ZIPs, and individually picked ZIP files. */
+    private ArrayList<Entry> enumerateZipsFromGrantedSources(Uri chosenFolder) {
+        ArrayList<Entry> all = enumerateTrackedZips();
+        Set<String> knownUris = new HashSet<>();
+        for (Entry item : all) knownUris.add(item.key());
+        ArrayList<Entry> userFiles = enumerateFolderAndPickedFiles(chosenFolder, "ZIP copies");
+        for (Entry item : userFiles) {
+            if (all.size() >= MAX_ITEMS) break;
+            if (knownUris.add(item.key())) {
+                if (item.note.isEmpty()) item.note = "ZIP in selected folder";
+                all.add(item);
+            }
+        }
+        return all;
     }
 
     private static final class FolderNode {
@@ -552,17 +680,40 @@ public final class StorageCleanerActivity extends Activity {
         status.setText(scannedCount + " checked · " + visible.size() +
                 ("ZIP copies".equals(mode) ? " ZIP files" : isDuplicateMode() ? " matching copies" : " files"));
         if (visible.isEmpty()) {
-            content.addView(panel("No files found", "ZIPs downloaded in this app appear automatically. For other files, choose a folder you can access."));
+            String help;
+            if ("File copies".equals(mode))
+                help = "This scan checked " + scannedCount + " files but found no identical copies. To see every accessible file, choose All files above.";
+            else if ("ZIP copies".equals(mode))
+                help = "No ZIP archives found in Shorts Browser downloads"
+                        + (folderUri == null ? ". Choose a folder or individual ZIP files." : " or the selected folder. Try selecting ZIPs directly.");
+            else if ("Manual".equals(mode))
+                help = "No readable files were found in your selected folder or documents. Choose another folder or pick files directly.";
+            else help = "No matching files were found here. Choose another folder or check the file-access permission.";
+            content.addView(panel("No matching files", help));
         } else {
+            if (!isMediaMode()) {
+                content.addView(panel("Scan scope", "Showing " + visible.size() + " items from "
+                        + ("ZIP copies".equals(mode) ?
+                            (folderUri == null ? "app downloads and individually chosen files" : "app downloads and your selected folder or files")
+                            : "the folder and/or individual documents you selected")
+                        + ". Android does not allow silent access to all phone folders."));
+            }
             content.addView(panel("Review files", isDuplicateMode() ?
                     "Extra copies can be selected together. One file per matching group stays unselected." :
                     "Select only the files you want to remove."));
             LinearLayout bulk = new LinearLayout(this);
             bulk.setGravity(Gravity.CENTER_VERTICAL);
-            TextView selectAll = button(isDuplicateMode() ? "Select all extras" : "Select all");
-            selectAll.setContentDescription("Select files for review");
-            selectAll.setOnClickListener(v -> { feedback(v); selectExtraCopies(); });
-            bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
+            // Bulk selection for unrelated files is too easy to misuse. In duplicate
+            // modes we can safely preserve one file in each verified matching group.
+            if (isDuplicateMode()) {
+                TextView selectAll = button("Select all extras");
+                selectAll.setContentDescription("Select only extra copies, leaving one matching file");
+                selectAll.setOnClickListener(v -> { feedback(v); selectExtraCopies(); });
+                bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
+            } else {
+                TextView hint = text("Select files individually", 12, MUTED, false);
+                bulk.addView(hint, new LinearLayout.LayoutParams(0, dp(48), 1));
+            }
             TextView clear = button("Clear");
             clear.setBackground(touchBackground(SURFACE, 14));
             clear.setTextColor(TEXT);
@@ -575,7 +726,7 @@ public final class StorageCleanerActivity extends Activity {
             content.addView(bulk, bulkParams);
             for (Entry entry : visible) addResult(entry);
         }
-        TextView rescan = button(isMediaMode() ? "Scan again" : "Change folder");
+        TextView rescan = button(isMediaMode() ? "Scan again" : "Scan another folder");
         rescan.setOnClickListener(v -> {
             feedback(v);
             if (isMediaMode()) checkMediaAccessAndScan(); else chooseFolder();
@@ -583,22 +734,60 @@ public final class StorageCleanerActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(47));
         lp.topMargin = dp(12);
         content.addView(rescan, lp);
+        if (!isMediaMode()) addFilePickerShortcut();
         updateSelectionBar();
         animateContent();
     }
 
     private void addResult(Entry entry) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.HORIZONTAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(10), dp(7), dp(8), dp(7));
+        tile.setBackground(touchBackground(SURFACE, 14));
+        ImageView preview = new ImageView(this);
+        preview.setBackground(shape(Color.rgb(34, 40, 51), 11));
+        String kind = previewKind(entry.title);
+        int fallback = "video".equals(kind) ? R.drawable.ic_file_video :
+                "audio".equals(kind) ? R.drawable.ic_file_audio : R.drawable.ic_file_document;
+        // Avoid generating hundreds of thumbnails in a large folder at once.
+        if (resultChecks.size() < MAX_INLINE_PREVIEWS)
+            MediaPreviewCache.bind(this, preview, entry.uri, kind, entry.size, fallback);
+        else {
+            preview.setImageResource(fallback);
+            preview.setPadding(dp(12), dp(12), dp(12), dp(12));
+            preview.setColorFilter(GOLD);
+        }
+        tile.addView(preview, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        LinearLayout meta = new LinearLayout(this);
+        meta.setOrientation(LinearLayout.VERTICAL);
+        TextView filename = text(entry.title, 12, TEXT, true);
+        filename.setMaxLines(2);
+        filename.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        meta.addView(filename);
+        String sub = humanBytes(entry.size) + (entry.note.isEmpty() ? "" : " · " + entry.note);
+        TextView subLabel = text(sub, 10, MUTED, false);
+        subLabel.setMaxLines(2);
+        subLabel.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
+        subParams.topMargin = dp(4);
+        meta.addView(subLabel, subParams);
+        LinearLayout.LayoutParams metaParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        metaParams.leftMargin = dp(10);
+        tile.addView(meta, metaParams);
         CheckBox item = new CheckBox(this);
-        item.setText(entry.title + "\n" + humanBytes(entry.size) + " · " + entry.note);
-        item.setTextSize(13);
-        item.setTextColor(TEXT);
-        item.setMaxLines(4);
-        item.setEllipsize(TextUtils.TruncateAt.END);
-        item.setPadding(dp(11), dp(10), dp(11), dp(10));
+        item.setText("");
+        item.setContentDescription("Select " + entry.title + " for review");
         item.setButtonTintList(ColorStateList.valueOf(GOLD));
-        item.setBackground(touchBackground(SURFACE, 14));
         item.setEnabled(entry.writable);
-        if (!entry.writable) item.setAlpha(.50f);
+        item.setMinWidth(dp(48));
+        item.setMinHeight(dp(48));
+        tile.addView(item, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        if (!entry.writable) {
+            tile.setAlpha(.55f);
+            subLabel.setText(sub + " · read-only");
+        }
+        tile.setOnClickListener(v -> { if (item.isEnabled()) item.setChecked(!item.isChecked()); });
         item.setOnCheckedChangeListener((button, checked) -> {
             if (syncingChecks) return;
             feedback(button);
@@ -607,8 +796,17 @@ public final class StorageCleanerActivity extends Activity {
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, dp(7), 0, 0);
-        content.addView(item, lp);
+        content.addView(tile, lp);
         resultChecks.add(item);
+    }
+
+    private static String previewKind(String title) {
+        String name = title == null ? "" : title.toLowerCase(Locale.ROOT);
+        if (name.matches(".*\\.(mp4|m4v|mov|mkv|webm|3gp|avi)$")) return "video";
+        if (name.matches(".*\\.(mp3|m4a|aac|flac|wav|ogg|opus)$")) return "audio";
+        if (name.endsWith(".pdf")) return "pdf";
+        if (name.endsWith(".epub")) return "epub";
+        return "file";
     }
 
     private void selectExtraCopies() {
@@ -674,28 +872,105 @@ public final class StorageCleanerActivity extends Activity {
         }
         long bytes = 0;
         for (Entry item : chosen) bytes += item.size;
-        String operation = isMediaMode() && Build.VERSION.SDK_INT >= 30 ?
-                "move to Android Trash" : "permanently delete";
-        StringBuilder preview = new StringBuilder();
-        for (int i = 0; i < Math.min(4, chosen.size()); i++) {
-            preview.append("\n• ").append(chosen.get(i).title);
-        }
-        if (chosen.size() > 4) preview.append("\n… and ").append(chosen.size() - 4).append(" more");
+        final boolean useAndroidTrash = isMediaMode() && Build.VERSION.SDK_INT >= 30;
         if (isMediaMode() && Build.VERSION.SDK_INT < 30) {
             new AlertDialog.Builder(this).setTitle("Use Android's file manager")
                     .setMessage("Media deletion from this screen needs Android 11 or newer. Older Android versions can use their Files app to remove selected media.")
                     .setPositiveButton("OK", null).show();
             return;
         }
+        // Structured review screen: files and risk are separate, not one large message.
+        LinearLayout review = new LinearLayout(this);
+        review.setOrientation(LinearLayout.VERTICAL);
+        review.setPadding(dp(20), dp(8), dp(20), dp(4));
+        LinearLayout totals = new LinearLayout(this);
+        totals.setGravity(Gravity.CENTER_VERTICAL);
+        totals.addView(reviewMetric("FILES", String.valueOf(chosen.size())),
+                new LinearLayout.LayoutParams(0, dp(78), 1f));
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(dp(9), dp(1));
+        totals.addView(new View(this), gap);
+        totals.addView(reviewMetric("SELECTED SIZE", humanBytes(bytes)),
+                new LinearLayout.LayoutParams(0, dp(78), 1f));
+        review.addView(totals);
+
+        TextView operationHeading = text("WHAT HAPPENS NEXT", 10, MUTED, true);
+        LinearLayout.LayoutParams operationLp = new LinearLayout.LayoutParams(-1, -2);
+        operationLp.topMargin = dp(15);
+        review.addView(operationHeading, operationLp);
+        TextView operationText = text(useAndroidTrash ? "Move to Android Trash" : "Permanently delete files", 14,
+                useAndroidTrash ? GOLD : Color.rgb(243, 162, 124), true);
+        operationText.setPadding(dp(12), dp(11), dp(12), dp(11));
+        operationText.setBackground(shape(SURFACE, 11));
+        LinearLayout.LayoutParams operationBox = new LinearLayout.LayoutParams(-1, -2);
+        operationBox.topMargin = dp(6);
+        review.addView(operationText, operationBox);
+
+        TextView filesHeading = text("SELECTED FILES", 10, MUTED, true);
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(-1, -2);
+        headingLp.topMargin = dp(15);
+        headingLp.bottomMargin = dp(4);
+        review.addView(filesHeading, headingLp);
+        ScrollView selectedScroll = new ScrollView(this);
+        selectedScroll.setFillViewport(false);
+        LinearLayout fileList = new LinearLayout(this);
+        fileList.setOrientation(LinearLayout.VERTICAL);
+        for (int fileIndex = 0; fileIndex < Math.min(30, chosen.size()); fileIndex++) {
+            Entry file = chosen.get(fileIndex);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(11), dp(9), dp(11), dp(9));
+            row.setBackground(shape(SURFACE, 10));
+            TextView dot = text("•", 18, GOLD, true);
+            row.addView(dot, new LinearLayout.LayoutParams(dp(19), -2));
+            LinearLayout labels = new LinearLayout(this);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            TextView title = text(file.title, 12, TEXT, true);
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            labels.addView(title);
+            labels.addView(text(humanBytes(file.size), 10, MUTED, false));
+            row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams fileLp = new LinearLayout.LayoutParams(-1, -2);
+            fileLp.topMargin = dp(5);
+            fileList.addView(row, fileLp);
+        }
+        if (chosen.size() > 30) {
+            TextView more = text("+ " + (chosen.size() - 30) + " more selected files", 11, MUTED, true);
+            more.setPadding(dp(10), dp(9), dp(10), dp(9));
+            fileList.addView(more);
+        }
+        selectedScroll.addView(fileList);
+        review.addView(selectedScroll, new LinearLayout.LayoutParams(-1, dp(165)));
+        String warning = useAndroidTrash ?
+                "Android will request approval. Where supported, recover items later from your Files or Gallery Trash." :
+                "These files may not be recoverable. Check the names and keep backups of anything important.";
+        TextView note = text(warning, 11, MUTED, false);
+        note.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
+        noteLp.topMargin = dp(12);
+        noteLp.bottomMargin = dp(5);
+        review.addView(note, noteLp);
         new AlertDialog.Builder(this).setTitle("Review " + chosen.size() + " selected file(s)")
-                .setMessage("Selected size: " + humanBytes(bytes) + "\nAction: " + operation + "\n" + preview + "\n\n" +
-                        (isMediaMode() ? "Android will ask before moving media to Trash. To restore later, use your phone's Files or Gallery Trash where supported." :
-                                "Folder files may be removed permanently. There may be no Undo. Keep backups of anything important."))
+                .setView(review)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton(isMediaMode() ? "Continue to Android" : "Delete selected", (d, w) -> {
-                    if (isMediaMode()) requestMediaTrash(chosen);
+                .setPositiveButton(useAndroidTrash ? "Continue to Android" : "Delete selected", (d, w) -> {
+                    if (useAndroidTrash) requestMediaTrash(chosen);
                     else deleteChosenFolderFiles(chosen);
                 }).show();
+    }
+
+    private LinearLayout reviewMetric(String label, String value) {
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
+        block.setGravity(Gravity.CENTER_VERTICAL);
+        block.setPadding(dp(13), dp(9), dp(12), dp(9));
+        block.setBackground(shape(SURFACE, 12));
+        block.addView(text(label, 9, MUTED, true));
+        TextView figure = text(value, 19, GOLD, true);
+        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
+        fp.topMargin = dp(3);
+        block.addView(figure, fp);
+        return block;
     }
 
     private void requestMediaTrash(List<Entry> chosen) {
@@ -711,6 +986,7 @@ public final class StorageCleanerActivity extends Activity {
     private void deleteChosenFolderFiles(List<Entry> chosen) {
         final int generation = ++scanGeneration;
         final Uri approvedFolder = folderUri;
+        final ArrayList<Uri> approvedPicked = new ArrayList<>(pickedUris);
         scanning = true;
         status.setText("Deleting approved files…");
         updateSelectionBar();
@@ -729,7 +1005,8 @@ public final class StorageCleanerActivity extends Activity {
                         }
                     } else {
                         // The approved folder and scanned file must still match before deletion.
-                        if (approvedFolder == null || !approvedFolder.equals(folderUri)) { changed++; continue; }
+                        if ((approvedFolder == null || !approvedFolder.equals(folderUri))
+                                && !approvedPicked.contains(item.uri)) { changed++; continue; }
                         DocumentFile current = DocumentFile.fromSingleUri(this, item.uri);
                         if (current == null || !current.exists() || !current.isFile() || !current.canWrite()) {
                             changed++; continue;

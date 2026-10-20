@@ -96,8 +96,8 @@ class Experience92Tests(unittest.TestCase):
 
     def test_cleaner_review_list_and_android_trash(self):
         cleaner = src('StorageCleanerActivity.java')
-        self.assertIn('preview.append("\\n• ")', cleaner)
-        self.assertIn('"Folder files may be removed permanently.', cleaner)
+        self.assertIn('fileList.addView(row, fileLp);', cleaner)
+        self.assertIn('These files may not be recoverable.', cleaner)
         self.assertIn('MediaStore.createTrashRequest', cleaner)
         self.assertIn('selected.clear()', cleaner)
 
@@ -121,8 +121,8 @@ class Experience92Tests(unittest.TestCase):
     def test_version_and_permissions(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('versionCode 31', gradle)
-        self.assertIn('versionName "9.5.6"', gradle)
+        self.assertIn('versionCode 32', gradle)
+        self.assertIn('versionName "9.5.7"', gradle)
         self.assertIn('minSdk 24', gradle)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', manifest)
         self.assertNotIn('android.permission.CAMERA', manifest)

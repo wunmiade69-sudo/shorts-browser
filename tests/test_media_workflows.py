@@ -76,7 +76,7 @@ class MediaWorkflowTests(unittest.TestCase):
         self.assertIn('new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)', video)
         self.assertIn('Gravity.TOP | Gravity.CENTER_HORIZONTAL', video)
         self.assertIn('renderedWidth', video)
-        self.assertIn('handler.postDelayed(hideControls, CONTROLS_TIMEOUT_MS)', video)  # v9.5.6 hides controls after playback starts
+        self.assertIn('handler.postDelayed(hideControls, CONTROLS_TIMEOUT_MS)', video)  # v9.5.7 hides controls after playback starts
         self.assertIn('getVideoWidth()', video)
         self.assertIn('getVideoHeight()', video)
         self.assertIn('addOnLayoutChangeListener', video)

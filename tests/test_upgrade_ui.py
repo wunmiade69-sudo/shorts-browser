@@ -25,7 +25,7 @@ class CleanerAndUpdateChecks(unittest.TestCase):
             self.assertIn(text,self.cleaner)
 
     def test_cleaner_requires_confirmation_and_keeps_copy(self):
-        for text in ('selected.clear()', 'Deselect at least one copy', 'createTrashRequest', 'DocumentsContract.deleteDocument','setPositiveButton(isMediaMode()'):
+        for text in ('selected.clear()', 'Deselect at least one copy', 'createTrashRequest', 'DocumentsContract.deleteDocument','setPositiveButton(useAndroidTrash ?'):
             self.assertIn(text,self.cleaner)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE',self.cleaner)
 
@@ -55,7 +55,7 @@ class CleanerAndUpdateChecks(unittest.TestCase):
     def test_min_android_and_version_bump(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         self.assertIn('minSdk 24',gradle)
-        self.assertIn('versionCode 31',gradle)
-        self.assertIn('versionName "9.5.6"',gradle)
+        self.assertIn('versionCode 32',gradle)
+        self.assertIn('versionName "9.5.7"',gradle)
 
 if __name__=='__main__': unittest.main()
