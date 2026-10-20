@@ -66,8 +66,8 @@ fi
         root = ET.parse(icon).getroot()
         paths = root.findall("path")
         self.assertGreaterEqual(len(paths), 4)
-        self.assertIn("#C5962E", icon.read_text())
-        self.assertIn("#EEC45A", icon.read_text())
+        self.assertIn("#D4A84F", icon.read_text())
+        self.assertIn("#E7C774", icon.read_text())
 
     def test_video_player_accessible_controls(self):
         src = (JAVA_SRC / "VideoPlayerActivity.java").read_text()

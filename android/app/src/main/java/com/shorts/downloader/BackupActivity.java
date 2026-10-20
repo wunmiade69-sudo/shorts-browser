@@ -23,7 +23,7 @@ import java.nio.charset.StandardCharsets;
 /** Export/import non-sensitive settings and saved links via Android's document picker. */
 public final class BackupActivity extends Activity {
     private static final int EXPORT = 701, IMPORT = 702, MAX_BACKUP = 1024 * 1024;
-    private static final int BG = Color.rgb(11, 13, 19), GOLD = Color.rgb(236, 187, 75);
+    private static final int BG = Color.rgb(15, 17, 21), GOLD = Color.rgb(212, 168, 79);
     private static final String PREF = "shorts_browser";
     private static final String MUSIC = "shorts_music_collections";
 

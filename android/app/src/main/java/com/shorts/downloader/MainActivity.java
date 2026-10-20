@@ -98,8 +98,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(11, 13, 19));
-        getWindow().setNavigationBarColor(Color.rgb(11, 13, 19));
+        getWindow().setStatusBarColor(Color.rgb(15, 17, 21));
+        getWindow().setNavigationBarColor(Color.rgb(15, 17, 21));
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
@@ -107,14 +107,14 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(11, 13, 19));
+        root.setBackgroundColor(Color.rgb(15, 17, 21));
         setContentView(root);
 
         browserBar = new LinearLayout(this);
         browserBar.setOrientation(LinearLayout.HORIZONTAL);
         browserBar.setGravity(Gravity.CENTER_VERTICAL);
         browserBar.setPadding(dp(4), dp(5), dp(4), dp(5));
-        browserBar.setBackgroundColor(Color.rgb(20, 23, 32));
+        browserBar.setBackgroundColor(Color.rgb(23, 27, 34));
         root.addView(browserBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(54)));
 
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         addressInput.setSelectAllOnFocus(true);
         addressInput.setPadding(dp(11), 0, dp(7), 0);
         GradientDrawable addressBackground = new GradientDrawable();
-        addressBackground.setColor(Color.rgb(27, 32, 44));
+        addressBackground.setColor(Color.rgb(34, 40, 51));
         addressBackground.setCornerRadius(dp(13));
         addressBackground.setStroke(dp(1), Color.rgb(48, 55, 70));
         addressInput.setBackground(addressBackground);
@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
 
     private WebView createConfiguredWebView() {
         WebView view = new WebView(this);
-        view.setBackgroundColor(Color.rgb(11, 13, 19));
+        view.setBackgroundColor(Color.rgb(15, 17, 21));
         // Block cross-site cookies by default; website sign-in can require the opt-out.
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, !blockThirdPartyCookies());
         WebSettings settings = view.getSettings();
@@ -399,6 +399,15 @@ public class MainActivity extends Activity {
             webView.loadUrl(target.toString());
             return;
         }
+        if ("focussearch".equals(action)) {
+            addressInput.requestFocus();
+            addressInput.selectAll();
+            android.view.inputmethod.InputMethodManager keyboard =
+                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+            if (keyboard != null) keyboard.showSoftInput(addressInput,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            return;
+        }
         if ("library".equals(action)) {
             Intent intent = new Intent(this, LibraryActivity.class);
             String section = command.getQueryParameter("section");
@@ -545,7 +554,7 @@ public class MainActivity extends Activity {
 
     private void showTabsDialog() {
         if (webTabs.isEmpty()) { createNewTab(HOME_URL); return; }
-        final int panel = Color.rgb(17, 21, 30);
+        final int panel = Color.rgb(23, 27, 34);
         final int card = Color.rgb(28, 34, 46);
         final int line = Color.rgb(45, 52, 66);
         final int ink = Color.rgb(242, 244, 248);
@@ -690,13 +699,13 @@ public class MainActivity extends Activity {
 
     private void showBrowserMenu() {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
-                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab"};
+                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history"};
+                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(panelShape(Color.rgb(17, 21, 30), 22));
+        sheet.setBackground(panelShape(Color.rgb(23, 27, 34), 22));
         sheet.setPadding(dp(18), dp(17), dp(18), dp(15));
         TextView heading = sheetText("Browser menu", 20, Color.rgb(246, 247, 251));
         heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
@@ -713,7 +722,7 @@ public class MainActivity extends Activity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(14), dp(11), dp(14), dp(11));
-            row.setBackground(panelShape(Color.rgb(29, 35, 47), 13));
+            row.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
             row.addView(sheetText(actions[i], 15, Color.rgb(240, 243, 249)));
             row.addView(sheetText(details[i], 11, Color.rgb(149, 159, 177)));
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
@@ -734,6 +743,7 @@ public class MainActivity extends Activity {
                     case 6: toggleDesktopMode(); break;
                     case 7: showSiteSettings(); break;
                     case 8: openPrivateBrowsing(); break;
+                    case 9: showDirectDownloadPrompt(); break;
                     default: break;
                 }
             });
@@ -836,7 +846,7 @@ public class MainActivity extends Activity {
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(18), dp(18), dp(18), dp(18));
-        sheet.setBackground(panelShape(Color.rgb(17, 21, 30), 22));
+        sheet.setBackground(panelShape(Color.rgb(23, 27, 34), 22));
         TextView heading = sheetText(title, 20, Color.rgb(242, 244, 248));
         heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         sheet.addView(heading);
@@ -871,7 +881,7 @@ public class MainActivity extends Activity {
             card.addView(host);
             LinearLayout actions = new LinearLayout(this);
             actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            TextView open = sheetText("OPEN WEBSITE", 12, Color.rgb(242, 194, 82));
+            TextView open = sheetText("OPEN WEBSITE", 12, Color.rgb(212, 168, 79));
             open.setPadding(dp(9), dp(12), dp(9), dp(10));
             open.setContentDescription("Open " + name);
             actions.addView(open);
@@ -902,7 +912,7 @@ public class MainActivity extends Activity {
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.END);
         if (clearable && count > 0) {
-            TextView clear = sheetText("CLEAR HISTORY", 12, Color.rgb(242, 194, 82));
+            TextView clear = sheetText("CLEAR HISTORY", 12, Color.rgb(212, 168, 79));
             clear.setPadding(dp(10), dp(14), dp(10), dp(10));
             clear.setOnClickListener(v -> {
                 new AlertDialog.Builder(this).setTitle("Clear history?")
@@ -950,8 +960,9 @@ public class MainActivity extends Activity {
         final WebView current = webView;
         if (current == null || current.getUrl() == null || isTrustedAppPage(current.getUrl())) {
             new AlertDialog.Builder(this).setTitle("Page downloads")
-                    .setMessage("Search for a video, open its webpage, then tap ↓ beside the address bar. You can select files offered for direct download. A search-results page may not contain the actual video file.")
-                    .setPositiveButton("OK", null).show();
+                    .setMessage("Open a website with a download button, or paste a direct file link offered by the website.")
+                    .setPositiveButton("Paste file link", (d, w) -> showDirectDownloadPrompt())
+                    .setNegativeButton("Browse first", null).show();
             return;
         }
         Uri page = safeUri(current.getUrl());
@@ -962,8 +973,9 @@ public class MainActivity extends Activity {
             ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
             if (found.isEmpty()) {
                 new AlertDialog.Builder(this).setTitle("No direct downloads found")
-                        .setMessage("No directly downloadable files were found here. Open a video result's own webpage and tap ↓ again. Some sites only stream video and don't offer downloadable files; protected streams aren't supported.")
-                        .setPositiveButton("OK", null).show();
+                        .setMessage("No direct file link was exposed on this page. Try the website's Download/Save button, or paste a direct file link it provides. Streaming-only and protected media cannot be saved this way.")
+                        .setPositiveButton("Paste file link", (d, w) -> showDirectDownloadPrompt())
+                        .setNegativeButton("Close", null).show();
                 return;
             }
             showDownloadSelectionSheet(current, scannedUrl, found);
@@ -978,7 +990,7 @@ public class MainActivity extends Activity {
         final int GOLD = Color.rgb(239, 192, 81);
         final int WHITE = Color.rgb(242, 244, 248);
         final int MUTED = Color.rgb(158, 168, 184);
-        final int PANEL = Color.rgb(17, 21, 30);
+        final int PANEL = Color.rgb(23, 27, 34);
         final Dialog dialog = new Dialog(this);
 
         LinearLayout sheet = new LinearLayout(this);
@@ -1084,9 +1096,19 @@ public class MainActivity extends Activity {
         downloads.setTextSize(13);
         downloads.setAllCaps(false);
         downloads.setTextColor(WHITE);
-        downloads.setBackground(panelShape(Color.rgb(41, 48, 62), 13));
+        downloads.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
         downloads.setOnClickListener(v -> { dialog.dismiss(); openLibrary("downloads"); });
         sheet.addView(downloads, new LinearLayout.LayoutParams(-1, dp(47)));
+        Button paste = new Button(this);
+        paste.setText("Paste direct file link");
+        paste.setTextSize(13);
+        paste.setAllCaps(false);
+        paste.setTextColor(WHITE);
+        paste.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
+        LinearLayout.LayoutParams pasteParams = new LinearLayout.LayoutParams(-1, dp(47));
+        pasteParams.topMargin = dp(8);
+        sheet.addView(paste, pasteParams);
+        paste.setOnClickListener(v -> { dialog.dismiss(); showDirectDownloadPrompt(); });
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(50));
         actionParams.topMargin = dp(9);
         sheet.addView(download, actionParams);
@@ -1099,12 +1121,15 @@ public class MainActivity extends Activity {
             int queued = 0;
             for (int i = 0; i < entries.size(); i++) {
                 if (!selected[i]) continue;
-                enqueueBrowserDownload(entries.get(i).url, source.getSettings().getUserAgentString(),
-                        null, null, pageUrl);
-                queued++;
+                PageMediaScanner.Entry file = entries.get(i);
+                String disposition = file.filenameHint.isEmpty() ? null
+                        : "attachment; filename=\"" + file.filenameHint + "\"";
+                if (enqueueBrowserDownload(file.url, source.getSettings().getUserAgentString(),
+                        disposition, file.mime, pageUrl)) queued++;
             }
             dialog.dismiss();
             if (queued > 0) openLibrary("downloads");
+            else toast("No downloads started. Check the link or storage permission.");
         });
 
         dialog.setContentView(sheet);
@@ -1137,19 +1162,58 @@ public class MainActivity extends Activity {
         return view;
     }
 
+    /** User-pasted link is saved only after explicit confirmation; no page scraping or login bypass. */
+    private void showDirectDownloadPrompt() {
+        final EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        field.setHint("https://example.com/video.mp4");
+        field.setSelectAllOnFocus(true);
+        int space = dp(18);
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setPadding(space, dp(4), space, dp(4));
+        wrap.addView(field, new LinearLayout.LayoutParams(-1, dp(52)));
+        new AlertDialog.Builder(this)
+                .setTitle("Download from link")
+                .setMessage("Paste a direct file URL supplied by the website. A webpage URL or streaming playlist is not a downloadable video file.")
+                .setView(wrap)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Download", (d, w) -> {
+                    String link = field.getText().toString().trim();
+                    Uri uri = safeUri(link);
+                    if (!isHttpPage(uri) || uri.getHost() == null || uri.getHost().isEmpty()
+                            || isStreamingPlaylist(uri)) {
+                        toast("Paste a valid direct HTTP or HTTPS file link, not a streaming playlist.");
+                        return;
+                    }
+                    String page = webView == null ? null : webView.getUrl();
+                    String agent = webView == null ? null : webView.getSettings().getUserAgentString();
+                    if (enqueueBrowserDownload(link, agent, null, null, page)) openLibrary("downloads");
+                }).show();
+    }
+
+    private boolean isStreamingPlaylist(Uri uri) {
+        String path = uri == null ? null : uri.getPath();
+        return path != null && path.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(m3u8|mpd)$");
+    }
+
     private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType) {
         enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType,
                 webView == null ? null : webView.getUrl());
     }
 
-    private void enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType, String pageUrl) {
+    private boolean enqueueBrowserDownload(String url, String userAgent, String contentDisposition, String mimeType, String pageUrl) {
         Uri uri = safeUri(url);
-        if (uri == null || !isHttpPage(uri)) { toast("This download link isn't supported."); return; }
+        if (uri == null || !isHttpPage(uri) || uri.getHost() == null || isStreamingPlaylist(uri)) {
+            toast("This isn't a supported direct file link.");
+            return false;
+        }
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_STORAGE);
             toast("Allow storage access, then tap the download link again.");
-            return;
+            return false;
         }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
@@ -1171,7 +1235,8 @@ public class MainActivity extends Activity {
             String cookies = CookieManager.getInstance().getCookie(url);
             if (cookies != null && !cookies.isEmpty()) request.addRequestHeader("Cookie", cookies);
             String referer = pageUrl;
-            if (referer != null && isHttpPage(safeUri(referer))) request.addRequestHeader("Referer", referer);
+            if (referer != null && isHttpPage(safeUri(referer)) && !isTrustedAppPage(referer))
+                request.addRequestHeader("Referer", referer);
             // Android DownloadManager does not overwrite existing file names. Give the
             // actual destination a unique suffix but keep the friendly title in-app.
             int dot = name.lastIndexOf('.');
@@ -1183,8 +1248,10 @@ public class MainActivity extends Activity {
             long id = manager.enqueue(request);
             DownloadStore.add(this, id, name, url, userAgent, mimeType, referer);
             toast("Download added. Open Library → Downloads to track it.");
+            return true;
         } catch (Exception e) {
-            toast("Could not start this download. Try the website's own download button.");
+            toast("Could not start the download. Check the URL, storage and network settings.");
+            return false;
         }
     }
 
@@ -1205,7 +1272,7 @@ public class MainActivity extends Activity {
     private void addBrowserButton(int iconRes, String description, boolean accent, Runnable action) {
         ImageButton button = new ImageButton(this);
         button.setImageResource(iconRes);
-        button.setColorFilter(accent ? Color.rgb(242, 194, 82) : Color.rgb(220, 224, 234));
+        button.setColorFilter(accent ? Color.rgb(212, 168, 79) : Color.rgb(220, 224, 234));
         button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
         button.setPadding(dp(11), dp(11), dp(11), dp(11));
         button.setContentDescription(description);

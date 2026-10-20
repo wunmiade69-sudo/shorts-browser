@@ -1,4 +1,4 @@
-# Shorts Browser 9.4.0 — Cleaner and update interface
+# Shorts Browser 9.5.1 — Cleaner and update interface
 
 - Six Cleaner tools remain on a single screen: Videos, Music, Files, ZIPs, Temp files and Choose files.
 - Native two-column/three-column rounded category cards replace cramped horizontal tabs.

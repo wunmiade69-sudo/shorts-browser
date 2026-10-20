@@ -41,7 +41,7 @@ public class BookReaderActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(11, 13, 19)); getWindow().setNavigationBarColor(Color.rgb(11, 13, 19));
+        getWindow().setStatusBarColor(Color.rgb(15, 17, 21)); getWindow().setNavigationBarColor(Color.rgb(15, 17, 21));
         Uri uri = getIntent().getData(); if (uri == null) { finish(); return; }
         String name = getIntent().getStringExtra("displayName"); if (name == null) name = "Book";
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(13, 15, 21)); setContentView(root);

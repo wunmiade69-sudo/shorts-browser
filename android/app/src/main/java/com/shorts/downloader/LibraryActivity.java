@@ -46,13 +46,13 @@ public class LibraryActivity extends Activity {
     private static final int REQ_MEDIA = 105;
     private static final int REQ_LEGACY_STORAGE = 106;
 
-    private final int bg = Color.rgb(11, 13, 19);
-    private final int card = Color.rgb(19, 23, 34);
-    private final int card2 = Color.rgb(27, 32, 44);
-    private final int line = Color.rgb(45, 52, 67);
-    private final int ink = Color.rgb(238, 240, 247);
-    private final int muted = Color.rgb(145, 155, 173);
-    private final int gold = Color.rgb(200, 151, 44);
+    private final int bg = Color.rgb(15, 17, 21);
+    private final int card = Color.rgb(23, 27, 34);
+    private final int card2 = Color.rgb(34, 40, 51);
+    private final int line = Color.rgb(48, 54, 68);
+    private final int ink = Color.rgb(245, 247, 250);
+    private final int muted = Color.rgb(167, 176, 188);
+    private final int gold = Color.rgb(212, 168, 79);
     private LinearLayout root;
     private LinearLayout content;
     private String section = "all";
@@ -123,7 +123,7 @@ public class LibraryActivity extends Activity {
         tabs.setPadding(0, 0, 0, dp(10));
         String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"downloads", "Downloads"}, {"cleaner", "Cleaner"}};
         for (String[] item : items) {
-            TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.WHITE : muted, section.equals(item[0]));
+            TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.rgb(23, 27, 34) : muted, section.equals(item[0]));
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(11), dp(10), dp(11), dp(10));
             tab.setBackground(round(section.equals(item[0]) ? gold : card2, section.equals(item[0]) ? gold : line, 12));
@@ -222,7 +222,7 @@ public class LibraryActivity extends Activity {
         for (int i = 0; i < sectionTabs.size(); i++) {
             boolean active = section.equals(sectionKeys.get(i));
             TextView tab = sectionTabs.get(i);
-            tab.setTextColor(active ? Color.rgb(19, 23, 34) : muted);
+            tab.setTextColor(active ? Color.rgb(23, 27, 34) : muted);
             tab.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
             tab.setBackground(round(active ? gold : card2, active ? gold : line, 12));
             tab.setSelected(active);
@@ -397,8 +397,59 @@ public class LibraryActivity extends Activity {
         else if (status == DownloadManager.STATUS_PAUSED) detail = pausedDownloadReason(reason);
         else if (status == DownloadManager.STATUS_PENDING) detail = "Waiting to start";
         else detail = "Not found · it may have been removed";
-        addAction(status == DownloadManager.STATUS_SUCCESSFUL ? "✓" : "↓", item.title, detail, () ->
+        // Keep download progress inside its own file card so status and actions stay together.
+        int percent = total > 0 ? (int) Math.min(100L, Math.max(0L, complete) * 100L / total) : -1;
+        addDownloadCard(item.title, detail, state, percent, () ->
                 showDownloadActions(manager, item, state, detail));
+    }
+
+    private void addDownloadCard(String filename, String detail, int state, int progress, Runnable action) {
+        LinearLayout cardView = new LinearLayout(this);
+        cardView.setOrientation(LinearLayout.VERTICAL);
+        cardView.setPadding(dp(14), dp(12), dp(14), dp(12));
+        cardView.setBackground(round(card, line, 16));
+        LinearLayout headline = new LinearLayout(this);
+        headline.setGravity(Gravity.CENTER_VERTICAL);
+        TextView icon = text(state == DownloadManager.STATUS_SUCCESSFUL ? "✓" :
+                state == DownloadManager.STATUS_FAILED ? "!" : "↓", 20,
+                state == DownloadManager.STATUS_SUCCESSFUL ? Color.rgb(83, 181, 122) :
+                state == DownloadManager.STATUS_FAILED ? Color.rgb(216, 92, 92) : gold, true);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(round(card2, line, 12));
+        headline.addView(icon, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView title = text(filename, 13, ink, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(title);
+        TextView sub = text(detail, 11, muted, false);
+        sub.setPadding(0, dp(5), 0, 0);
+        labels.addView(sub);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        textParams.setMargins(dp(12), 0, dp(9), 0);
+        headline.addView(labels, textParams);
+        headline.addView(text("›", 23, muted, false));
+        cardView.addView(headline);
+        if (state == DownloadManager.STATUS_RUNNING || state == DownloadManager.STATUS_PAUSED) {
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(
+                    this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(gold));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(line));
+            bar.setMax(100);
+            if (progress < 0) bar.setIndeterminate(true);
+            else bar.setProgress(progress);
+            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(-1, dp(7));
+            progressParams.setMargins(0, dp(13), 0, 0);
+            cardView.addView(bar, progressParams);
+        }
+        cardView.setClickable(true);
+        cardView.setFocusable(true);
+        cardView.setContentDescription(filename + ". " + detail + ". Tap for download actions.");
+        cardView.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); action.run(); });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 0, 0, dp(10));
+        content.addView(cardView, lp);
     }
 
     /** Actions are intentionally separate: hiding a history entry must never delete a file. */
@@ -605,7 +656,7 @@ public class LibraryActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(dp(12), dp(10), dp(10), dp(10));
         item.setBackground(round(card, line, 14));
-        TextView art = text("video".equals(kind) ? "▶" : "♫", 19, Color.rgb(236, 187, 75), true);
+        TextView art = text("video".equals(kind) ? "▶" : "♫", 19, Color.rgb(212, 168, 79), true);
         art.setGravity(Gravity.CENTER); art.setBackground(round(card2, line, 11));
         item.addView(art, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout detail = new LinearLayout(this); detail.setOrientation(LinearLayout.VERTICAL);
@@ -887,7 +938,7 @@ public class LibraryActivity extends Activity {
     }
     private void addAction(String symbol, String title, String subtitle, Runnable action) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(11), dp(10), dp(10), dp(10)); row.setBackground(round(card, line, 14));
-        TextView icon = text(symbol, 17, Color.rgb(193, 178, 255), true); icon.setGravity(Gravity.CENTER); icon.setBackground(round(card2, line, 10)); row.addView(icon, new LinearLayout.LayoutParams(dp(41), dp(41)));
+        TextView icon = text(symbol, 17, Color.rgb(79, 163, 165), true); icon.setGravity(Gravity.CENTER); icon.setBackground(round(card2, line, 10)); row.addView(icon, new LinearLayout.LayoutParams(dp(41), dp(41)));
         LinearLayout details = new LinearLayout(this); details.setOrientation(LinearLayout.VERTICAL); details.addView(text(title, 12, ink, true)); TextView sub = text(subtitle, 10, muted, false); sub.setPadding(0, dp(4), 0, 0); details.addView(sub);
         LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f); detailsLp.setMargins(dp(11), 0, dp(8), 0); row.addView(details, detailsLp); row.addView(text("›", 23, muted, false));
         row.setOnClickListener(v -> action.run()); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.setMargins(0, 0, 0, dp(8)); content.addView(row, lp);

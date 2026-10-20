@@ -21,7 +21,7 @@ class MediaWorkflowTests(unittest.TestCase):
     def test_page_media_scan_explicit_and_direct_only(self):
         scanner = source('PageMediaScanner.java')
         main = source('MainActivity.java')
-        self.assertIn('document.querySelectorAll', scanner)
+        self.assertIn('doc.querySelectorAll', scanner)
         self.assertIn("a[href],video[src],audio[src],source[src]", scanner)
         self.assertIn('MAX_RESULTS = 40', scanner)
         self.assertIn('currentSrc', scanner)

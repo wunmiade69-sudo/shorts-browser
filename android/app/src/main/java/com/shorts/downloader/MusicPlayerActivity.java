@@ -41,11 +41,11 @@ import java.util.Locale;
 
 /** UI for local music, with playback owned by MusicPlaybackService while the app is backgrounded. */
 public final class MusicPlayerActivity extends Activity {
-    private static final int BG = Color.rgb(11, 13, 19);
-    private static final int INK = Color.rgb(242, 243, 248);
-    private static final int MUTED = Color.rgb(148, 157, 174);
-    private static final int GOLD = Color.rgb(236, 187, 75);
-    private static final int SURFACE = Color.rgb(30, 35, 47);
+    private static final int BG = Color.rgb(15, 17, 21);
+    private static final int INK = Color.rgb(245, 247, 250);
+    private static final int MUTED = Color.rgb(167, 176, 188);
+    private static final int GOLD = Color.rgb(212, 168, 79);
+    private static final int SURFACE = Color.rgb(34, 40, 51);
     private final Handler handler = new Handler(Looper.getMainLooper());
     private boolean closed;
     private boolean seeking;

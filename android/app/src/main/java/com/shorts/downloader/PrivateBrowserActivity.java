@@ -24,8 +24,8 @@ import android.widget.Toast;
 public final class PrivateBrowserActivity extends Activity {
     private WebView browser;
     private EditText address;
-    private static final int BG = Color.rgb(11, 13, 19);
-    private static final int GOLD = Color.rgb(236, 187, 75);
+    private static final int BG = Color.rgb(15, 17, 21);
+    private static final int GOLD = Color.rgb(212, 168, 79);
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -59,7 +59,7 @@ public final class PrivateBrowserActivity extends Activity {
         address.setImeOptions(EditorInfo.IME_ACTION_GO);
         address.setSelectAllOnFocus(true);
         GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setColor(Color.rgb(27, 32, 44)); inputBg.setCornerRadius(dp(12));
+        inputBg.setColor(Color.rgb(34, 40, 51)); inputBg.setCornerRadius(dp(12));
         address.setBackground(inputBg);
         address.setPadding(dp(10), 0, dp(10), 0);
         bar.addView(address, new LinearLayout.LayoutParams(0, dp(44), 1));

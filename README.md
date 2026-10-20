@@ -1,8 +1,22 @@
-# Shorts Browser 9.4.0
+# Shorts Browser 9.5.1
 
 The v9.3 release introduced private tabs (Android 9+), Wi-Fi-only download preference, local-video Picture-in-Picture (Android 8+) and optional SRT subtitles, a storage overview and large-file review, a Library music mini-player, queue reordering and playlist search, and backup/restore of bookmarks and saved music lists. It also adds opt-in publication of consistently signed APK updates via GitHub Releases. See `V9_3_RELEASE_NOTES.md` and `RELEASE_UPDATES_GUIDE.md` for supported devices and important limitations.
 
-## New in v9.4.0 — safer downloads, cleaner rechecks, privacy controls and diagnostics
+## New in v9.5.1 — direct download reliability
+
+Improved download link detection from site-provided buttons, media tags, page metadata and same-origin frames; added a paste-link action and truthful queue reporting. See `V9_5_1_DOWNLOAD_FIX.md`.
+
+## v9.5.0 — visual experience
+
+The home screen now has a distinct **Shorts Browser** charcoal-and-gold design, clear Explore cards (Downloads, Music, Videos and Cleaner), quick website links, and an accessible four-item start-page navigation bar. The single native address field remains the source of truth for searches. Tap the prominent home search card to focus it instead of creating a second search field.
+
+A three-step **first-launch guide** introduces browsing, the Library and privacy. It is skippable, saves completion only on the device and can be reopened with **Guide** beside the logo. Android's window background displays the updated app icon while the native browser activity starts; this is a static native splash, not a separate login flow. The updated icon, splash, Java native activity surfaces, dark dialogs and Settings use the coordinated charcoal/amber/teal palette. Light-mode styling remains available for the WebView home/settings pages.
+
+The four bottom shortcuts appear on the app's bundled start page; external websites remain full-page, with the native top address/tabs/menu controls. The Library, downloads, Cleaner, native music/video players, browser privacy and signed-release preparation retain their pre-existing implementations. No extra runtime, broad storage access or account requirement was added.
+
+See `V9_5_RELEASE_NOTES.md` for checks and limitations. APK compilation and real-device usability require a GitHub Actions build and phone tests.
+
+## Previously in v9.4.0 — safer downloads, cleaner rechecks, privacy controls and diagnostics
 
 The v9.4 update separates **Remove from list** (keeps the file and running transfer), **Cancel download** (stops an unfinished transfer), and **Delete downloaded file** (requires a separate, explicit confirmation). The Downloads screen also explains Wi-Fi/network pauses and common HTTP errors.
 
@@ -28,7 +42,7 @@ Standalone, **Node.js-free Android browser** with local video, music, PDF and bo
 
 - **Search:** Use the editable address bar at the top of the browser. Choose its search provider under **Settings → Search engine**.
 - **Browse:** Home shortcuts and recently visited websites.
-- **Library:** The persistent Library button opens the native file library; the six tabs are All, Videos, Music, PDFs & books, Downloads, and Cleaner. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
+- **Library:** The start-page Library button opens the native file library; the six tabs are All, Videos, Music, PDFs & books, Downloads, and Cleaner. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
 - **Settings:** Change theme/search provider and manage browsing data. Theme switching is controlled in Settings, not repeated on the home page.
 - **Tabs:** The tabs button opens a visual grid of page previews, with New tab and Close current actions.
 - **Browser menu:** Home, Forward, Reload, Save bookmark, Bookmarks, History, and desktop/mobile site mode. Library is accessed from the persistent bottom navigation, not repeated in the menu.

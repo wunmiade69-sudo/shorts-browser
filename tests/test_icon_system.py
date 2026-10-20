@@ -64,7 +64,7 @@ class IconSystemTests(unittest.TestCase):
         self.assertIn('selectAll.setOnCheckedChangeListener', src)
         self.assertIn('download.setEnabled(count > 0)', src)
         self.assertIn('pageUrl.equals(source.getUrl())', src)
-        self.assertIn('enqueueBrowserDownload(entries.get(i).url', src)
+        self.assertIn('enqueueBrowserDownload(file.url', src)
         self.assertIn('DownloadStore.add(this, id, name, url, userAgent, mimeType, referer)', src)
         self.assertNotIn('yt-dlp', src.lower())
 

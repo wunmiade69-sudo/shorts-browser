@@ -1,14 +1,20 @@
-# Shorts Browser v9.4.0 — Upgrade in Termux
+# Shorts Browser v9.5.1 — Upgrade in Termux
 
 This upgrade applies to your **existing** `shorts-browser` GitHub repository. Do not run `git init` again and do not delete your `.git` directory.
 
 ## 1. Download and extract
 
-Save `shorts_browser_v9_4_security_reliability.zip` to your phone's Downloads folder. In Termux run:
+Save `shorts_browser_v9_5_ui_experience_upgrade.zip` to your phone's Downloads folder. If you still have uncommitted edits from older versions, first back up the current project (the ZIP intentionally overwrites files with the same names):
+
+```bash
+cp -a ~/shorts-project/shorts_upgraded ~/shorts-project/shorts_before_v95
+```
+
+Then, in Termux run:
 
 ```bash
 cd ~/shorts-project/shorts_upgraded
-unzip -o ~/storage/downloads/shorts_browser_v9_4_security_reliability.zip -d ~/shorts-project
+unzip -o ~/storage/downloads/shorts_browser_v9_5_ui_experience_upgrade.zip -d ~/shorts-project
 ```
 
 The ZIP contains the `shorts_upgraded/` folder so extraction updates the existing source. If updating an older checkout containing obsolete v8.6 artifacts, remove those unused files too:
@@ -34,7 +40,7 @@ Tests exercise UI contracts, SVG/vector XML, download wiring, Java playback math
 ```bash
 git status --short
 git add -A
-git commit -m "Upgrade Shorts Browser v9.4.0"
+git commit -m "Upgrade Shorts Browser v9.5.1"
 git push origin main
 ```
 
@@ -51,7 +57,10 @@ If the build fails, use `gh run list --limit 3` to find the latest ID, then `gh 
 
 ## 5. Quick phone checks
 
-- Search once through the **top address bar**; no second search field should be on the home page.
+- On the first start-page visit, try all three Guide steps and the Skip control; close the app and reopen it to confirm the guide does not pop up again. The Guide button must still reopen it.
+- Search once through the **top address bar**, then tap the home search card and confirm that it focuses that same native field.
+- On the start page, verify all four bottom destinations (Browse, Downloads, Library, Settings). The Downloads shortcut should open the native Downloads list.
+- In Downloads, confirm an active transfer shows progress within its card, and verify the existing Cancel/Remove/Delete confirmations remain separate.
 - Open **Library → All**, type three characters in the file filter, and confirm cards do not multiply.
 - Open **Library → Downloads**; it must show tracked downloads, not an old folder-selection screen.
 - Open **Settings**; theme and search engine controls should exist there once, and the theme button should work.

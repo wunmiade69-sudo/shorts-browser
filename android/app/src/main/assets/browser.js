@@ -5,6 +5,7 @@
   const ENGINE_KEY = 'shorts-browser-search-engine-v1';
   const THEME_KEY = 'shorts-browser-theme-v1';
   const RECENTS_KEY = 'shorts-browser-recent-sites-v1';
+  const GUIDE_KEY = 'shorts-browser-guide-done-v1';
   let toastTimer = null;
 
   function toast(message) {
@@ -112,6 +113,7 @@
   $('#themeSettingsButton').addEventListener('click', setTheme);
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
+  $$('[data-action="open-downloads"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=downloads'; }));
   $('#clearRecentSites').addEventListener('click', () => {
     try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
     renderRecents(); toast('Recently visited pages cleared.');
@@ -148,7 +150,59 @@
   function setNativeCookiePolicy(block) {
     $('#blockThirdPartyCookies').checked = Boolean(block);
   }
-  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy};
+  // Local-only first-run guide: never asks for a login or collects personal data.
+  const guideSlides = [
+    {title: 'Browse freely', description: 'Use the address bar to search, visit websites and switch between tabs.', icon: '#icon-search'},
+    {title: 'Enjoy your files', description: 'Find downloads, music, videos and books together in your Library.', icon: '#icon-book'},
+    {title: 'Stay in control', description: 'Review files before cleaning and use Settings to manage your privacy.', icon: '#icon-shield'}
+  ];
+  let guidePage = 0;
+  let guideOpen = false;
+  function renderGuide() {
+    const slide = guideSlides[guidePage];
+    $('#guideTitle').textContent = slide.title;
+    $('#guideDescription').textContent = slide.description;
+    $('#guideVisual use').setAttribute('href', slide.icon);
+    $$('#guideProgress span').forEach((dot, i) => dot.classList.toggle('on', i === guidePage));
+    $('#guideNext').textContent = guidePage === guideSlides.length - 1 ? 'Start browsing ✓' : 'Next →';
+    $('#guideSkip').hidden = guidePage === guideSlides.length - 1;
+  }
+  function openGuide() {
+    guidePage = 0; guideOpen = true; renderGuide();
+    $('#guideOverlay').hidden = false;
+    document.body.classList.add('guide-open');
+    $('#guideNext').focus();
+  }
+  function closeGuide() {
+    guideOpen = false; $('#guideOverlay').hidden = true;
+    document.body.classList.remove('guide-open');
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+    $('#helpButton').focus();
+  }
+  $('#helpButton').addEventListener('click', openGuide);
+  $('#guideClose').addEventListener('click', closeGuide);
+  $('#guideSkip').addEventListener('click', closeGuide);
+  $('#guideNext').addEventListener('click', () => {
+    if (guidePage < guideSlides.length - 1) { guidePage++; renderGuide(); }
+    else closeGuide();
+  });
+  document.addEventListener('keydown', event => {
+    if (!guideOpen) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeGuide(); return; }
+    if (event.key === 'Tab') {
+      // Keep keyboard and screen-reader focus in the modal while it is visible.
+      const buttons = [$('#guideClose'), $('#guideSkip'), $('#guideNext')].filter(button => !button.hidden);
+      const current = buttons.indexOf(document.activeElement);
+      if (current >= 0) {
+        event.preventDefault();
+        buttons[(current + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+      }
+    }
+  });
+  let hasCompletedGuide = false;
+  try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
+  if (!hasCompletedGuide) openGuide();
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, openGuide};
   loadPreferences();
   renderRecents();
 })();

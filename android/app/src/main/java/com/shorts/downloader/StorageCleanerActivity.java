@@ -53,12 +53,12 @@ import java.util.concurrent.Executors;
  * or device-wide cache deletion. Files are only considered inside granted locations.
  */
 public final class StorageCleanerActivity extends Activity {
-    private static final int BG = Color.rgb(11, 13, 19);
-    private static final int SURFACE = Color.rgb(24, 29, 40);
-    private static final int OUTLINE = Color.rgb(47, 55, 70);
+    private static final int BG = Color.rgb(15, 17, 21);
+    private static final int SURFACE = Color.rgb(23, 27, 34);
+    private static final int OUTLINE = Color.rgb(48, 54, 68);
     private static final int TEXT = Color.rgb(240, 243, 249);
-    private static final int MUTED = Color.rgb(154, 164, 182);
-    private static final int GOLD = Color.rgb(238, 188, 76);
+    private static final int MUTED = Color.rgb(167, 176, 188);
+    private static final int GOLD = Color.rgb(212, 168, 79);
     private static final int PICK_FOLDER = 420;
     private static final int PERMISSION_MEDIA = 421;
     private static final int CONFIRM_TRASH = 422;

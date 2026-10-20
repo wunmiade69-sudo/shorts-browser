@@ -33,11 +33,11 @@ public class PdfViewerActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(Color.rgb(11, 13, 19)); getWindow().setNavigationBarColor(Color.rgb(11, 13, 19));
+        getWindow().setStatusBarColor(Color.rgb(15, 17, 21)); getWindow().setNavigationBarColor(Color.rgb(15, 17, 21));
         Uri uri = getIntent().getData();
         if (uri == null) { finish(); return; }
         String title = getIntent().getStringExtra("displayName");
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(11, 13, 19)); setContentView(root);
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(Color.rgb(15, 17, 21)); setContentView(root);
         LinearLayout toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL); toolbar.setPadding(dp(8), dp(5), dp(8), dp(5));
         TextView back = text("‹", 29, Color.WHITE, true); back.setGravity(Gravity.CENTER); toolbar.addView(back, new LinearLayout.LayoutParams(dp(38), dp(42))); back.setOnClickListener(v -> finish());
         TextView heading = text(title == null ? "PDF document" : title, 13, Color.WHITE, true); heading.setMaxLines(1); heading.setEllipsize(android.text.TextUtils.TruncateAt.END);

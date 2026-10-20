@@ -37,9 +37,9 @@ import java.util.concurrent.Executors;
 
 /** Explicit GitHub Releases update check. Android's package installer handles permission and signature checks. */
 public final class UpdateActivity extends Activity {
-    private static final int BG = Color.rgb(11, 13, 19);
+    private static final int BG = Color.rgb(15, 17, 21);
     private static final int SURFACE = Color.rgb(25, 30, 42);
-    private static final int GOLD = Color.rgb(238, 188, 76);
+    private static final int GOLD = Color.rgb(212, 168, 79);
     private static final int WHITE = Color.rgb(244, 246, 250);
     private static final int MUTED = Color.rgb(159, 170, 187);
     private static final String RELEASE_API = "https://api.github.com/repos/wunmiade69-sudo/shorts-browser-updates/releases/latest";

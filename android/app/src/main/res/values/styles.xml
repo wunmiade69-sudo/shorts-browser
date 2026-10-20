@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="ShortsTheme" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:colorAccent">#F2C252</item>
+        <item name="android:colorAccent">#D4A84F</item>
+        <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#0B0D13</item>
-        <item name="android:navigationBarColor">#0B0D13</item>
+        <item name="android:statusBarColor">#0F1115</item>
+        <item name="android:navigationBarColor">#0F1115</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:alertDialogTheme">@style/ShortsDialogTheme</item>
     </style>
     <style name="ShortsDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
-        <item name="android:windowBackground">#1C2230</item>
-        <item name="android:colorAccent">#F2C252</item>
-        <item name="android:textColorPrimary">#F5F5F8</item>
-        <item name="android:textColorSecondary">#B5BDCF</item>
+        <item name="android:windowBackground">#171B22</item>
+        <item name="android:colorAccent">#D4A84F</item>
+        <item name="android:textColorPrimary">#F5F7FA</item>
+        <item name="android:textColorSecondary">#A7B0BC</item>
     </style>
 </resources>

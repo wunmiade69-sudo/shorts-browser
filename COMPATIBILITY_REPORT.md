@@ -1,4 +1,4 @@
-# Shorts Browser v9.4.0 — Compatibility & safety report
+# Shorts Browser v9.5.1 — Compatibility & safety report
 
 Date: 2026-10-19
 

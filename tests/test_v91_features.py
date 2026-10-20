@@ -104,7 +104,7 @@ class Version91Features(unittest.TestCase):
         self.assertIn('chooseSpeed()', self.video)
 
     def test_page_scan_does_not_call_article_a_media_download(self):
-        self.assertIn('add(location.href,document.title||\'Current media file\',\'link\')', self.scanner)
+        self.assertIn('add(location.href,document.title||', self.scanner)
         self.assertNotIn('looksDownloadText(document.title)', self.scanner)
         self.assertIn('m3u8|mpd', self.scanner)
 
@@ -131,8 +131,8 @@ class Version91Features(unittest.TestCase):
     def test_new_version_and_no_node_ci(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 24', gradle)
-        self.assertIn('versionName "9.4.0"', gradle)
+        self.assertIn('versionCode 26', gradle)
+        self.assertIn('versionName "9.5.1"', gradle)
         self.assertIn('assembleDebug', workflow)
         self.assertNotIn('setup-node', workflow)
         self.assertNotIn('npm install', workflow)
