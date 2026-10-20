@@ -133,6 +133,7 @@
   $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });
   $('#wifiOnlyDownloads').addEventListener('change', event => { location.href = 'shorts://downloadpolicy?wifi=' + (event.target.checked ? '1' : '0'); });
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
+  $('#openVault').addEventListener('click', () => { location.href = 'shorts://vault'; });
   $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
   $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
   document.addEventListener('click', event => {

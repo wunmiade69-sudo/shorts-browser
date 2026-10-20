@@ -1,4 +1,4 @@
-"""v9.5.7 Cleaner source regression checks; device SAF behaviour still needs APK testing."""
+"""v9.5.8 Cleaner source regression checks; device SAF behaviour still needs APK testing."""
 from pathlib import Path
 import unittest
 
@@ -83,7 +83,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_release_version(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.7"', gradle)
-        self.assertIn('versionCode 32', gradle)
+        self.assertIn('versionName "9.5.8"', gradle)
+        self.assertIn('versionCode 33', gradle)
 
 if __name__ == '__main__': unittest.main()

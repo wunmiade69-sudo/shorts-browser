@@ -1,4 +1,4 @@
-**Current source release: v9.5.7 — Real media previews.** See [`V9_5_6_MEDIA_PREVIEWS.md`](V9_5_6_MEDIA_PREVIEWS.md).
+**Current source release: v9.5.8 — Private Vault & File Security.** Read [`V9_5_8_PRIVATE_VAULT_SECURITY.md`](V9_5_8_PRIVATE_VAULT_SECURITY.md) before importing any irreplaceable files.
 
 # Shorts Browser 9.5.1
 
@@ -90,6 +90,18 @@ For APK creation, open **GitHub → Actions → Build Android Browser APK** and 
 
 An offline source/test pass **does not certify** a successful APK compile or device UX. See `COMPATIBILITY_REPORT.md`, `CLEANER_REPORT.md` and `DEDUPLICATION_REPORT.md` for scope and remaining checks. Termux update commands are in `ANDROID_BUILD_GUIDE.md`.
 
+
+
+## v9.5.8 Private Vault (new)
+
+- Open **Library → Private Vault**, the vault shortcut on the Browse start page, or **Settings → Private Vault**.
+- Set a password with at least 12 characters. Import encrypted *copies* via the Android document picker; original files are not automatically deleted.
+- Optionally enable fingerprint unlock from **Vault security settings** once you have authenticated with the password and enrolled a fingerprint in Android settings.
+- Use **Save encrypted vault backup** before *any* uninstall, signing-key migration or device change. Restore using **Restore encrypted backup** before setting up a new vault. The backup is encrypted; fingerprints are device-bound and must be configured again.
+- Photo, audio and video previews use memory (max 64 MiB). For unsupported or larger files, the user can explicitly export an **unencrypted** copy.
+- Encrypted vault data is stored in Android no-backup app-private storage and is not mixed into downloads, MediaStore or Cleaner scans.
+
+**Security warning:** Uninstalling Shorts Browser erases the on-device vault. There is no password reset and ordinary Android app backup does not include its data. The vault has not undergone independent penetration testing or a full Android build in this environment. Keep originals until encrypted backup/restore works on a test device.
 
 ## v9.5.7 Cleaner fix
 

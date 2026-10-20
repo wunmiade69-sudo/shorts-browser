@@ -479,6 +479,7 @@ public class MainActivity extends Activity {
             toast(block ? "Third-party cookies blocked for new page loads." : "Third-party cookies allowed for new page loads.");
             return;
         }
+        if ("vault".equals(action)) { startActivity(new Intent(this, VaultActivity.class)); return; }
         if ("backup".equals(action)) { startActivity(new Intent(this, BackupActivity.class)); return; }
         if ("private".equals(action)) { openPrivateBrowsing(); return; }
         if ("updates".equals(action)) {

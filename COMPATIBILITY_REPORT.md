@@ -4,7 +4,7 @@ Date: 2026-10-19
 
 ## Verified offline
 
-- 100 Python/unittest checks including pure Java compilation and execution for playback and duplicate fingerprints.
+- 190 Python/unittest checks including pure Java compilation and execution for playback and duplicate fingerprints.
 - Java parser syntax audit for all 19 Android activity/service/helper source files, executed with the local JDK (not a full Android type check).
 - Android manifest, vector drawable XML and browser HTML/SVG structure parsing.
 - `scripts/check_browser_only.py` for source consistency, version alignment, minimal storage permissions and Node.js-free CI.

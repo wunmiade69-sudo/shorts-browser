@@ -85,3 +85,9 @@ Report reproducible device issues or the newest GitHub build log before preparin
 ## Updates without reinstalling each version
 
 See `RELEASE_UPDATES_GUIDE.md` for the **same-key signed release** build, separate public updates repository, update checking and the initial debug-to-release signature limitation.
+
+## Private Vault safety (v9.5.8)
+
+Vault data is encrypted and intentionally excluded from normal Android backups. **An uninstall erases it.** This matters when switching APK signing keys: never uninstall without first exporting the vault's **encrypted backup** from inside the vault, keeping its password, and verifying a restore on a disposable test installation. The existing bookmarks/settings backup does not back up vault contents.
+
+After building the APK in GitHub Actions, test password setup, fingerprint enrolment, import, encrypted backup, uninstall/reinstall **with disposable test files**, restore and password access. See `V9_5_8_PRIVATE_VAULT_SECURITY.md`. The offline unit tests are not a substitute for an independent security review.

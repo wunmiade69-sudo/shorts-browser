@@ -61,9 +61,9 @@ class Version951DownloadReliability(unittest.TestCase):
     def test_patch_version(self):
         build = (ROOT/'android/app/build.gradle').read_text()
         html = (ROOT/'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionName "9.5.7"', build)
-        self.assertIn('versionCode 32', build)
-        self.assertIn('Version 9.5.7', html)
+        self.assertIn('versionName "9.5.8"', build)
+        self.assertIn('versionCode 33', build)
+        self.assertIn('Version 9.5.8', html)
 
 if __name__ == '__main__':
     unittest.main()

@@ -430,7 +430,9 @@ public class LibraryActivity extends Activity {
             addSecondary("Browse folders", this::pickFolder);
             return;
         }
-        addHero("Your files", "Use the tabs above to browse media and downloads, or open a folder below.");
+        addHero("Your files", "Browse local media, documents, and protected files in one place.");
+        addAction("♢", "Private Vault", "Encrypted files · password and fingerprint",
+                () -> startActivity(new Intent(this, VaultActivity.class)));
         addPrimary("Browse a folder", this::pickFolder);
         boolean hasRecentMedia = false;
         if (hasMediaPermission("video")) {

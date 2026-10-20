@@ -1,4 +1,4 @@
-"""New v9.5.7 download/music safety contracts + JVM progress arithmetic."""
+"""New v9.5.8 download/music safety contracts + JVM progress arithmetic."""
 import subprocess
 import tempfile
 import unittest
@@ -108,8 +108,8 @@ class V952DownloadsAndMusic(unittest.TestCase):
 
     def test_version_and_node_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 32', gradle)
-        self.assertIn('versionName "9.5.7"', gradle)
+        self.assertIn('versionCode 33', gradle)
+        self.assertIn('versionName "9.5.8"', gradle)
         self.assertFalse((ROOT / 'package.json').exists())
 
 
