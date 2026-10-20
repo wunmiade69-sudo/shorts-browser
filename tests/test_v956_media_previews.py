@@ -1,4 +1,4 @@
-"""v9.5.11 preview integration and privacy/safety contracts.
+"""v9.5.12 preview integration and privacy/safety contracts.
 
 These are source and syntax regression checks; an Android SDK build and device
 screenshots are still required to verify actual codec/SAF behaviour.
@@ -103,10 +103,10 @@ class MediaPreviewTests(unittest.TestCase):
     def test_release_version_and_nodejs_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 36', gradle)
-        self.assertIn('versionName "9.5.11"', gradle)
-        self.assertIn('browser.js?v=9.5.11', html)
-        self.assertIn('browser.css?v=9.5.11', html)
+        self.assertIn('versionCode 37', gradle)
+        self.assertIn('versionName "9.5.12"', gradle)
+        self.assertIn('browser.js?v=9.5.12', html)
+        self.assertIn('browser.css?v=9.5.12', html)
         self.assertFalse((ROOT / 'package.json').exists())
 
     def test_java_syntax_all_sources(self):

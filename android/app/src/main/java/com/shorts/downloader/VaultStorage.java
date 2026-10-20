@@ -358,6 +358,18 @@ public final class VaultStorage {
         atomicWrite(biometricFile, out.toByteArray());
     }
 
+    /** SVB3 stores the Android 11+ strongly-authenticated AES-GCM wrapper.
+     * No plaintext fingerprint, PIN or master key is saved. */
+    public synchronized void saveBiometricTimed(byte[] iv, byte[] ciphertext) throws Exception {
+        if (iv == null || iv.length != 12 || ciphertext == null || ciphertext.length != 48)
+            throw new GeneralSecurityException("Invalid fingerprint record");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(new byte[]{'S','V','B','3'});
+        out.write(iv);
+        out.write(ciphertext);
+        atomicWrite(biometricFile, out.toByteArray());
+    }
+
     /** SVB1 stays readable so earlier vaults do not lose biometric access on upgrade. */
     public byte[][] readBiometric() throws IOException, GeneralSecurityException {
         byte[] data = readBounded(biometricFile, 128);
@@ -366,6 +378,11 @@ public final class VaultStorage {
         if (data.length == 84 && data[0] == 'S' && data[1] == 'V' && data[2] == 'B' && data[3] == '2')
             return new byte[][]{Arrays.copyOfRange(data, 4, 20), Arrays.copyOfRange(data, 20, 52),
                     Arrays.copyOfRange(data, 52, 84)};
+        if (data.length == 64 && data[0] == 'S' && data[1] == 'V' && data[2] == 'B' && data[3] == '3')
+            // A distinct 4-element shape identifies the SVB3 format while retaining
+            // the two legacy array shapes consumed by older vaults.
+            return new byte[][]{Arrays.copyOfRange(data, 4, 16), Arrays.copyOfRange(data, 16, 64),
+                    new byte[0], new byte[0]};
         throw new GeneralSecurityException("Invalid fingerprint record");
     }
 

@@ -1,8 +1,8 @@
-**Current source release: v9.5.11 — Fingerprint compatibility and clearer screen labels.** Read [`V9_5_11_FINGERPRINT_AND_COPY.md`](V9_5_11_FINGERPRINT_AND_COPY.md) before upgrading a phone with an existing Private Vault.
+**Current source release: v9.5.12 — Browser selection and fingerprint reliability.** Read [`V9_5_12_DEFAULT_BROWSER_FINGERPRINT.md`](V9_5_12_DEFAULT_BROWSER_FINGERPRINT.md) before upgrading a phone with an existing Private Vault.
 
-# Shorts Browser 9.5.11
+# Shorts Browser 9.5.12
 
-## v9.5.11 — Fingerprint and wording update
+## v9.5.12 — Fingerprint and wording update
 
 Adds a separately authenticated Android Keystore fingerprint-key wrapping format for phones that reject the older GCM fingerprint CryptoObject operation. Previous biometric records and vault file encryption remain intact. User-facing labels for Vault, Library, Downloads, Cleaner and browser home are shorter and more natural. **The change still requires a real Android APK build and fingerprint test.** The vault should always remain accessible by PIN or recovery password if biometric authorization fails.
 

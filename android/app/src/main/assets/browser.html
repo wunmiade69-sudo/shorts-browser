@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0F1115" />
   <title>Shorts Browser</title>
-  <link rel="stylesheet" href="browser.css?v=9.5.11" />
+  <link rel="stylesheet" href="browser.css?v=9.5.12" />
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -72,6 +72,7 @@
       <div class="page-heading settings-heading"><p class="eyebrow">PREFERENCES</p><h1>Settings</h1><p class="subheading">Browser and privacy options.</p></div>
       <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div></section>
       <section class="settings-card"><h2>Search engine</h2><p>Choose which site opens when you search from the address bar.</p><label class="field-label" for="settingsSearchEngine">Default search site</label><select id="settingsSearchEngine" class="wide-select"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></section>
+      <section class="settings-card"><h2>Default browser</h2><p>Open web links from other apps in Shorts Browser.</p><button id="chooseDefaultBrowser" class="settings-link" type="button"><span>Set as default browser</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Privacy</h2><button id="clearHistoryButton" class="settings-link" type="button"><span>Clear browsing history</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><button id="clearBrowserDataButton" class="settings-link danger" type="button"><span>Clear cookies and website data</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><p class="small-note">Clearing website data may sign you out of websites.</p></section>
       <section class="settings-card"><h2>Downloads</h2><p>Control how Shorts Browser saves new files. Existing downloads keep their original network setting.</p><label class="setting-row" for="wifiOnlyDownloads"><span>Wi-Fi only for new downloads</span><input id="wifiOnlyDownloads" type="checkbox" aria-label="Wi-Fi only for new downloads" /></label><p class="small-note">Turn this off to also download over mobile data.</p></section>
       <section class="settings-card"><h2>Website cookies</h2><p>Block cookies from other sites. Some sign-in pages may need them enabled.</p><label class="setting-row" for="blockThirdPartyCookies"><span>Block third-party cookies</span><input id="blockThirdPartyCookies" type="checkbox" checked aria-label="Block third-party cookies" /></label></section>
@@ -81,7 +82,7 @@
       <section class="settings-card"><h2>Private browsing</h2><p>Open a separate tab that keeps browsing data apart from normal tabs on Android 9 and newer.</p><button id="openPrivateBrowsing" class="settings-link" type="button"><span>Open private tab</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Backup &amp; restore</h2><p>Save bookmarks, playlists and preferences as a file, or restore a saved backup.</p><button id="openBackup" class="settings-link" type="button"><span>Manage backup</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>App updates</h2><p>Check for new versions and install them without clearing your files.</p><button id="openUpdates" class="settings-link" type="button"><span>Check for updates</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
-      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.11</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.12</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
     </section>
   </main>
 
@@ -102,6 +103,6 @@
     </div>
   </div>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>
-  <script src="browser.js?v=9.5.11" defer></script>
+  <script src="browser.js?v=9.5.12" defer></script>
 </body>
 </html>

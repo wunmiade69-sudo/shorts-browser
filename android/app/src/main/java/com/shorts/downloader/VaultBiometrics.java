@@ -19,8 +19,8 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Requires a live biometric for EVERY use of the Android Keystore wrapping key.
- * Fingerprints are never read/stored by Shorts Browser. Password fallback remains mandatory. */
+/** Each new vault unlock requires a strong biometric prompt. Keystore keys
+ * limit subsequent crypto operations. No fingerprint data is stored in the app. */
 @SuppressWarnings("deprecation")
 public final class VaultBiometrics {
     private static final String ALIAS = "shorts_private_vault_fingerprint_v1";
@@ -28,6 +28,9 @@ public final class VaultBiometrics {
     // v2 uses an authenticated fingerprint-bound 32-byte CBC operation plus a separate keyed integrity tag.
     // Existing v1 GCM wrappers continue to unlock with their original Keystore key.
     private static final String COMPAT_ALIAS = "shorts_private_vault_fingerprint_v2";
+    // Android 11+: authenticate with BIOMETRIC_STRONG before using a short-lived
+    // Keystore-authorized key. Some devices fail to finish cipher CryptoObjects.
+    private static final String TIMED_ALIAS = "shorts_private_vault_fingerprint_v3";
 
     public interface Result {
         void approved(Cipher authenticatedCipher);
@@ -128,9 +131,81 @@ public final class VaultBiometrics {
         return generator.generateKey();
     }
 
+    /** Android 11+ only. The key is usable for 15 seconds AFTER a strong biometric.
+     * This is not an unprotected password or a software-only fingerprint check.
+     * Legacy SVB1 and SVB2 entries retain their original keys for migration. */
+    public static Cipher prepareAfterStrongFingerprint(boolean encrypt, byte[] iv) throws Exception {
+        if (Build.VERSION.SDK_INT < 30) throw new GeneralSecurityException("Android 11 required");
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        SecretKey key;
+        if (store.containsAlias(TIMED_ALIAS)) {
+            key = (SecretKey) store.getKey(TIMED_ALIAS, null);
+        } else if (encrypt) {
+            KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            KeyGenParameterSpec spec = new KeyGenParameterSpec.Builder(TIMED_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setUserAuthenticationRequired(true)
+                    .setUserAuthenticationParameters(15, KeyProperties.AUTH_BIOMETRIC_STRONG)
+                    .build();
+            generator.init(spec);
+            key = generator.generateKey();
+        } else {
+            throw new GeneralSecurityException("Fingerprint key unavailable. Set up fingerprint again with PIN.");
+        }
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, key);
+        else {
+            if (iv == null || iv.length != 12) throw new GeneralSecurityException("Invalid fingerprint data");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        }
+        return cipher;
+    }
+
+    /** Strong biometric prompt WITHOUT a cipher CryptoObject for devices whose
+     * Android provider fails during CryptoObject cipher.doFinal(). */
+    public static void promptStrongFingerprint(Activity activity, Result result) {
+        if (Build.VERSION.SDK_INT < 30) {
+            result.cancelledOrFailed("Strong fingerprint unlock is unavailable on this Android version.");
+            return;
+        }
+        try {
+            android.hardware.biometrics.BiometricPrompt prompt =
+                    new android.hardware.biometrics.BiometricPrompt.Builder(activity)
+                    .setTitle("Private Vault")
+                    .setSubtitle("Confirm your fingerprint")
+                    .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                    .setNegativeButton("Use PIN", activity.getMainExecutor(),
+                            (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"))
+                    .build();
+            prompt.authenticate(new CancellationSignal(), activity.getMainExecutor(),
+                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                        private boolean finished;
+                        @Override public void onAuthenticationSucceeded(
+                                android.hardware.biometrics.BiometricPrompt.AuthenticationResult auth) {
+                            if (finished) return;
+                            finished = true;
+                            result.approved(null); // Caller MUST use the authorized Keystore key.
+                        }
+                        @Override public void onAuthenticationError(int code, CharSequence error) {
+                            if (finished) return;
+                            finished = true;
+                            result.cancelledOrFailed("Fingerprint wasn't confirmed. Use PIN or try again.");
+                        }
+                    });
+        } catch (Exception e) {
+            result.cancelledOrFailed(failureExplanation("Fingerprint prompt", e));
+        }
+    }
+
     public static void deleteKey() throws Exception {
         deleteKey(false);
         deleteKey(true);
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        if (store.containsAlias(TIMED_ALIAS)) store.deleteEntry(TIMED_ALIAS);
     }
 
     private static void deleteKey(boolean compatible) throws Exception {

@@ -1,4 +1,4 @@
-"""UI contracts for v9.5.11: compact browser, native Settings isolation and player polish.
+"""UI contracts for v9.5.12: compact browser, native Settings isolation and player polish.
 
 These are source-level checks; they cannot replace APK/device interaction testing.
 """
@@ -64,11 +64,11 @@ class PremiumUiTests(unittest.TestCase):
 
     def test_version_and_cache_strings(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 36', gradle)
-        self.assertIn('versionName "9.5.11"', gradle)
-        self.assertIn('Version 9.5.11', self.html)
-        self.assertIn('browser.js?v=9.5.11', self.html)
-        self.assertIn('browser.css?v=9.5.11', self.html)
+        self.assertIn('versionCode 37', gradle)
+        self.assertIn('versionName "9.5.12"', gradle)
+        self.assertIn('Version 9.5.12', self.html)
+        self.assertIn('browser.js?v=9.5.12', self.html)
+        self.assertIn('browser.css?v=9.5.12', self.html)
 
 
 if __name__ == '__main__':

@@ -128,6 +128,7 @@
     renderRecents(); location.href = 'shorts://clearhistory';
   });
   $('#clearBrowserDataButton').addEventListener('click', () => { location.href = 'shorts://cleardata'; });
+  $('#chooseDefaultBrowser').addEventListener('click', () => { location.href = 'shorts://defaultbrowser'; });
   $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
   $('#openDiagnostics').addEventListener('click', () => { location.href = 'shorts://diagnostics'; });
   $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });

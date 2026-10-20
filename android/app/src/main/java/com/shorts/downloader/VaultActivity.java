@@ -357,13 +357,19 @@ public class VaultActivity extends Activity {
         }
         try {
             byte[][] parts = store.readBiometric();
+            boolean timed = parts.length == 4;
             boolean compatible = parts.length == 3;
-            Cipher cipher = VaultBiometrics.prepare(false, parts[0], compatible);
-            VaultBiometrics.prompt(this, cipher, new VaultBiometrics.Result() {
+            Cipher cipher = timed ? null : VaultBiometrics.prepare(false, parts[0], compatible);
+            VaultBiometrics.Result callback = new VaultBiometrics.Result() {
                 @Override public void approved(Cipher authenticatedCipher) {
                     byte[] master = null;
                     try {
-                        master = authenticatedCipher.doFinal(parts[1]);
+                        // SVB3: Android authorizes a Keystore key for 15 seconds
+                        // after BIOMETRIC_STRONG. Cipher CryptoObjects remain for SVB1/2.
+                        Cipher decryptor = timed
+                                ? VaultBiometrics.prepareAfterStrongFingerprint(false, parts[0])
+                                : authenticatedCipher;
+                        master = decryptor.doFinal(parts[1]);
                         if (master.length != 32 || (compatible &&
                                 !VaultBiometrics.validIntegrityTag(master, parts[0], parts[1], parts[2])))
                             throw new java.security.GeneralSecurityException("Fingerprint record is damaged");
@@ -382,7 +388,9 @@ public class VaultActivity extends Activity {
                     if (!"Fingerprint cancelled".equals(explanation))
                         styledNotice("Fingerprint unavailable", explanation, "Use PIN");
                 }
-            });
+            };
+            if (timed) VaultBiometrics.promptStrongFingerprint(this, callback);
+            else VaultBiometrics.prompt(this, cipher, callback);
         } catch (Exception e) {
             styledNotice("Fingerprint unlock failed",
                     VaultBiometrics.failureExplanation("Preparing fingerprint unlock", e), "Use PIN");
@@ -700,18 +708,24 @@ public class VaultActivity extends Activity {
             // the password/PIN-unlocked master remains untouched. Recreate only
             // the fingerprint alias for a clean, authenticated enrollment.
             if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
-            // CBC is used only for the device's fingerprint-protected key wrapper.
-            // Unlike GCM CryptoObjects, CBC CryptoObjects work on more Android Keystore providers.
-            // The wrapper also carries a keyed integrity tag and the vault catalogue is verified.
-            Cipher encrypt = VaultBiometrics.prepare(true, null, true);
-            VaultBiometrics.prompt(this,encrypt,new VaultBiometrics.Result() {
-                @Override public void approved(Cipher cipher) {
+            // API 30+: biometric authorization first, then a short-lived Keystore
+            // operation. Avoid CryptoObject doFinal failures on some Android providers.
+            final boolean timed = android.os.Build.VERSION.SDK_INT >= 30;
+            Cipher encrypt = timed ? null : VaultBiometrics.prepare(true, null, true);
+            VaultBiometrics.Result callback = new VaultBiometrics.Result() {
+                @Override public void approved(Cipher authenticatedCipher) {
                     if (sessionKey == null) return;
                     try {
-                        byte[] encrypted = cipher.doFinal(sessionKey);
-                        byte[] iv = cipher.getIV();
-                        byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
-                        store.saveBiometricCompatible(iv, encrypted, tag);
+                        Cipher wrapping = timed
+                                ? VaultBiometrics.prepareAfterStrongFingerprint(true, null)
+                                : authenticatedCipher;
+                        byte[] encrypted = wrapping.doFinal(sessionKey);
+                        byte[] iv = wrapping.getIV();
+                        if (timed) store.saveBiometricTimed(iv, encrypted);
+                        else {
+                            byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
+                            store.saveBiometricCompatible(iv, encrypted, tag);
+                        }
                         showSecurity(); styledNotice("Fingerprint ready", "You can now unlock with fingerprint or PIN.", "Done");
                     } catch (Exception e) { showBiometricFailure("Saving fingerprint protection", e); }
                 }
@@ -719,7 +733,9 @@ public class VaultActivity extends Activity {
                     if (!"Fingerprint cancelled".equals(error))
                         styledNotice("Fingerprint not verified", error, "Use PIN");
                 }
-            });
+            };
+            if (timed) VaultBiometrics.promptStrongFingerprint(this, callback);
+            else VaultBiometrics.prompt(this, encrypt, callback);
         } catch (Exception e) { showBiometricFailure("Creating fingerprint key", e); }
     }
 

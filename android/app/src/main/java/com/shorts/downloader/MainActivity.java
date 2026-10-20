@@ -185,11 +185,53 @@ public class MainActivity extends Activity {
         tabLabels.add("Shorts Browser");
         restoreSavedTabs();
         updateTabCountBadge();
+        // A link selected in another Android app takes priority over restored tabs.
+        openExternalWebIntent(getIntent());
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_STORAGE);
         }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openExternalWebIntent(intent);
+    }
+
+    /** Only HTTP(S) links received from Android's chooser/default-browser role.
+     * Reject internal/file schemes and URLs containing userinfo credentials. */
+    private void openExternalWebIntent(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        Uri incoming = intent.getData();
+        if (!isHttpPage(incoming) || incoming == null || incoming.getUserInfo() != null
+                || isTrustedAppPage(incoming.toString())) return;
+        if (incoming.toString().length() > 8192) return;
+        if (webView == null) return;
+        settingsOpenInTabs.remove(webView);
+        setBrowserChromeVisible(true);
+        webView.loadUrl(incoming.toString());
+    }
+
+    /** Ask Android to select a default browser; never change the choice silently. */
+    private void requestDefaultBrowser() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            android.app.role.RoleManager roles = getSystemService(android.app.role.RoleManager.class);
+            if (roles != null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) {
+                if (roles.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)) {
+                    toast("Shorts Browser is already your default browser.");
+                    return;
+                }
+                try {
+                    startActivityForResult(roles.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER), 214);
+                    return;
+                } catch (Exception ignored) { }
+            }
+        }
+        // Older phones: give the user Android's browser preferences screen.
+        try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)); }
+        catch (Exception problem) { toast("Open Android Settings, then Apps → Default apps → Browser."); }
     }
 
     private WebView createConfiguredWebView() {
@@ -460,6 +502,7 @@ public class MainActivity extends Activity {
             }
             return;
         }
+        if ("defaultbrowser".equals(action)) { requestDefaultBrowser(); return; }
         if ("sitesettings".equals(action)) { showSiteSettings(); return; }
         if ("diagnostics".equals(action)) { showDiagnostics(); return; }
         if ("downloadpolicy".equals(action)) {
