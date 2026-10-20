@@ -585,7 +585,7 @@ public class VaultActivity extends Activity {
                             new AlertDialog.Builder(this)
                                     .setView(formPanel("Vault restored", "Your encrypted files are ready. Set a new 8-digit PIN for this phone, then enable fingerprint if compatible.", null))
                                     .setNegativeButton("Later",null)
-                                    .setPositiveButton("Set PIN",(d,w)->askSetPin()).show();},pass);
+                                    .setPositiveButton("Set PIN",(dialog,which)->askSetPin()).show();},pass);
                 }).show();
     }
 
