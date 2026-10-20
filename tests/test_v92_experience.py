@@ -77,9 +77,10 @@ class Experience92Tests(unittest.TestCase):
         player = src('MusicPlayerActivity.java')
         for term in ['toggleFavorite()', 'promptSavePlaylist()', 'showPlaylists()',
                      'MusicCollections.toggleFavourite(', 'MusicCollections.savePlaylist(',
-                     'MediaMetadataRetriever', 'getEmbeddedPicture()', 'artWorker.execute(',
+                     'MediaMetadataRetriever', 'MediaPreviewCache.bind(', 'artWorker.execute(',
                      'artist = retriever.extractMetadata', 'artWorker.shutdownNow()']:
             self.assertIn(term, player)
+        self.assertIn('getEmbeddedPicture()', src('MediaPreviewCache.java'))
 
     def test_webview_permissions_not_granted(self):
         main = src('MainActivity.java')
@@ -120,8 +121,8 @@ class Experience92Tests(unittest.TestCase):
     def test_version_and_permissions(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('versionCode 30', gradle)
-        self.assertIn('versionName "9.5.5"', gradle)
+        self.assertIn('versionCode 31', gradle)
+        self.assertIn('versionName "9.5.6"', gradle)
         self.assertIn('minSdk 24', gradle)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', manifest)
         self.assertNotIn('android.permission.CAMERA', manifest)

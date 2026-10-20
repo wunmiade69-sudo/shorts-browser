@@ -48,6 +48,8 @@ public final class VideoPlayerActivity extends Activity {
     private LinearLayout header;
     private LinearLayout controls;
     private VideoView video;
+    private ImageView videoPoster;
+    private int posterGeneration;
     private SeekBar progress;
     private ImageButton playButton;
     private TextView timeLabel;
@@ -144,6 +146,12 @@ public final class VideoPlayerActivity extends Activity {
         setContentView(frame);
         video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(-1, -1));
+        // A real frame while the local player prepares. Reuses Library thumbnail cache.
+        videoPoster = new ImageView(this);
+        videoPoster.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        videoPoster.setBackgroundColor(Color.rgb(8, 10, 15));
+        videoPoster.setContentDescription("Video preview while loading");
+        frame.addView(videoPoster, new FrameLayout.LayoutParams(-1, -1));
         buildTouchLayer();
         buildHeader(names.isEmpty() ? getIntent().getStringExtra("displayName") : names.get(index));
         buildControls();
@@ -178,6 +186,7 @@ public final class VideoPlayerActivity extends Activity {
         });
         video.setOnErrorListener((mp, what, extra) -> {
             prepared = false;
+            if (videoPoster != null) videoPoster.setVisibility(View.GONE);
             handler.removeCallbacks(hideControls);
             new AlertDialog.Builder(this)
                     .setTitle("Unable to play video")
@@ -400,6 +409,18 @@ public final class VideoPlayerActivity extends Activity {
     };
 
     private void onVideoPrepared(MediaPlayer player) {
+        final int currentPoster = posterGeneration;
+        player.setOnInfoListener((mp, what, extra) -> {
+            if (currentPoster == posterGeneration && what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START
+                    && videoPoster != null)
+                videoPoster.setVisibility(View.GONE);
+            return false;
+        });
+        // Some OEM VideoView implementations never emit VIDEO_RENDERING_START.
+        handler.postDelayed(() -> {
+            if (prepared && currentPoster == posterGeneration && videoPoster != null)
+                videoPoster.setVisibility(View.GONE);
+        }, 1200);
         prepared = true;
         mediaPlayer = player;
         PlaybackHistory.Item last = PlaybackHistory.find(this, Uri.parse(uris.get(index)));
@@ -422,7 +443,10 @@ public final class VideoPlayerActivity extends Activity {
         if (video == null || uris.isEmpty()) return;
         if (subtitleLabel != null) { subtitleLabel.setText(""); subtitleLabel.setVisibility(View.GONE); }
         prepared = false;
+        posterGeneration++;
         Uri current = Uri.parse(uris.get(index));
+        videoPoster.setVisibility(View.VISIBLE);
+        MediaPreviewCache.bind(this, videoPoster, current, "video", 0, R.drawable.ic_file_video);
         video.setVideoURI(current);
         String label = index < names.size() ? names.get(index) : getIntent().getStringExtra("displayName");
         updateDisplayedTitle(label);
@@ -582,6 +606,7 @@ public final class VideoPlayerActivity extends Activity {
         if (controls == null || header == null || video == null) return;
         if (Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode()) {
             video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+            if (videoPoster != null) videoPoster.setVisibility(View.GONE);
             return;
         }
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -589,6 +614,7 @@ public final class VideoPlayerActivity extends Activity {
         rotateButton.setContentDescription(landscape ? "Return to portrait" : "Rotate video to landscape");
         if (landscape) {
             video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+            videoPoster.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
             FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
             headerParams.setMargins(dp(12), dp(9), dp(12), 0);
             header.setLayoutParams(headerParams);
@@ -616,6 +642,10 @@ public final class VideoPlayerActivity extends Activity {
                     renderedWidth, stage, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             videoParams.topMargin = top + Math.max(0, (availableHeight - stage) / 2);
             video.setLayoutParams(videoParams);
+            FrameLayout.LayoutParams posterParams = new FrameLayout.LayoutParams(
+                    renderedWidth, stage, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            posterParams.topMargin = videoParams.topMargin;
+            videoPoster.setLayoutParams(posterParams);
 
             FrameLayout.LayoutParams headerParams = new FrameLayout.LayoutParams(-1, dp(54), Gravity.TOP);
             headerParams.setMargins(dp(12), dp(9), dp(12), 0);

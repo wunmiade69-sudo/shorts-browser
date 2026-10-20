@@ -1,4 +1,4 @@
-"""v9.5.5 targeted UI and real file-content classification regression tests."""
+"""v9.5.6 targeted UI and real file-content classification regression tests."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -85,6 +85,6 @@ class DownloadUsabilityTests(unittest.TestCase):
                            check=True, capture_output=True, text=True)
             output = subprocess.run(['java','-cp',folder,'com.shorts.downloader.DownloadFileTypeTest'],
                                     check=True, capture_output=True, text=True).stdout
-            self.assertIn('10 passed', output)
+            self.assertIn('12 passed', output)
 
 if __name__ == '__main__': unittest.main()

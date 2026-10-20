@@ -8,8 +8,6 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.media.audiofx.AudioEffect;
 import android.widget.ImageView;
@@ -514,37 +512,23 @@ public final class MusicPlayerActivity extends Activity {
         }
     }
 
+    /** Uses the same bounded artwork cache as Library and Downloads. Artist text is separate. */
     private void loadCoverAndArtist(String uriText, int forIndex) {
         final int request = ++artRequest;
         coverImage.setImageDrawable(null);
-        coverNote.setVisibility(View.VISIBLE);
+        coverNote.setVisibility(View.VISIBLE); // remains behind the image when no embedded art exists
+        MediaPreviewCache.bind(this, coverImage, Uri.parse(uriText), "audio", 0, 0);
         artWorker.execute(() -> {
-            Bitmap image = null;
             String artist = "";
             MediaMetadataRetriever retriever = new MediaMetadataRetriever();
             try {
                 retriever.setDataSource(this, Uri.parse(uriText));
                 artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
-                byte[] bytes = retriever.getEmbeddedPicture();
-                if (bytes != null && bytes.length > 0 && bytes.length < 3_000_000) {
-                    BitmapFactory.Options opts = new BitmapFactory.Options();
-                    opts.inJustDecodeBounds = true;
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
-                    opts.inSampleSize = Math.max(1, Math.max(opts.outWidth, opts.outHeight) / 512);
-                    opts.inJustDecodeBounds = false;
-                    image = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
-                }
             } catch (Exception ignored) { }
             finally { try { retriever.release(); } catch (Exception ignored) {} }
-            final Bitmap artwork = image;
             final String by = artist;
             runOnUiThread(() -> {
-                if (closed || request != artRequest || forIndex != shownIndex) {
-                    if (artwork != null) artwork.recycle();
-                    return;
-                }
-                coverImage.setImageBitmap(artwork);
-                coverNote.setVisibility(artwork == null ? View.VISIBLE : View.GONE);
+                if (closed || request != artRequest || forIndex != shownIndex) return;
                 if (by != null && !by.trim().isEmpty()) caption.setText(by.trim());
             });
         });

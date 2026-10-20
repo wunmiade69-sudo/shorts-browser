@@ -21,8 +21,12 @@ final class DownloadFileType {
             if (count >= 12 && ascii(header, 0, "RIFF") && ascii(header, 8, "WAVE"))
                 return new Kind("AUDIO · WAV", "audio/wav");
             if (ascii(header, 0, "%PDF")) return new Kind("DOCUMENT · PDF", "application/pdf");
-            if (header[0] == 'P' && header[1] == 'K' && header[2] == 3 && header[3] == 4)
+            if (header[0] == 'P' && header[1] == 'K' && header[2] == 3 && header[3] == 4) {
+                if ("application/epub+zip".equalsIgnoreCase(mime)
+                        || (filename != null && filename.toLowerCase(Locale.ROOT).endsWith(".epub")))
+                    return new Kind("BOOK · EPUB", "application/epub+zip");
                 return new Kind("ARCHIVE · ZIP", "application/zip");
+            }
             if (count >= 4 && (header[0] & 0xff) == 0x1a && (header[1] & 0xff) == 0x45
                     && (header[2] & 0xff) == 0xdf && (header[3] & 0xff) == 0xa3)
                 return new Kind("VIDEO · WEBM/MKV", "video/webm");

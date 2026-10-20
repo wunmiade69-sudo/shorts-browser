@@ -1,4 +1,4 @@
-**Current source release: v9.5.5 — Premium UI refinement.** See [`V9_5_5_PREMIUM_UI_RELEASE_NOTES.md`](V9_5_5_PREMIUM_UI_RELEASE_NOTES.md).
+**Current source release: v9.5.6 — Real media previews.** See [`V9_5_6_MEDIA_PREVIEWS.md`](V9_5_6_MEDIA_PREVIEWS.md).
 
 # Shorts Browser 9.5.1
 

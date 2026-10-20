@@ -1,4 +1,4 @@
-"""Regression tests for v9.5.5 compact search, navigation and stable test signing."""
+"""Regression tests for v9.5.6 compact search, navigation and stable test signing."""
 import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -47,8 +47,8 @@ class NavigationSigningTests(unittest.TestCase):
         self.assertIn('if (webTabs.size() <= 1)', self.main)
 
     def test_versions_increment_without_node(self):
-        self.assertIn('versionCode 30', self.gradle)
-        self.assertIn('versionName "9.5.5"', self.gradle)
+        self.assertIn('versionCode 31', self.gradle)
+        self.assertIn('versionName "9.5.6"', self.gradle)
         self.assertNotIn('node ', self.workflow.lower())
 
     def test_test_key_is_separate_from_release_key(self):

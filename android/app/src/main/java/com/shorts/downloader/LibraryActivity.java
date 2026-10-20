@@ -40,6 +40,7 @@ import java.util.Locale;
 public class LibraryActivity extends Activity {
     private static final String PREFS = "shorts_browser";
     private static final String KEY_TREE = "library_tree_uri";
+    private static final String KEY_PDFS = "recent_pdf_previews";
     private static final int PICK_FILE = 101;
     private static final int PICK_PDF = 102;
     private static final int PICK_BOOK = 103;
@@ -66,6 +67,8 @@ public class LibraryActivity extends Activity {
     private boolean searchVisible;
     private LinearLayout miniPlayer;
     private TextView miniTitle;
+    private android.widget.ImageView miniCover;
+    private String miniCoverUri = "";
     private TextView miniToggle;
     private TextView screenTitle;
     private TextView screenSubtitle;
@@ -216,11 +219,15 @@ public class LibraryActivity extends Activity {
         miniPlayer.setGravity(Gravity.CENTER_VERTICAL);
         miniPlayer.setPadding(dp(11), dp(8), dp(11), dp(8));
         miniPlayer.setBackground(round(card2, line, 14));
+        miniCover = previewView(40);
+        miniPlayer.addView(miniCover, new LinearLayout.LayoutParams(dp(40), dp(40)));
         miniTitle = text("Music", 13, ink, true);
         miniTitle.setSingleLine(true);
         miniTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         miniTitle.setOnClickListener(v -> openCurrentMusic());
-        miniPlayer.addView(miniTitle, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        LinearLayout.LayoutParams miniTitleParams = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        miniTitleParams.leftMargin = dp(9);
+        miniPlayer.addView(miniTitle, miniTitleParams);
         TextView miniPrevious = text("|‹", 21, ink, true);
         miniPrevious.setGravity(Gravity.CENTER);
         miniPrevious.setContentDescription("Previous track");
@@ -269,6 +276,13 @@ public class LibraryActivity extends Activity {
         if (!active) return;
         int index = Math.max(0, Math.min(state.index, state.titles.size() - 1));
         miniTitle.setText(state.titles.get(index));
+        if (index < state.uris.size()) {
+            String coverUri = state.uris.get(index);
+            if (!coverUri.equals(miniCoverUri)) {
+                miniCoverUri = coverUri;
+                MediaPreviewCache.bind(this, miniCover, Uri.parse(coverUri), "audio", 0, R.drawable.ic_file_audio);
+            }
+        }
         miniToggle.setText(state.playing ? "Ⅱ" : "▶");
         miniToggle.setContentDescription(state.playing ? "Pause music" : "Play music");
     }
@@ -282,6 +296,7 @@ public class LibraryActivity extends Activity {
         // Stop the actual playback service; hiding the card alone would leave audio playing.
         stopService(new Intent(this, MusicPlaybackService.class));
         miniPlayer.setVisibility(View.GONE);
+        miniCoverUri = "";
         miniHandler.postDelayed(this::refreshMiniPlayer, 250);
     }
 
@@ -388,7 +403,7 @@ public class LibraryActivity extends Activity {
                 addSmallNote("Continue watching");
                 for (int i = 0; i < Math.min(3, recent.size()); i++) {
                     PlaybackHistory.Item item = recent.get(i);
-                    addAction("▶", item.name,
+                    addPreviewAction(item.uri, "video", item.position, item.name,
                             formatDuration(item.position) + " of " + formatDuration(item.duration), () -> {
                         Intent player = new Intent(this, VideoPlayerActivity.class);
                         player.setData(item.uri);
@@ -442,6 +457,7 @@ public class LibraryActivity extends Activity {
         addHero("Read and open documents", "Choose a PDF or book on your phone. EPUB and plain-text novels open in the built-in reader.");
         addAction("PDF", "Open a PDF", "Study notes, manuals and documents", this::pickPdf);
         addAction("Aa", "Read a novel or ebook", "EPUB and TXT books", this::pickBook);
+        addRecentDocuments();
         showSelectedFolderHint();
         addSmallNote("Word documents, spreadsheets and file types without a built-in viewer can open in another compatible app if one is installed.");
     }
@@ -511,6 +527,7 @@ public class LibraryActivity extends Activity {
         final android.widget.ProgressBar bar;
         final TextView openButton, kindLabel;
         DownloadFileType.Kind detectedKind;
+        boolean previewRequested;
         int state = -1;
         String detail = "Checking download";
         long bytes = 0;
@@ -532,12 +549,9 @@ public class LibraryActivity extends Activity {
         tile.setBackground(round(card, line, 16));
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        android.widget.ImageView fileIcon = new android.widget.ImageView(this);
+        android.widget.ImageView fileIcon = previewView(56);
         fileIcon.setImageResource(R.drawable.ic_nav_download);
-        fileIcon.setImageTintList(android.content.res.ColorStateList.valueOf(gold));
-        fileIcon.setPadding(dp(11), dp(11), dp(11), dp(11));
-        fileIcon.setBackground(round(card2, line, 12));
-        head.addView(fileIcon, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        head.addView(fileIcon, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout labels = new LinearLayout(this);
         labels.setOrientation(LinearLayout.VERTICAL);
         TextView name = text(item.title, 13, ink, true);
@@ -660,14 +674,25 @@ public class LibraryActivity extends Activity {
         DownloadFileType.Kind fileKind = row.detectedKind != null ? row.detectedKind
                 : DownloadFileType.fromMetadata(row.item.mime, row.item.title);
         row.kindLabel.setText(fileKind.label);
-        if (fileKind.mime.startsWith("video/")) row.icon.setImageResource(R.drawable.ic_file_video);
-        else if (fileKind.mime.startsWith("audio/")) row.icon.setImageResource(R.drawable.ic_file_audio);
-        else if (fileKind.mime.equals("application/pdf") || fileKind.mime.startsWith("text/"))
-            row.icon.setImageResource(R.drawable.ic_file_document);
-        else row.icon.setImageResource(R.drawable.ic_nav_download);
+        int fallback = fileKind.mime.startsWith("video/") ? R.drawable.ic_file_video
+                : fileKind.mime.startsWith("audio/") ? R.drawable.ic_file_audio
+                : fileKind.mime.equals("application/pdf") || fileKind.mime.equals("application/epub+zip")
+                    ? R.drawable.ic_file_document
+                : R.drawable.ic_nav_download;
+        if (state == DownloadManager.STATUS_SUCCESSFUL && !row.previewRequested) {
+            row.previewRequested = true;
+            try {
+                DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                Uri savedUri = manager == null ? null : manager.getUriForDownloadedFile(row.item.id);
+                MediaPreviewCache.bind(this, row.icon, savedUri, fileKind.mime,
+                        total > 0 ? total : bytes, fallback);
+            } catch (Exception ignored) { row.icon.setImageResource(fallback); }
+        } else if (!row.previewRequested) {
+            row.icon.setImageResource(fallback);
+        }
         row.amountLabel.setText(DownloadProgress.amount(bytes, total));
-        row.icon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                state == DownloadManager.STATUS_SUCCESSFUL ? Color.rgb(83, 181, 122) :
+        // The preview loader clears tint when real media artwork is available.
+        if (!row.previewRequested) row.icon.setImageTintList(android.content.res.ColorStateList.valueOf(
                 state == DownloadManager.STATUS_FAILED ? Color.rgb(216, 92, 92) : gold));
         row.percentLabel.setText(progress < 0 ? "" : progress + "%");
         row.bar.setVisibility(state == DownloadManager.STATUS_RUNNING || state == DownloadManager.STATUS_PAUSED
@@ -914,8 +939,8 @@ public class LibraryActivity extends Activity {
     private ArrayList<MediaRow> queryMedia(Uri collection, String kind, String nameFilter) {
         ArrayList<MediaRow> rows = new ArrayList<>();
         String[] projection = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE};
-        if ("video".equals(kind)) projection = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.Video.VideoColumns.DURATION};
-        else projection = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.Audio.AudioColumns.DURATION};
+        if ("video".equals(kind)) projection = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.Video.VideoColumns.DURATION, MediaStore.MediaColumns.DATE_MODIFIED};
+        else projection = new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.Audio.AudioColumns.DURATION, MediaStore.MediaColumns.DATE_MODIFIED};
         String normalizedFilter = nameFilter == null ? "" : nameFilter.trim();
         String selection = normalizedFilter.isEmpty() ? null : MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ?";
         String[] selectionArgs = normalizedFilter.isEmpty() ? null : new String[]{"%" + normalizedFilter + "%"};
@@ -925,13 +950,16 @@ public class LibraryActivity extends Activity {
             int nameCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME);
             int sizeCol = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE);
             int durCol = cursor.getColumnIndex("duration");
+            int modifiedCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED);
             while (cursor.moveToNext() && rows.size() < 200) {
                 long id = cursor.getLong(idCol);
                 String name = cursor.getString(nameCol);
                 Uri itemUri = Uri.withAppendedPath(collection, String.valueOf(id));
                 long size = sizeCol >= 0 ? cursor.getLong(sizeCol) : 0;
                 long duration = durCol >= 0 ? cursor.getLong(durCol) : 0;
-                rows.add(new MediaRow(itemUri, name == null ? "Untitled file" : name, size, duration, kind));
+                long modified = modifiedCol >= 0 ? cursor.getLong(modifiedCol) : 0;
+                rows.add(new MediaRow(itemUri, name == null ? "Untitled file" : name, size, duration, kind,
+                        size ^ (modified << 1)));
             }
         } catch (SecurityException e) { toast("Android hasn't granted access to these files."); }
         catch (Exception e) { toast("Couldn't read the media library."); }
@@ -942,9 +970,10 @@ public class LibraryActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL); item.setGravity(Gravity.CENTER_VERTICAL); item.setPadding(dp(12), dp(10), dp(10), dp(10));
         item.setBackground(round(card, line, 14));
-        TextView art = text("video".equals(kind) ? "▶" : "♫", 19, Color.rgb(212, 168, 79), true);
-        art.setGravity(Gravity.CENTER); art.setBackground(round(card2, line, 11));
-        item.addView(art, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        android.widget.ImageView art = previewView(64);
+        item.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        MediaPreviewCache.bind(this, art, row.uri, kind, row.revision,
+                "video".equals(kind) ? R.drawable.ic_file_video : R.drawable.ic_file_audio);
         LinearLayout detail = new LinearLayout(this); detail.setOrientation(LinearLayout.VERTICAL);
         TextView name = text(row.name, 13, ink, true); name.setMaxLines(2); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         String meta = formatSize(row.size) + (row.duration > 0 ? " · " + formatDuration(row.duration) : "");
@@ -1047,12 +1076,22 @@ public class LibraryActivity extends Activity {
             if (!search.isEmpty() && !name.toLowerCase(Locale.ROOT).contains(search)) continue;
             if (shown >= 200) { addSmallNote("Showing the first 200 items in this folder. Use search or open a folder to narrow the list."); break; }
             String icon = file.isDirectory() ? "▣" : iconFor(name);
-            addAction(icon, name, file.isDirectory() ? "Folder" : formatSize(file.length()), () -> {
+            Runnable openSelected = () -> {
                 if (file.isDirectory()) { folderStack.add(currentFolder); currentFolder = file; render(); }
                 else if (isAudio(name.toLowerCase(Locale.ROOT), file.getType() == null ? "" : file.getType().toLowerCase(Locale.ROOT)))
                     openMusicWithQueue(new MediaRow(file.getUri(), name, file.length(), 0, "audio"), folderMusic);
                 else openDocumentUri(file.getUri(), name, file.getType());
-            });
+            };
+            String type = file.getType() == null ? "" : file.getType().toLowerCase(Locale.ROOT);
+            String lowerName = name.toLowerCase(Locale.ROOT);
+            String previewType = file.isDirectory() ? "" : isVideo(lowerName, type) ? "video"
+                    : isAudio(lowerName, type) ? "audio"
+                    : (type.equals("application/pdf") || lowerName.endsWith(".pdf")) ? "pdf"
+                    : (type.equals("application/epub+zip") || lowerName.endsWith(".epub")) ? "epub" : "";
+            if (!previewType.isEmpty()) {
+                addPreviewAction(file.getUri(), previewType, file.length() ^ (file.lastModified() << 1), name,
+                        formatSize(file.length()), openSelected);
+            } else addAction(icon, name, file.isDirectory() ? "Folder" : formatSize(file.length()), openSelected);
             shown++;
         }
         if (shown == 0) addSmallNote(search.isEmpty() ? "No files are available here." : "No files match that name.");
@@ -1126,12 +1165,22 @@ public class LibraryActivity extends Activity {
             }
             return;
         }
+        boolean retainedReadAccess = false;
         try {
-            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            getContentResolver().takePersistableUriPermission(uri, flags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            int flags = data.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            if (flags != 0) {
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                retainedReadAccess = true;
+            }
         } catch (Exception ignored) { /* Some providers don't offer persistent grants. */ }
         String name = getDisplayName(uri);
-        openDocumentUri(uri, name, getContentResolver().getType(uri));
+        String fileType = getContentResolver().getType(uri);
+        if ((requestCode == PICK_PDF || requestCode == PICK_BOOK || requestCode == PICK_FILE)
+                && ("application/pdf".equalsIgnoreCase(fileType)
+                    || name.toLowerCase(Locale.ROOT).endsWith(".pdf"))) {
+            if (retainedReadAccess) rememberPdf(uri, name);
+        }
+        openDocumentUri(uri, name, fileType);
     }
 
     private void openDocumentUri(Uri uri, String name, String mimeType) {
@@ -1222,6 +1271,85 @@ public class LibraryActivity extends Activity {
         panel.addView(text(title, 17, ink, true)); TextView desc = text(description, 12, muted, false); desc.setPadding(0, dp(7), 0, 0); panel.addView(desc);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); lp.setMargins(0, 0, 0, dp(12)); content.addView(panel, lp);
     }
+    /** Remember only user-selected PDFs with durable SAF read grants; never scan private files. */
+    private void rememberPdf(Uri uri, String title) {
+        try {
+            org.json.JSONArray saved = new org.json.JSONArray(
+                    getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_PDFS, "[]"));
+            org.json.JSONArray next = new org.json.JSONArray();
+            org.json.JSONObject current = new org.json.JSONObject();
+            current.put("uri", uri.toString());
+            current.put("name", title);
+            next.put(current);
+            for (int i = 0; i < saved.length() && next.length() < 8; i++) {
+                org.json.JSONObject doc = saved.optJSONObject(i);
+                if (doc != null && !uri.toString().equals(doc.optString("uri"))) next.put(doc);
+            }
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_PDFS, next.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    private void addRecentDocuments() {
+        try {
+            org.json.JSONArray docs = new org.json.JSONArray(
+                    getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_PDFS, "[]"));
+            if (docs.length() == 0) return;
+            addSmallNote("Recently opened PDFs");
+            for (int i = 0; i < Math.min(8, docs.length()); i++) {
+                org.json.JSONObject doc = docs.optJSONObject(i);
+                if (doc == null) continue;
+                Uri uri = Uri.parse(doc.optString("uri", ""));
+                if (!"content".equalsIgnoreCase(uri.getScheme())) continue;
+                String title = doc.optString("name", "Document.pdf");
+                addPreviewAction(uri, "pdf", 0, title, "PDF · Tap to read",
+                        () -> openDocumentUri(uri, title, "application/pdf"));
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** A 64dp thumbnail card; no UI-thread media decoding or generic logo in media rows. */
+    private android.widget.ImageView previewView(int size) {
+        android.widget.ImageView view = new android.widget.ImageView(this);
+        view.setBackground(round(card2, line, 11));
+        view.setClipToOutline(true);
+        view.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        view.setImageTintList(android.content.res.ColorStateList.valueOf(gold));
+        view.setPadding(dp(11), dp(11), dp(11), dp(11));
+        view.setContentDescription("Media preview");
+        return view;
+    }
+
+    private void addPreviewAction(Uri uri, String kind, long revision, String title,
+                                  String subtitle, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(11), dp(9), dp(10), dp(9));
+        row.setBackground(round(card, line, 14));
+        android.widget.ImageView preview = previewView(64);
+        row.addView(preview, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        int fallback = "video".equals(kind) ? R.drawable.ic_file_video : "audio".equals(kind)
+                ? R.drawable.ic_file_audio : R.drawable.ic_file_document;
+        MediaPreviewCache.bind(this, preview, uri, kind, revision, fallback);
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView heading = text(title, 12, ink, true);
+        heading.setMaxLines(2);
+        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(heading);
+        labels.addView(text(subtitle, 10, muted, false));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        labelParams.leftMargin = dp(11);
+        labelParams.rightMargin = dp(8);
+        row.addView(labels, labelParams);
+        row.addView(text("›", 23, muted, false));
+        row.setContentDescription(title + ". " + subtitle);
+        row.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = dp(8);
+        content.addView(row, params);
+    }
+
     private void addAction(String symbol, String title, String subtitle, Runnable action) {
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(11), dp(10), dp(10), dp(10)); row.setBackground(round(card, line, 14));
         TextView icon = text(symbol, 17, Color.rgb(79, 163, 165), true); icon.setGravity(Gravity.CENTER); icon.setBackground(round(card2, line, 10)); row.addView(icon, new LinearLayout.LayoutParams(dp(41), dp(41)));
@@ -1267,6 +1395,13 @@ public class LibraryActivity extends Activity {
     }
     private static final class MediaRow {
         final Uri uri; final String name; final long size; final long duration; final String type;
-        MediaRow(Uri uri, String name, long size, long duration, String type) { this.uri = uri; this.name = name; this.size = size; this.duration = duration; this.type = type; }
+        final long revision;
+        MediaRow(Uri uri, String name, long size, long duration, String type) {
+            this(uri, name, size, duration, type, size);
+        }
+        MediaRow(Uri uri, String name, long size, long duration, String type, long revision) {
+            this.uri = uri; this.name = name; this.size = size; this.duration = duration;
+            this.type = type; this.revision = revision;
+        }
     }
 }

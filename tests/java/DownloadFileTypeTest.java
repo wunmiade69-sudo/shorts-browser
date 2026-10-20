@@ -24,6 +24,8 @@ public final class DownloadFileTypeTest {
         eq(DownloadFileType.fromMetadata("application/octet-stream", "goto.bin").label, "UNKNOWN · .bin file");
         eq(kind("weird.pdf", "application/pdf", "<html>invalid".getBytes(StandardCharsets.US_ASCII)).mime, "text/html");
         eq(kind("goto.bin", "application/octet-stream", new byte[]{'P','K',3,4,0,0}).mime, "application/zip");
+        eq(kind("novel.epub", "application/octet-stream", new byte[]{'P','K',3,4,0,0}).mime, "application/epub+zip");
+        eq(kind("download.bin", "application/epub+zip", new byte[]{'P','K',3,4,0,0}).label, "BOOK · EPUB");
         System.out.println(cases + " passed");
     }
 }

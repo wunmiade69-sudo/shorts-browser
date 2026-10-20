@@ -1,4 +1,4 @@
-# Shorts Browser v9.5.5 — Updates and signing
+# Shorts Browser v9.5.6 — Updates and signing
 
 This project remains **Node.js-free**. Android builds use Java 17, Gradle and the Android SDK.
 
@@ -40,8 +40,8 @@ When you have created the public `wunmiade69-sudo/shorts-browser-updates` reposi
 Once the matching release version is committed to `main`, trigger publishing with:
 
 ```bash
-git tag v9.5.5
-git push origin v9.5.5
+git tag v9.5.6
+git push origin v9.5.6
 ```
 
 The tag runs GitHub Actions. If release signing is configured and the update token exists, the workflow builds a signed release APK, checks the signer, and publishes `app-release.apk` and `SHA256SUMS.txt` under that tag in the public updates repo. An ordinary `main` push only creates build artifacts. A missing token or missing signing secrets **does not** publish an update. Do not reuse a tag for changed source; release a newer version instead.
@@ -51,7 +51,7 @@ The tag runs GitHub Actions. If release signing is configured and the update tok
 Create a separate **public** repository named `shorts-browser-updates` under the `wunmiade69-sudo` account. It can be empty apart from GitHub Releases; your app's source repository can remain private. Do not publish secrets or private user data there.
 
 1. Download the signed update artifact from the successful build in the **private** repository. Extract `app-release.apk` from it.
-2. In the public `shorts-browser-updates` repository, make a GitHub Release with the tag `v9.5.5` (or the exact newer `versionName`).
+2. In the public `shorts-browser-updates` repository, make a GitHub Release with the tag `v9.5.6` (or the exact newer `versionName`).
 3. Attach `app-release.apk` to that Release. Mark it as the latest **stable** release (not draft/prerelease).
 4. Subsequent versions must increase `versionCode` and `versionName`, use the same app ID (`com.shorts.downloader`) and be signed with the **same** release key.
 5. In Shorts Browser, open **Settings → Check for updates**. A newer public release can then be downloaded and installed with Android approval.
@@ -59,13 +59,13 @@ Create a separate **public** repository named `shorts-browser-updates` under the
 To create a Release from Termux after downloading the signed artifact and extracting it to `~/shorts-apk`:
 
 ```bash
-gh release create v9.5.5 "$HOME/shorts-apk/app-release.apk" \
+gh release create v9.5.6 "$HOME/shorts-apk/app-release.apk" \
   --repo wunmiade69-sudo/shorts-browser-updates \
-  --title "Shorts Browser 9.5.5" \
+  --title "Shorts Browser 9.5.6" \
   --notes "Android update and cleaner interface improvements"
 ```
 
-If your public release repository has not been created, or has no release assets yet, the in-app checker shows an appropriate message. The first v9.5.5 signed APK is your baseline; the checker will show an update when a version newer than 9.5.5 is published.
+If your public release repository has not been created, or has no release assets yet, the in-app checker shows an appropriate message. The first v9.5.6 signed APK is your baseline; the checker will show an update when a version newer than 9.5.6 is published.
 
 ## About your currently installed debug APK
 
@@ -96,7 +96,7 @@ A debug APK built on GitHub with a different temporary key cannot be upgraded ov
 with a release key without a one-time migration/reinstall, so back up what matters first.
 
 
-## v9.5.5 signing safety
+## v9.5.6 signing safety
 
 All five signing secrets are mandatory together: `SHORTS_KEYSTORE_BASE64`,
 `SHORTS_KEYSTORE_PASSWORD`, `SHORTS_KEY_ALIAS`, `SHORTS_KEY_PASSWORD`, and
@@ -106,7 +106,7 @@ Version tags must match Android `versionName`. No signed version can be silently
 Android asks the user, and only APKs with the same signing certificate can update the app.
 Treat your keystore as irreplaceable: keep a secure backup outside GitHub.
 
-## v9.5.5: stable TEST builds and the in-app check
+## v9.5.6: stable TEST builds and the in-app check
 
 If you use the GitHub Actions **debug** artifacts for development, add a separate persistent **test** keystore using the optional `SHORTS_DEBUG_KEYSTORE_BASE64`, `SHORTS_DEBUG_KEYSTORE_PASSWORD`, `SHORTS_DEBUG_KEY_ALIAS`, and `SHORTS_DEBUG_KEY_PASSWORD` repository secrets. The new workflow then signs debug APKs with that same **test** key across CI runs. Do **not** use the release keystore for debuggable APKs. See `V9_5_4_NAVIGATION_UPDATE_FIXES.md` for a safe setup procedure.
 
