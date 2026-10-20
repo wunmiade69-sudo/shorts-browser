@@ -10,12 +10,29 @@ android {
         applicationId "com.shorts.downloader"
         minSdk 24
         targetSdk 34
-        versionCode 28
-        versionName "9.5.3"
+        versionCode 29
+        versionName "9.5.4"
     }
 
     // A stable signing key allows an APK to install over older versions without wiping data.
     // GitHub supplies these values as secrets only for signed release builds.
+    // Optional stable DEBUG key for testers. NEVER use the production signing key
+    // on a debuggable build. Reuse this same test key across GitHub Actions runs.
+    def testKeystore = System.getenv('SHORTS_DEBUG_KEYSTORE_FILE')
+    def testAlias = System.getenv('SHORTS_DEBUG_KEY_ALIAS')
+    def testStorePassword = System.getenv('SHORTS_DEBUG_KEYSTORE_PASSWORD')
+    def testKeyPassword = System.getenv('SHORTS_DEBUG_KEY_PASSWORD')
+    if (testKeystore && testAlias && testStorePassword && testKeyPassword) {
+        signingConfigs {
+            stableTest {
+                storeFile file(testKeystore)
+                storePassword testStorePassword
+                keyAlias testAlias
+                keyPassword testKeyPassword
+            }
+        }
+    }
+
     def releaseKeystore = System.getenv('SHORTS_KEYSTORE_FILE')
     def releaseAlias = System.getenv('SHORTS_KEY_ALIAS')
     def releaseStorePassword = System.getenv('SHORTS_KEYSTORE_PASSWORD')
@@ -32,6 +49,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (testKeystore && testAlias && testStorePassword && testKeyPassword) {
+                signingConfig signingConfigs.stableTest
+            }
+        }
         release {
             minifyEnabled false
             if (releaseKeystore && releaseAlias && releaseStorePassword && releaseKeyPassword) {

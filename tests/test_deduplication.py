@@ -80,7 +80,8 @@ class DeduplicationTests(unittest.TestCase):
         self.assertNotIn('restoreFolder()', self.lib)
         self.assertNotIn('renderChooseFolder()', self.lib)
         self.assertIn('DownloadStore.list(this)', self.lib)
-        self.assertIn('fileSearch.setVisibility(("documents".equals(section) || "cleaner".equals(section))', self.lib)
+        self.assertIn('searchRow.setVisibility(View.GONE)', self.lib)
+        self.assertIn('searchButton.setVisibility(searchAvailable() ? View.VISIBLE : View.GONE)', self.lib)
 
     def test_one_browser_options_menu(self):
         self.assertIn('private void showBrowserMenu()',self.main)

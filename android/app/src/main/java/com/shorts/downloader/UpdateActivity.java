@@ -44,6 +44,7 @@ public final class UpdateActivity extends Activity {
     private static final int MUTED = Color.rgb(159, 170, 187);
     private static final String RELEASE_API = "https://api.github.com/repos/wunmiade69-sudo/shorts-browser-updates/releases/latest";
     private static final String RELEASES_WEB = "https://github.com/wunmiade69-sudo/shorts-browser-updates/releases";
+    private static final String TEST_BUILDS_WEB = "https://github.com/wunmiade69-sudo/shorts-browser/actions";
     private static final String PREFS = "shorts_browser_updates";
     private static final String DOWNLOAD_ID = "update_download_id";
 
@@ -51,6 +52,13 @@ public final class UpdateActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean destroyed;
     private boolean checking;
+    private final Runnable downloadPoller = new Runnable() {
+        @Override public void run() {
+            if (destroyed) return;
+            refreshDownload();
+            main.postDelayed(this, 1800);
+        }
+    };
     private String latestVersion = "";
     private String apkUrl = "";
     private TextView status;
@@ -98,11 +106,36 @@ public final class UpdateActivity extends Activity {
         hero.addView(text("Shorts Browser", 21, WHITE, true));
         currentVersion = text("Installed version " + installedVersion(), 13, MUTED, false);
         currentVersion.setPadding(0, dp(9), 0, dp(6));
+        currentVersion.setContentDescription("Installed version " + installedVersion());
         hero.addView(currentVersion);
         status = text("Tap Check now to look for a newer release.", 13, MUTED, false);
         status.setLineSpacing(dp(4), 1f);
         hero.addView(status);
         content.addView(hero);
+
+        LinearLayout channel = card();
+        channel.addView(text("Install and signing", 16, WHITE, true));
+        String installedChannel = isTestBuild() ? "TEST BUILD (debuggable)" : "RELEASE BUILD";
+        TextView channelLabel = text("Build type: " + installedChannel, 13, GOLD, true);
+        channelLabel.setPadding(0, dp(10), 0, dp(5));
+        channel.addView(channelLabel);
+        String compatibility = isTestBuild()
+                ? "GitHub debug APKs normally have changing signing keys. To update debug APKs without uninstalling, configure a permanent TEST signing key in Actions and install its first APK once. A production signed update cannot overwrite a differently signed debug build."
+                : "New releases must have the same app ID and signing certificate as this installed APK. Android will confirm installation and keep app data for a compatible upgrade.";
+        TextView explanation = text(compatibility, 12, MUTED, false);
+        explanation.setLineSpacing(dp(3), 1f);
+        channel.addView(explanation);
+        LinearLayout.LayoutParams channelLp = new LinearLayout.LayoutParams(-1, -2);
+        channelLp.topMargin = dp(12);
+        content.addView(channel, channelLp);
+        if (isTestBuild()) {
+            TextView testBuilds = control("Open GitHub test builds", 14, WHITE, SURFACE);
+            testBuilds.setContentDescription("Open GitHub Actions to get a test APK");
+            testBuilds.setOnClickListener(v -> openExternal(TEST_BUILDS_WEB));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
+            lp.topMargin = dp(10);
+            content.addView(testBuilds, lp);
+        }
 
         checkButton = control("Check now", 15, BG, GOLD);
         checkButton.setOnClickListener(v -> { haptic(v); checkUpdates(); });
@@ -126,9 +159,7 @@ public final class UpdateActivity extends Activity {
 
         TextView open = control("Open release page", 14, WHITE, SURFACE);
         open.setOnClickListener(v -> {
-            haptic(v);
-            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES_WEB))); }
-            catch (ActivityNotFoundException ex) { toast("No browser is available to open releases."); }
+            openExternal(RELEASES_WEB);
         });
         LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(-1, dp(52));
         openLp.topMargin = dp(10);
@@ -169,9 +200,10 @@ public final class UpdateActivity extends Activity {
                 connection.setInstanceFollowRedirects(false);
                 int code = connection.getResponseCode();
                 if (code == 404) {
-                    result = "No update has been published yet. The updates release page needs a signed APK.";
+                    result = "No public update release was found. GitHub test-build artifacts are not updates; publish a signed APK in the public updates repository.";
                 } else if (code != 200) {
-                    result = "Update check unavailable (HTTP " + code + "). Try again later.";
+                    result = code == 403 ? "GitHub temporarily limited update checks. Try again later."
+                            : "Update check unavailable (HTTP " + code + "). Try again later.";
                 } else {
                     StringBuilder body = new StringBuilder();
                     try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
@@ -191,7 +223,11 @@ public final class UpdateActivity extends Activity {
                         if (name.endsWith(".apk") && isTrustedReleaseAsset(link)) { asset = link; break; }
                     }
                     int compare = compareVersions(version, installedVersion());
-                    if (compare > 0 && !asset.isEmpty()) result = "Version " + version + " is available. Download it to update your app.";
+                    if (compare > 0 && !asset.isEmpty() && isTestBuild()) {
+                        result = "Release " + version + " exists, but this is a test APK. Release APKs normally use a different signing key. Use GitHub Actions for compatible test updates, or migrate once to release signing.";
+                        asset = "";
+                    }
+                    else if (compare > 0 && !asset.isEmpty()) result = "Version " + version + " is available. Download it, then approve installation. Android requires matching APK signatures.";
                     else if (compare > 0) result = "Version " + version + " is available, but this release has no installable APK.";
                     else result = "You're using the latest published version (" + installedVersion() + ").";
                     if (compare <= 0) asset = "";
@@ -232,7 +268,7 @@ public final class UpdateActivity extends Activity {
             long id = manager.enqueue(request);
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(DOWNLOAD_ID, id).apply();
             DownloadStore.add(this, id, "Shorts Browser " + latestVersion + " update");
-            status.setText("Update added to Downloads. Install it after the download finishes.");
+            status.setText("Update downloading. The Install button will appear when the APK finishes. Android will confirm the installation and check the signing key.");
             downloadButton.setVisibility(View.GONE);
             refreshDownload();
         } catch (Exception ex) {
@@ -249,6 +285,11 @@ public final class UpdateActivity extends Activity {
             if (cursor != null && cursor.moveToFirst()) {
                 int state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 installButton.setVisibility(state == DownloadManager.STATUS_SUCCESSFUL ? View.VISIBLE : View.GONE);
+                if (state == DownloadManager.STATUS_SUCCESSFUL && status != null) {
+                    status.setText("Update APK downloaded. Tap Install, then approve Android's prompts. If Android says App not installed, check the signing-key instructions below.");
+                } else if (state == DownloadManager.STATUS_FAILED && status != null) {
+                    status.setText("Update download failed. Check your connection and open the release page to try again.");
+                }
             }
         } catch (Exception ignored) { /* Download may be deleted. */ }
     }
@@ -275,7 +316,7 @@ public final class UpdateActivity extends Activity {
             install.setDataAndType(apk, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(install); // User must confirm; Android rejects a different signing key.
-        } catch (Exception ex) { toast("Use Downloads to open the update APK."); }
+        } catch (Exception ex) { toast("Android could not open this APK. Use Downloads or check installer permissions."); }
     }
 
     static boolean isTrustedReleaseAsset(String value) {
@@ -303,6 +344,15 @@ public final class UpdateActivity extends Activity {
     private static int parse(String n) {
         try { return Integer.parseInt(n.replaceAll("[^0-9].*$", "")); }
         catch (Exception e) { return 0; }
+    }
+
+    private boolean isTestBuild() {
+        return (getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+    }
+
+    private void openExternal(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (ActivityNotFoundException ex) { toast("No browser is available to open this page."); }
     }
 
     private String installedVersion() {
@@ -352,6 +402,19 @@ public final class UpdateActivity extends Activity {
     }
     private void toast(String value) { Toast.makeText(this, value, Toast.LENGTH_LONG).show(); }
     private int dp(int pixels) { return Math.round(getResources().getDisplayMetrics().density * pixels); }
-    @Override protected void onResume() { super.onResume(); refreshDownload(); }
-    @Override protected void onDestroy() { destroyed = true; worker.shutdownNow(); super.onDestroy(); }
+    @Override protected void onResume() {
+        super.onResume();
+        main.removeCallbacks(downloadPoller);
+        main.post(downloadPoller);
+    }
+    @Override protected void onPause() {
+        main.removeCallbacks(downloadPoller);
+        super.onPause();
+    }
+    @Override protected void onDestroy() {
+        destroyed = true;
+        main.removeCallbacks(downloadPoller);
+        worker.shutdownNow();
+        super.onDestroy();
+    }
 }

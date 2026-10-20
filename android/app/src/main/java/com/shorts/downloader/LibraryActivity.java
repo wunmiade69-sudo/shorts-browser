@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -60,6 +61,9 @@ public class LibraryActivity extends Activity {
     private DocumentFile currentFolder;
     private final ArrayList<DocumentFile> folderStack = new ArrayList<>();
     private EditText fileSearch;
+    private ImageButton searchButton;
+    private LinearLayout searchRow;
+    private boolean searchVisible;
     private LinearLayout miniPlayer;
     private TextView miniTitle;
     private TextView miniToggle;
@@ -121,8 +125,12 @@ public class LibraryActivity extends Activity {
         titleBox.setOrientation(LinearLayout.VERTICAL);
         TextView title = text("Your library", 20, ink, true);
         screenTitle = title;
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         TextView subtitle = text("Files saved on this phone", 11, muted, false);
         screenSubtitle = subtitle;
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         titleBox.addView(title); titleBox.addView(subtitle);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleParams.setMargins(dp(5), 0, 0, 0); header.addView(titleBox, titleParams);
@@ -130,6 +138,17 @@ public class LibraryActivity extends Activity {
         open.setGravity(Gravity.CENTER);
         open.setPadding(dp(10), 0, dp(10), 0);
         open.setBackground(round(card2, line, 11));
+        // Search is an icon in the top bar instead of a permanent tall input.
+        searchButton = new ImageButton(this);
+        searchButton.setImageResource(R.drawable.ic_nav_search);
+        searchButton.setColorFilter(gold);
+        searchButton.setBackground(round(card2, line, 11));
+        searchButton.setPadding(dp(10), dp(10), dp(10), dp(10));
+        searchButton.setContentDescription("Search files");
+        searchButton.setOnClickListener(v -> toggleFileSearch());
+        LinearLayout.LayoutParams searchButtonLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        searchButtonLp.rightMargin = dp(8);
+        header.addView(searchButton, searchButtonLp);
         header.addView(open, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)));
         open.setOnClickListener(v -> {
             if ("downloads".equals(section)) { section = "all"; downloadsFilter = "all"; render(); }
@@ -166,10 +185,20 @@ public class LibraryActivity extends Activity {
         fileSearch.setTextSize(13);
         fileSearch.setTextColor(ink);
         fileSearch.setHintTextColor(muted);
-        fileSearch.setHint("Find a file by name");
+        fileSearch.setHint("Search filenames");
+        fileSearch.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         fileSearch.setPadding(dp(13), 0, dp(13), 0);
         fileSearch.setBackground(round(card2, line, 13));
-        root.addView(fileSearch, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
+        searchRow = new LinearLayout(this);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchRow.addView(fileSearch, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView clearSearch = text("×", 25, ink, true);
+        clearSearch.setGravity(Gravity.CENTER);
+        clearSearch.setContentDescription("Clear and close search");
+        clearSearch.setOnClickListener(v -> closeFileSearch());
+        searchRow.addView(clearSearch, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        searchRow.setVisibility(View.GONE);
+        root.addView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
         fileSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderItemsOnly(); }
@@ -262,6 +291,34 @@ public class LibraryActivity extends Activity {
         startActivity(new Intent(this, MusicPlayerActivity.class));
     }
 
+    private boolean searchAvailable() {
+        return !("documents".equals(section) || "cleaner".equals(section)) || currentFolder != null;
+    }
+
+    private void toggleFileSearch() {
+        if (searchVisible) { closeFileSearch(); return; }
+        if (!searchAvailable()) return;
+        searchVisible = true;
+        searchRow.setVisibility(View.VISIBLE);
+        searchButton.setContentDescription("Close file search");
+        fileSearch.requestFocus();
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.showSoftInput(fileSearch, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    private void closeFileSearch() {
+        if (fileSearch == null) return;
+        searchVisible = false;
+        fileSearch.setText("");
+        fileSearch.clearFocus();
+        searchRow.setVisibility(View.GONE);
+        if (searchButton != null) searchButton.setContentDescription("Search files");
+        android.view.inputmethod.InputMethodManager keyboard =
+                (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(fileSearch.getWindowToken(), 0);
+    }
+
     private void updateSectionTabs() {
         for (int i = 0; i < sectionTabs.size(); i++) {
             boolean active = section.equals(sectionKeys.get(i));
@@ -287,9 +344,9 @@ public class LibraryActivity extends Activity {
         downloadCards.clear();
         downloadsEmptyMessage = null;
         if (fileSearch != null) {
-            // Document pickers have no filterable list here, so hide the inactive field.
-            fileSearch.setVisibility(("documents".equals(section) || "cleaner".equals(section)) && currentFolder == null ? View.GONE : View.VISIBLE);
-            if (fileSearch.getText().length() > 0) fileSearch.setText("");
+            if (!searchAvailable()) closeFileSearch();
+            else if (fileSearch.getText().length() > 0) fileSearch.setText("");
+            if (searchButton != null) searchButton.setVisibility(searchAvailable() ? View.VISIBLE : View.GONE);
         }
         content.removeAllViews();
         if (currentFolder != null) {

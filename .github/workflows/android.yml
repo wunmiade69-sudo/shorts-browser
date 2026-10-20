@@ -44,8 +44,42 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      # Optional persistent DEBUG signing key. This is a TEST key, not the
+      # production release signing key. It allows subsequent CI debug APKs to
+      # upgrade over previous builds signed with the same key.
+      - name: Prepare stable test APK signing
+        env:
+          TEST_KEY_B64: ${{ secrets.SHORTS_DEBUG_KEYSTORE_BASE64 }}
+          TEST_KEYSTORE_PASS: ${{ secrets.SHORTS_DEBUG_KEYSTORE_PASSWORD }}
+          TEST_KEY_ALIAS: ${{ secrets.SHORTS_DEBUG_KEY_ALIAS }}
+          TEST_KEY_PASS: ${{ secrets.SHORTS_DEBUG_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          configured=0
+          for secret in "$TEST_KEY_B64" "$TEST_KEYSTORE_PASS" "$TEST_KEY_ALIAS" "$TEST_KEY_PASS"; do
+            if [ -n "$secret" ]; then configured=$((configured + 1)); fi
+          done
+          if [ "$configured" -eq 4 ]; then
+            umask 077
+            TEST_KEY_FILE="$RUNNER_TEMP/shorts-stable-test.p12"
+            printf '%s' "$TEST_KEY_B64" | base64 -d > "$TEST_KEY_FILE"
+            test -s "$TEST_KEY_FILE"
+            echo "SHORTS_DEBUG_KEYSTORE_FILE=$TEST_KEY_FILE" >> "$GITHUB_ENV"
+            echo "SHORTS_DEBUG_KEYSTORE_PASSWORD=$TEST_KEYSTORE_PASS" >> "$GITHUB_ENV"
+            echo "SHORTS_DEBUG_KEY_ALIAS=$TEST_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "SHORTS_DEBUG_KEY_PASSWORD=$TEST_KEY_PASS" >> "$GITHUB_ENV"
+            echo 'Stable test signing configured for debug builds.'
+          elif [ "$configured" -eq 0 ]; then
+            echo 'Default runner debug key (not stable across GitHub builds).'
+          else
+            echo 'All four SHORTS_DEBUG_* signing secrets are required together.' >&2
+            exit 1
+          fi
       - name: Assemble debug APK (no Node.js)
         run: gradle -p android assembleDebug --no-daemon --stacktrace
+      - name: Remove temporary test signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/shorts-stable-test.p12"
       # Optional signed APK. Use the SAME release keystore on every version.
       # A debug APK uses an ephemeral runner key and is not an upgrade channel.
       - name: Check release signing setup

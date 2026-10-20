@@ -50,7 +50,7 @@ class IconSystemTests(unittest.TestCase):
 
     def test_browser_toolbar_has_touch_targets_and_menu_navigation(self):
         src = MAIN.read_text()
-        self.assertIn('new LinearLayout.LayoutParams(dp(44), dp(44))', src)
+        self.assertIn('new LinearLayout.LayoutParams(dp(46), dp(46))', src)
         self.assertIn('setContentDescription(description)', src)
         self.assertIn('RippleDrawable', src)
         for icon in ('ic_nav_back', 'ic_nav_download', 'ic_nav_tabs', 'ic_nav_menu'):

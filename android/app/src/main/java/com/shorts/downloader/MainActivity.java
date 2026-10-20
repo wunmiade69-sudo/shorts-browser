@@ -83,8 +83,10 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assetLoader;
     private WebView webView;
     private LinearLayout browserBar;
+    private LinearLayout navigationHost;
     private LinearLayout webContainer;
     private EditText addressInput;
+    private TextView tabCountBadge;
     private final ArrayList<WebView> webTabs = new ArrayList<>();
     private final ArrayList<String> tabLabels = new ArrayList<>();
     private int activeTabIndex = 0;
@@ -115,15 +117,29 @@ public class MainActivity extends Activity {
         browserBar.setGravity(Gravity.CENTER_VERTICAL);
         browserBar.setPadding(dp(4), dp(5), dp(4), dp(5));
         browserBar.setBackgroundColor(Color.rgb(23, 27, 34));
+        // Keep a readable address bar on narrow phones. Navigation gets its own
+        // compact upper strip instead of squeezing six icons and URL into one row.
+        boolean narrow = getResources().getDisplayMetrics().widthPixels
+                / getResources().getDisplayMetrics().density < 420f;
+        if (narrow) {
+            LinearLayout navStrip = new LinearLayout(this);
+            navStrip.setGravity(Gravity.CENTER_VERTICAL);
+            navStrip.setPadding(dp(7), dp(2), dp(7), 0);
+            navStrip.setBackgroundColor(Color.rgb(23, 27, 34));
+            navigationHost = navStrip;
+            root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(48)));
+        } else {
+            navigationHost = browserBar;
+        }
         root.addView(browserBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(54)));
 
-        addBrowserButton(R.drawable.ic_nav_back, "Back", false,
+        // Always-visible browser navigation, including on narrower phones.
+        addBrowserButton(navigationHost, R.drawable.ic_nav_back, "Back", false,
                 () -> { if (webView != null && webView.canGoBack()) webView.goBack(); });
-        // The home icon is hidden only on narrow screens to preserve an editable address bar.
-        if (getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density >= 380f) {
-            addBrowserButton(R.drawable.ic_nav_home, "Home", false, this::goHome);
-        }
+        addBrowserButton(navigationHost, R.drawable.ic_nav_home, "Browser home", false, this::goHome);
+        addBrowserButton(navigationHost, R.drawable.ic_nav_forward, "Forward", false,
+                () -> { if (webView != null && webView.canGoForward()) webView.goForward(); });
 
         addressInput = new EditText(this);
         addressInput.setSingleLine(true);
@@ -152,7 +168,7 @@ public class MainActivity extends Activity {
             return false;
         });
         addBrowserButton(R.drawable.ic_nav_download, "Find direct page downloads", true, this::showPageDownloads);
-        addBrowserButton(R.drawable.ic_nav_tabs, "Tabs", false, this::showTabsDialog);
+        addTabCountButton(navigationHost);
         addBrowserButton(R.drawable.ic_nav_menu, "Browser menu", false, this::showBrowserMenu);
 
         webContainer = new LinearLayout(this);
@@ -166,6 +182,7 @@ public class MainActivity extends Activity {
         webTabs.add(webView);
         tabLabels.add("Shorts Browser");
         restoreSavedTabs();
+        updateTabCountBadge();
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
@@ -534,6 +551,7 @@ public class MainActivity extends Activity {
             if (tab != null) tab.loadUrl(url);
         }
         switchToTab(Math.max(0, Math.min(wantedTab, webTabs.size() - 1)));
+        updateTabCountBadge();
     }
 
     private void closeAllTabs() {
@@ -548,6 +566,7 @@ public class MainActivity extends Activity {
         webView.setVisibility(View.VISIBLE);
         goHome();
         saveTabSessions();
+        updateTabCountBadge();
     }
 
     private void showSiteSettings() {
@@ -586,6 +605,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
         webTabs.add(next);
         tabLabels.add("New tab");
+        updateTabCountBadge();
         switchToTab(webTabs.size() - 1);
         return next;
     }
@@ -605,6 +625,7 @@ public class MainActivity extends Activity {
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
         saveTabSessions();
+        updateTabCountBadge();
         updateBrowserBar(safeUri(webView.getUrl()));
     }
 
@@ -675,8 +696,23 @@ public class MainActivity extends Activity {
             nameParams.topMargin = dp(8);
             cardView.addView(name, nameParams);
             String host = uri != null && uri.getHost() != null ? uri.getHost() : "New tab";
+            LinearLayout tabActions = new LinearLayout(this);
+            tabActions.setGravity(Gravity.CENTER_VERTICAL);
             TextView meta = sheetText((i == activeTabIndex ? "Current tab · " : "") + host, 11, muted);
-            cardView.addView(meta);
+            meta.setSingleLine(true);
+            meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tabActions.addView(meta, new LinearLayout.LayoutParams(0, dp(44), 1f));
+            TextView closeThis = sheetText("×", 23, Color.rgb(244, 201, 188));
+            closeThis.setGravity(Gravity.CENTER);
+            closeThis.setBackground(panelShape(Color.rgb(44, 48, 58), 11));
+            closeThis.setContentDescription("Close tab " + (i + 1));
+            closeThis.setOnClickListener(v -> {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+                dialog.dismiss();
+                closeTabAt(which);
+            });
+            tabActions.addView(closeThis, new LinearLayout.LayoutParams(dp(46), dp(44)));
+            cardView.addView(tabActions);
             cardView.setOnClickListener(v -> { dialog.dismiss(); switchToTab(which); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.setMargins(0, 0, 0, dp(10));
@@ -741,16 +777,26 @@ public class MainActivity extends Activity {
         return bitmap;
     }
 
-    private void closeCurrentTab() {
-        if (webTabs.size() <= 1) { goHome(); toast("Kept the last tab open."); return; }
-        WebView closing = webTabs.remove(activeTabIndex);
-        tabLabels.remove(activeTabIndex);
+    private void closeCurrentTab() { closeTabAt(activeTabIndex); }
+
+    private void closeTabAt(int index) {
+        if (index < 0 || index >= webTabs.size()) return;
+        if (webTabs.size() <= 1) { goHome(); toast("Kept the last tab open."); updateTabCountBadge(); return; }
+        WebView closing = webTabs.remove(index);
+        tabLabels.remove(index);
         webContainer.removeView(closing);
-        closing.stopLoading(); closing.loadUrl("about:blank"); closing.removeAllViews(); closing.destroy();
-        activeTabIndex = Math.min(activeTabIndex, webTabs.size() - 1);
+        closing.stopLoading();
+        closing.destroy();
+        int nextIndex = activeTabIndex;
+        if (index < activeTabIndex) nextIndex--;
+        if (index == activeTabIndex) nextIndex = Math.min(index, webTabs.size() - 1);
+        // Keep the current page unless the user closed it.
+        activeTabIndex = Math.max(0, Math.min(nextIndex, webTabs.size() - 1));
         webView = null;
+        for (WebView tab : webTabs) tab.setVisibility(View.GONE);
         switchToTab(activeTabIndex);
         saveTabSessions();
+        updateTabCountBadge();
     }
 
     /** A single, compact browser menu rather than Android's unstyled text dialog. */
@@ -1348,25 +1394,68 @@ public class MainActivity extends Activity {
     }
 
     private void addBrowserButton(int iconRes, String description, boolean accent, Runnable action) {
+        addBrowserButton(browserBar, iconRes, description, accent, action);
+    }
+
+    private void addBrowserButton(LinearLayout host, int iconRes, String description, boolean accent, Runnable action) {
         ImageButton button = new ImageButton(this);
         button.setImageResource(iconRes);
         button.setColorFilter(accent ? Color.rgb(212, 168, 79) : Color.rgb(220, 224, 234));
-        button.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        button.setPadding(dp(11), dp(11), dp(11), dp(11));
+        button.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        button.setPadding(dp(10), dp(10), dp(10), dp(10));
         button.setContentDescription(description);
         button.setFocusable(true);
         button.setClickable(true);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(accent ? Color.rgb(53, 44, 27) : Color.TRANSPARENT);
-        surface.setCornerRadius(dp(13));
+        surface.setCornerRadius(dp(12));
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(Color.rgb(82, 88, 100)), surface, null));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
-        browserBar.addView(button, params);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(46), dp(46));
+        host.addView(button, params);
         button.setOnClickListener(v -> {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
             action.run();
         });
+    }
+
+    private void addTabCountButton(LinearLayout host) {
+        FrameLayout holder = new FrameLayout(this);
+        ImageButton icon = new ImageButton(this);
+        icon.setImageResource(R.drawable.ic_nav_tabs);
+        icon.setColorFilter(Color.rgb(220, 224, 234));
+        icon.setPadding(dp(7), dp(7), dp(7), dp(7));
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setBackgroundColor(Color.TRANSPARENT);
+        icon.setContentDescription("Show open tabs");
+        holder.addView(icon, new FrameLayout.LayoutParams(-1, -1));
+        tabCountBadge = new TextView(this);
+        tabCountBadge.setGravity(Gravity.CENTER);
+        tabCountBadge.setTextSize(10);
+        tabCountBadge.setTypeface(null, android.graphics.Typeface.BOLD);
+        tabCountBadge.setTextColor(Color.rgb(21, 24, 31));
+        tabCountBadge.setBackground(panelShape(Color.rgb(212, 168, 79), 8));
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(dp(19), dp(19), Gravity.TOP | Gravity.END);
+        badgeLp.setMargins(0, 0, 0, 0);
+        holder.addView(tabCountBadge, badgeLp);
+        holder.setContentDescription("Open tabs");
+        holder.setFocusable(true);
+        holder.setClickable(true);
+        holder.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            showTabsDialog();
+        });
+        icon.setOnClickListener(v -> holder.performClick());
+        host.addView(holder, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        updateTabCountBadge();
+    }
+
+    private void updateTabCountBadge() {
+        if (tabCountBadge == null) return;
+        int count = webTabs.size();
+        tabCountBadge.setText(Integer.toString(count));
+        View parent = (View) tabCountBadge.getParent();
+        if (parent != null) parent.setContentDescription("Open tabs: " + count);
     }
 
     private void showFullScreenVideo(View customView, WebChromeClient.CustomViewCallback callback) {
