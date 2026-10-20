@@ -21,9 +21,24 @@ public final class DownloadOpenActivity extends Activity {
                     Uri uri = manager.getUriForDownloadedFile(id);
                     if (uri != null) {
                         String mime = manager.getMimeTypeForDownloadedFile(id);
-                        if (mime == null || mime.isEmpty()) mime = item.mime.isEmpty() ? "*/*" : item.mime;
-                        Intent open = new Intent(Intent.ACTION_VIEW);
-                        open.setDataAndType(uri, mime);
+                        DownloadFileType.Kind type;
+                        byte[] header = new byte[80];
+                        int count = -1;
+                        try (java.io.InputStream stream = getContentResolver().openInputStream(uri)) {
+                            if (stream != null) count = stream.read(header);
+                        } catch (Exception ignored) { /* Use the declared MIME if header cannot be read. */ }
+                        type = DownloadFileType.classify(mime == null ? item.mime : mime,
+                                item.title, header, count);
+                        Intent open;
+                        if (type.mime.startsWith("audio/")) open = new Intent(this, MusicPlayerActivity.class);
+                        else if (type.mime.startsWith("video/")) open = new Intent(this, VideoPlayerActivity.class);
+                        else if (type.mime.equals("application/pdf")) open = new Intent(this, PdfViewerActivity.class);
+                        else {
+                            open = new Intent(Intent.ACTION_VIEW);
+                            open.setDataAndType(uri, type.mime.equals("application/octet-stream") ? "*/*" : type.mime);
+                        }
+                        if (open.getComponent() != null) open.setData(uri);
+                        open.putExtra("displayName", item.title);
                         open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         startActivity(open);
                         finish();

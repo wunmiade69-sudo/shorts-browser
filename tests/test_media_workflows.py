@@ -50,7 +50,8 @@ class MediaWorkflowTests(unittest.TestCase):
         self.assertIn('downloadFailureReason', library)
         self.assertIn('DOWNLOAD_SERIAL.incrementAndGet()', main)
         self.assertIn('setDestinationInExternalPublicDir', main)
-        self.assertIn('Refresh downloads', library)
+        self.assertIn('Refresh download status', library)
+        self.assertIn('refreshDownloadCards()', library)
         self.assertIn('private static final int LIMIT = 80', stored)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', main)
 

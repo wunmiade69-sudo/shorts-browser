@@ -126,6 +126,7 @@
   $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
   $('#openDiagnostics').addEventListener('click', () => { location.href = 'shorts://diagnostics'; });
   $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });
+  $('#wifiOnlyDownloads').addEventListener('change', event => { location.href = 'shorts://downloadpolicy?wifi=' + (event.target.checked ? '1' : '0'); });
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
   $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
   $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
@@ -150,6 +151,7 @@
   function setNativeCookiePolicy(block) {
     $('#blockThirdPartyCookies').checked = Boolean(block);
   }
+  function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
     {title: 'Browse freely', description: 'Use the address bar to search, visit websites and switch between tabs.', icon: '#icon-search'},
@@ -202,7 +204,7 @@
   let hasCompletedGuide = false;
   try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
   if (!hasCompletedGuide) openGuide();
-  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, openGuide};
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, openGuide};
   loadPreferences();
   renderRecents();
 })();

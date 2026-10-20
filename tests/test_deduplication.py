@@ -65,7 +65,8 @@ class DeduplicationTests(unittest.TestCase):
         self.assertEqual(len(set(self.audit.links)),4)
 
     def test_open_file_has_one_persistent_entry(self):
-        self.assertEqual(self.lib.count('open.setOnClickListener(v -> pickAnyFile());'),1)
+        self.assertEqual(self.lib.count('else pickAnyFile();'),1)
+        self.assertIn('openFileButton.setText("downloads".equals(section) ? "Library" : "Open file")',self.lib)
         self.assertNotIn('addSecondary("Open any file"',self.lib)
         self.assertNotIn('addSecondary("Open a file"',self.lib)
         self.assertNotIn('addSecondary("Choose one file instead"',self.lib)

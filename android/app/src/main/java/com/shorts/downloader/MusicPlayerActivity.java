@@ -249,50 +249,48 @@ public final class MusicPlayerActivity extends Activity {
         forward.setOnClickListener(v -> { skip(10_000); haptic(v); });
         next.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_NEXT); haptic(v); });
 
-        LinearLayout more = new LinearLayout(this);
-        more.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams moreParams = new LinearLayout.LayoutParams(-1, dp(48));
-        moreParams.topMargin = dp(9);
-        dock.addView(more, moreParams);
+        LinearLayout utilities = new LinearLayout(this);
+        utilities.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams utilitiesParams = new LinearLayout.LayoutParams(-1, dp(53));
+        utilitiesParams.topMargin = dp(12);
+        dock.addView(utilities, utilitiesParams);
         shuffle = control("Shuffle", "Toggle shuffle", 48);
         repeat = control("Repeat off", "Cycle repeat mode", 48);
-        TextView queue = control("Queue", "Show play queue", 48);
-        sleep = control("Timer", "Set sleep timer", 48);
-        for (TextView button : new TextView[]{shuffle, repeat, queue, sleep}) {
+        TextView queue = control("Queue", "Open music queue", 48);
+        TextView extra = control("More ···", "More music actions", 48);
+        for (TextView button : new TextView[]{shuffle, repeat, queue, extra}) {
             button.setTextSize(12);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
-            more.addView(button, lp);
+            utilities.addView(button, lp);
         }
         shuffle.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_SHUFFLE); haptic(v); });
         repeat.setOnClickListener(v -> { send(MusicPlaybackService.ACTION_REPEAT); haptic(v); });
         queue.setOnClickListener(v -> { haptic(v); showQueue(); });
-        sleep.setOnClickListener(v -> { haptic(v); showTimer(); });
+        extra.setOnClickListener(v -> { haptic(v); showMusicActions(); });
+    }
 
-        LinearLayout collectionRow = new LinearLayout(this);
-        collectionRow.setGravity(Gravity.CENTER);
-        dock.addView(collectionRow, new LinearLayout.LayoutParams(-1, dp(45)));
-        favorite = control("♡ Favourite", "Add or remove favourite", 48);
-        TextView saveList = control("Save queue", "Save as playlist", 48);
-        TextView lists = control("Playlists", "Open saved playlists", 48);
-        TextView equalizer = control("EQ", "Open device equalizer", 48);
-        for (TextView button : new TextView[]{favorite, saveList, lists, equalizer}) {
-            button.setTextSize(12);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(41), 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
-            collectionRow.addView(button, lp);
-        }
-        favorite.setOnClickListener(v -> { haptic(v); toggleFavorite(); });
-        saveList.setOnClickListener(v -> { haptic(v); promptSavePlaylist(); });
-        lists.setOnClickListener(v -> { haptic(v); showPlaylists(); });
-        equalizer.setOnClickListener(v -> { haptic(v); showEqualizer(); });
-
-        TextView hint = label("Swipe album art to change tracks · Music keeps playing in the background", 10, MUTED, false);
-        hint.setGravity(Gravity.CENTER);
-        hint.setMaxLines(2);
-        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, dp(32));
-        hintParams.topMargin = dp(5);
-        dock.addView(hint, hintParams);
+    private void showMusicActions() {
+        MusicPlaybackService.Snapshot state = MusicPlaybackService.snapshot();
+        boolean loved = state != null && state.index >= 0 && state.index < state.uris.size()
+                && MusicCollections.favourite(this, state.uris.get(state.index));
+        String[] options = {loved ? "♥ Remove from favourites" : "♡ Add to favourites",
+                "Save current queue", "Saved playlists", "Sleep timer", "Device equalizer", "Stop music"};
+        new AlertDialog.Builder(this).setTitle("Music tools")
+                .setItems(options, (dialog, which) -> {
+                    switch (which) {
+                        case 0: toggleFavorite(); break;
+                        case 1: promptSavePlaylist(); break;
+                        case 2: showPlaylists(); break;
+                        case 3: showTimer(); break;
+                        case 4: showEqualizer(); break;
+                        case 5:
+                            stopService(new Intent(this, MusicPlaybackService.class));
+                            finish();
+                            break;
+                        default: break;
+                    }
+                }).setNegativeButton("Close", null).show();
     }
 
     private void installCoverSwipe(View cover) {
@@ -507,8 +505,8 @@ public final class MusicPlayerActivity extends Activity {
         shuffle.setTextColor(state.shuffle ? GOLD : INK);
         repeat.setText(state.repeat == 2 ? "Repeat 1" : state.repeat == 1 ? "Repeat all" : "Repeat off");
         repeat.setTextColor(state.repeat > 0 ? GOLD : INK);
-        sleep.setText(state.sleepEndsAt > SystemClock.elapsedRealtime() ? "Timer on" : "Timer");
-        sleep.setTextColor(state.sleepEndsAt > SystemClock.elapsedRealtime() ? GOLD : INK);
+        if (sleep != null) sleep.setText(state.sleepEndsAt > SystemClock.elapsedRealtime() ? "Timer on" : "Timer");
+        if (sleep != null) sleep.setTextColor(state.sleepEndsAt > SystemClock.elapsedRealtime() ? GOLD : INK);
         if (favorite != null && state.index < state.uris.size()) {
             boolean loved = MusicCollections.favourite(this, state.uris.get(state.index));
             favorite.setText(loved ? "♥ Favourite" : "♡ Favourite");

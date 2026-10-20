@@ -260,8 +260,9 @@ public class MainActivity extends Activity {
                 }
                 if (isTrustedAppPage(url)) {
                     syncRecentSitesToHome(source);
-                    source.evaluateJavascript("window.ShortsBrowser&&window.ShortsBrowser.setNativeCookiePolicy("
-                            + (blockThirdPartyCookies() ? "true" : "false") + ")", null);
+                    source.evaluateJavascript("if(window.ShortsBrowser){window.ShortsBrowser.setNativeCookiePolicy("
+                            + (blockThirdPartyCookies() ? "true" : "false") + ");window.ShortsBrowser.setNativeDownloadPolicy("
+                            + (DownloadPolicy.wifiOnly(MainActivity.this) ? "true" : "false") + ");}", null);
                 }
             }
             @Override public void onReceivedError(WebView source, WebResourceRequest request, WebResourceError error) {
@@ -326,8 +327,18 @@ public class MainActivity extends Activity {
         summary.append("\nStorage warning: ").append(DownloadPolicy.lowSpace(this) ? "low space" : "not triggered");
         summary.append("\nIncludes no browsing URLs or personal files.");
         final String report = summary.toString();
+        String[] keys = {"Shorts Browser", "Android", "WebView", "Private browsing", "Third-party cookies", "New downloads", "Storage"};
+        String[] values = {
+                reportValue(report, "App version:"),
+                "API " + Build.VERSION.SDK_INT,
+                reportValue(report, "System WebView:"),
+                Build.VERSION.SDK_INT >= 28 ? "Available" : "Needs Android 9+",
+                blockThirdPartyCookies() ? "Blocked" : "Allowed",
+                DownloadPolicy.wifiOnly(this) ? "Wi-Fi only" : "Wi-Fi and mobile data",
+                DownloadPolicy.lowSpace(this) ? "Low space" : "Space available"};
         new AlertDialog.Builder(this).setTitle("App diagnostics")
-                .setMessage(report)
+                .setView(settingsInfoView("DEVICE CHECK", "Device and browser details",
+                        "No browsing history, page addresses or filenames are included.", keys, values))
                 .setNegativeButton("Close", null)
                 .setPositiveButton("Copy report", (d, w) -> {
                     android.content.ClipboardManager clipboard =
@@ -337,6 +348,50 @@ public class MainActivity extends Activity {
                         toast("Report copied. It contains no browsing history.");
                     }
                 }).show();
+    }
+
+    private String reportValue(String report, String marker) {
+        int start = report.indexOf(marker);
+        if (start < 0) return "Unavailable";
+        int end = report.indexOf('\n', start);
+        return report.substring(start + marker.length(), end < 0 ? report.length() : end).trim();
+    }
+
+    /** Visual information panels use native Android components, not unformatted AlertDialog text. */
+    private ScrollView settingsInfoView(String eyebrow, String heading, String subtitle,
+                                        String[] labels, String[] values) {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(20), dp(12), dp(20), dp(8));
+        scroll.addView(body);
+        addInfoText(body, eyebrow, 11, Color.rgb(212, 168, 79), true, 0);
+        addInfoText(body, heading, 18, Color.rgb(245, 247, 250), true, 7);
+        addInfoText(body, subtitle, 12, Color.rgb(167, 176, 188), false, 8);
+        for (int i = 0; i < labels.length && i < values.length; i++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(dp(13), dp(11), dp(13), dp(11));
+            row.setBackground(panelShape(Color.rgb(34, 40, 51), 12));
+            addInfoText(row, labels[i], 11, Color.rgb(167, 176, 188), false, 0);
+            addInfoText(row, values[i], 14, Color.rgb(245, 247, 250), true, 5);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.topMargin = dp(8);
+            body.addView(row, rp);
+        }
+        return scroll;
+    }
+
+    private void addInfoText(LinearLayout parent, String label, int size, int color, boolean strong, int top) {
+        TextView line = new TextView(this);
+        line.setText(label);
+        line.setTextSize(size);
+        line.setTextColor(color);
+        line.setTypeface(null, strong ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(top);
+        parent.addView(line, lp);
     }
 
     private String buildSearchUrl(String query, String engine) {
@@ -368,6 +423,14 @@ public class MainActivity extends Activity {
         String action = lower(command.getHost());
         if ("sitesettings".equals(action)) { showSiteSettings(); return; }
         if ("diagnostics".equals(action)) { showDiagnostics(); return; }
+        if ("downloadpolicy".equals(action)) {
+            String wifi = command.getQueryParameter("wifi");
+            if (!"1".equals(wifi) && !"0".equals(wifi)) return;
+            boolean enabled = "1".equals(wifi);
+            DownloadPolicy.setWifiOnly(this, enabled);
+            toast(enabled ? "New downloads will wait for Wi-Fi." : "New downloads may use mobile data.");
+            return;
+        }
         if ("cookiepolicy".equals(action)) {
             String value = command.getQueryParameter("block");
             if (!"1".equals(value) && !"0".equals(value)) return;
@@ -489,14 +552,18 @@ public class MainActivity extends Activity {
 
     private void showSiteSettings() {
         Uri uri = webView == null ? null : safeUri(webView.getUrl());
-        String host = uri != null && uri.getHost() != null ? uri.getHost() : "this website";
-        String scheme = uri == null ? "" : uri.getScheme();
-        String security = "https".equalsIgnoreCase(scheme) ? "Secure HTTPS connection"
-                : "Connection is not HTTPS. Avoid entering personal details.";
-        new AlertDialog.Builder(this).setTitle("Site settings · " + host)
-                .setMessage(security + "\n\nLocation, camera and microphone access are not granted automatically. "
-                        + "You can clear cookies and website storage below. This may sign you out of sites.")
-                .setPositiveButton("Clear website data", (d, w) -> showClearDataDialog())
+        boolean appHome = uri == null || isTrustedAppPage(uri.toString());
+        String host = appHome ? "Browser home" : uri.getHost() == null ? "Unknown website" : uri.getHost();
+        String security = appHome ? "Built-in Shorts Browser page" :
+                "https".equalsIgnoreCase(uri.getScheme()) ? "Encrypted HTTPS" : "Not encrypted (HTTP)";
+        String[] labels = {"Current page", "Connection", "Camera", "Microphone", "Location", "Website storage"};
+        String[] values = {host, security, "Not automatically granted", "Not automatically granted",
+                "Not automatically granted", "Clearing data signs you out of websites"};
+        new AlertDialog.Builder(this).setTitle("Site permissions")
+                .setView(settingsInfoView("PRIVACY", "Website controls",
+                        appHome ? "Open a website to inspect its connection status." : "Permissions for the current page.",
+                        labels, values))
+                .setPositiveButton("Clear browser data", (d, w) -> showClearDataDialog())
                 .setNegativeButton("Done", null).show();
     }
 
@@ -985,6 +1052,17 @@ public class MainActivity extends Activity {
     /** Generic slide-out download selector for files exposed directly by the current page.
      * This changes presentation only; it does not bypass website protections or access media streams.
      */
+    /** File type hints in the selector are based on the site's link metadata, not verified bytes. */
+    private String downloadLinkCategory(PageMediaScanner.Entry entry) {
+        String mime = entry.mime == null ? "" : entry.mime.toLowerCase(java.util.Locale.ROOT);
+        String path = safeUri(entry.url) == null ? "" : lower(safeUri(entry.url).getPath());
+        if (mime.startsWith("video/") || path.matches(".*\\.(mp4|m4v|webm|mov)$")) return "VIDEO";
+        if (mime.startsWith("audio/") || path.matches(".*\\.(mp3|m4a|aac|ogg|wav|flac)$")) return "AUDIO";
+        if (mime.equals("application/pdf") || path.endsWith(".pdf")) return "PDF";
+        if (path.endsWith(".zip")) return "ARCHIVE";
+        return "FILE · Unverified type";
+    }
+
     private void showDownloadSelectionSheet(WebView source, String pageUrl, ArrayList<PageMediaScanner.Entry> entries) {
         if (entries.isEmpty()) return;
         final int GOLD = Color.rgb(239, 192, 81);
@@ -1013,7 +1091,7 @@ public class MainActivity extends Activity {
         TextView title = sheetText("Available files", 19, WHITE);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         headingText.addView(title);
-        TextView subtitle = sheetText(entries.size() + (entries.size() == 1 ? " direct media link" : " direct media links"), 12, MUTED);
+        TextView subtitle = sheetText(entries.size() + (entries.size() == 1 ? " available file link" : " available file links"), 12, MUTED);
         headingText.addView(subtitle);
         heading.addView(headingText, headingParams);
         TextView close = sheetText("×", 27, WHITE);
@@ -1064,7 +1142,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < entries.size(); i++) {
             final int position = i;
             CheckBox checkbox = new CheckBox(this);
-            checkbox.setText(entries.get(i).title);
+            checkbox.setText(downloadLinkCategory(entries.get(i)) + "  ·  " + entries.get(i).title);
             checkbox.setTextSize(13);
             checkbox.setTextColor(WHITE);
             checkbox.setMaxLines(3);

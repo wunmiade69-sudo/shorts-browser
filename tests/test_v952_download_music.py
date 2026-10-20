@@ -1,4 +1,4 @@
-"""New v9.5.2 download/music safety contracts + JVM progress arithmetic."""
+"""New v9.5.3 download/music safety contracts + JVM progress arithmetic."""
 import subprocess
 import tempfile
 import unittest
@@ -93,7 +93,7 @@ class V952DownloadsAndMusic(unittest.TestCase):
 
     def test_download_tab_keeps_mini_player_off_and_hides_open_file(self):
         self.assertIn('active && !"downloads".equals(section)', self.library)
-        self.assertIn('"downloads".equals(section) ? View.GONE : View.VISIBLE', self.library)
+        self.assertIn('libraryTabs.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE)', self.library)
         self.assertIn('screenTitle.setText("downloads".equals(section)', self.library)
 
     def test_progress_math_runs_on_java_vm(self):
@@ -108,8 +108,8 @@ class V952DownloadsAndMusic(unittest.TestCase):
 
     def test_version_and_node_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 27', gradle)
-        self.assertIn('versionName "9.5.2"', gradle)
+        self.assertIn('versionCode 28', gradle)
+        self.assertIn('versionName "9.5.3"', gradle)
         self.assertFalse((ROOT / 'package.json').exists())
 
 
