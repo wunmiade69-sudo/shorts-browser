@@ -30,7 +30,7 @@ class VaultPinUpgrade(unittest.TestCase):
 
     def test_private_local_import_and_ux(self):
         activity=(JAVA/'VaultActivity.java').read_text()
-        for fragment in ('Add photos from phone','Add videos from phone','Add music or other files',
+        for fragment in ('Add photos','Add videos','Add music or files',
                          'Intent.ACTION_OPEN_DOCUMENT','Intent.EXTRA_ALLOW_MULTIPLE',
                          'askSetPin','askPin','Use recovery password','formPanel',
                          'styledNotice','FLAG_SECURE','askChangePassword'):

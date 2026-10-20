@@ -42,7 +42,7 @@ class StorageCleanerTests(unittest.TestCase):
         self.assertIn('selected.clear();', self.activity)
         self.assertIn('item.setOnCheckedChangeListener', self.activity)
         self.assertIn('confirmSelection()', self.activity)
-        self.assertIn('Deselect at least one copy', self.activity)
+        self.assertIn('Leave one file unchecked', self.activity)
         self.assertIn('new AlertDialog.Builder(this).setTitle("Review "', self.activity)
         self.assertIn('MediaStore.createTrashRequest', self.activity)
         self.assertIn('startIntentSenderForResult', self.activity)
@@ -82,8 +82,8 @@ class StorageCleanerTests(unittest.TestCase):
 
     def test_release_version_and_no_nodejs(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.10"', gradle)
-        self.assertIn('versionCode 35', gradle)
+        self.assertIn('versionName "9.5.11"', gradle)
+        self.assertIn('versionCode 36', gradle)
         self.assertNotIn('nodejs', self.activity.lower())
 
 if __name__ == '__main__':

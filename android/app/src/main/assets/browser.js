@@ -160,9 +160,9 @@
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
-    {title: 'Browse freely', description: 'Use the address bar to search, visit websites and switch between tabs.', icon: '#icon-search'},
-    {title: 'Enjoy your files', description: 'Find downloads, music, videos and books together in your Library.', icon: '#icon-book'},
-    {title: 'Stay in control', description: 'Review files before cleaning and use Settings to manage your privacy.', icon: '#icon-shield'}
+    {title: 'Browse the web', description: 'Search, open websites and switch tabs.', icon: '#icon-search'},
+    {title: 'Your Library', description: 'Open downloads, music, videos and books.', icon: '#icon-book'},
+    {title: 'Privacy and storage', description: 'Review files before deleting and choose your privacy settings.', icon: '#icon-shield'}
   ];
   let guidePage = 0;
   let guideOpen = false;

@@ -1,4 +1,4 @@
-"""v9.5.10 Cleaner source regression checks; device SAF behaviour still needs APK testing."""
+"""v9.5.11 Cleaner source regression checks; device SAF behaviour still needs APK testing."""
 from pathlib import Path
 import unittest
 
@@ -21,7 +21,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_zip_can_scan_downloads_without_folder(self):
         self.assertIn('"Show app ZIP downloads"', CLEANER)
-        self.assertIn('"Scan a folder for more ZIPs"', CLEANER)
+        self.assertIn('"Choose ZIP folder"', CLEANER)
         self.assertIn('else if (folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);', CLEANER)
 
     def test_all_files_does_not_hide_unique_files(self):
@@ -51,9 +51,9 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_bulk_selection_keeps_a_duplicate_copy(self):
         self.assertIn('if (isDuplicateMode()) {', CLEANER)
-        self.assertIn('"Select all extras"', CLEANER)
+        self.assertIn('"Select duplicates"', CLEANER)
         self.assertIn('"Select files individually"', CLEANER)
-        self.assertIn('Deselect at least one copy', CLEANER)
+        self.assertIn('Leave one file unchecked', CLEANER)
 
     def test_scoped_access_and_confirmation_remain(self):
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT_TREE', CLEANER)
@@ -66,7 +66,7 @@ class Cleaner957Tests(unittest.TestCase):
     def test_file_picker_allows_files_from_restricted_download_folders(self):
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT', CLEANER)
         self.assertIn('Intent.EXTRA_ALLOW_MULTIPLE, true', CLEANER)
-        self.assertIn('"Choose individual files to scan"', CLEANER)
+        self.assertIn('"Choose files"', CLEANER)
         self.assertIn('PICK_FILES = 423', CLEANER)
         self.assertIn('getClipData()', CLEANER)
         self.assertIn('enumeratePickedFiles(selectedMode)', CLEANER)
@@ -83,7 +83,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_release_version(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.10"', gradle)
-        self.assertIn('versionCode 35', gradle)
+        self.assertIn('versionName "9.5.11"', gradle)
+        self.assertIn('versionCode 36', gradle)
 
 if __name__ == '__main__': unittest.main()

@@ -38,7 +38,7 @@ class PrivateVaultTests(unittest.TestCase):
         app=(JAVA/'VaultActivity.java').read_text()
         biometrics=(JAVA/'VaultBiometrics.java').read_text()
         for fragment in ['FLAG_SECURE','AUTO_LOCK_MS','Cipher','Arrays.fill(sessionKey','ACTION_OPEN_DOCUMENT',
-                         'ACTION_CREATE_DOCUMENT','"Delete encrypted vault copy"','Add photos from phone',
+                         'ACTION_CREATE_DOCUMENT','"Delete from vault"','Add photos',
                          'restoreEncryptedBackup','createEncryptedBackup','MAX_MEMORY_PREVIEW']:
             self.assertIn(fragment,app)
         for fragment in ['AndroidKeyStore','setUserAuthenticationRequired(true)',

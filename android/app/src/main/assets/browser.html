@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0F1115" />
   <title>Shorts Browser</title>
-  <link rel="stylesheet" href="browser.css?v=9.5.10" />
+  <link rel="stylesheet" href="browser.css?v=9.5.11" />
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -28,30 +28,30 @@
   <main class="app-shell">
     <header class="brand-row">
       <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="13"/><path d="M7 20h26M20 7c4 4 6 8 6 13s-2 9-6 13M20 7c-4 4-6 8-6 13s2 9 6 13"/><path d="m16 15 10 5-10 5z" class="play-mark"/></svg></div>
-      <div class="brand-copy"><div class="brand-name">Shorts <span>Browser</span></div><div class="brand-caption">Your web. Your files. One place.</div></div>
+      <div class="brand-copy"><div class="brand-name">Shorts <span>Browser</span></div><div class="brand-caption">Browse, play and save.</div></div>
       <button id="helpButton" type="button" class="help-trigger" aria-label="Open app guide"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"/></svg><span>Guide</span></button>
     </header>
 
     <section id="browsePanel" class="panel active" aria-label="Browser home">
       <section class="welcome-block hero-card">
         <div class="hero-decor" aria-hidden="true"></div>
-        <p class="eyebrow">WELCOME TO SHORTS</p>
-        <h1>Everything in<br><em>one place.</em></h1>
-        <p class="subheading">Discover the web, enjoy your media and keep your files organised.</p>
+        <p class="eyebrow">START HERE</p>
+        <h1>Your browser.<br><em>Your media.</em></h1>
+        <p class="subheading">Open websites, play music and manage downloads.</p>
         <a href="shorts://focussearch" class="hero-search compact-search" aria-label="Focus browser search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg><span>Search the web</span><span class="hero-search-arrow">↗</span></a>
         
       </section>
       <section class="section-block">
-        <div class="section-heading"><h2>Explore</h2><span class="section-detail">Your everyday essentials</span></div>
+        <div class="section-heading"><h2>Explore</h2><span class="section-detail">Open a section</span></div>
         <div class="action-grid">
-          <a href="shorts://library?section=downloads" class="action-tile"><span class="tile-icon downloads"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-download"/></svg></span><span><b>Downloads</b><small>Track your files</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://library?section=music" class="action-tile"><span class="tile-icon music"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></span><span><b>My music</b><small>Listen offline</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://library?section=videos" class="action-tile"><span class="tile-icon video"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-film"/></svg></span><span><b>My videos</b><small>Pick up watching</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://library?section=cleaner" class="action-tile"><span class="tile-icon cleaner"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"/></svg></span><span><b>Storage Cleaner</b><small>Find extra copies</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://library?section=downloads" class="action-tile"><span class="tile-icon downloads"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-download"/></svg></span><span><b>Downloads</b><small>Saved files</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://library?section=music" class="action-tile"><span class="tile-icon music"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></span><span><b>My music</b><small>Play music</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://library?section=videos" class="action-tile"><span class="tile-icon video"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-film"/></svg></span><span><b>My videos</b><small>Play videos</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://library?section=cleaner" class="action-tile"><span class="tile-icon cleaner"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"/></svg></span><span><b>Storage Cleaner</b><small>Find duplicates</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
         </div>
       </section>
       <section class="section-block shortcuts-section">
-        <div class="section-heading"><h2>Favourite places</h2><span class="section-detail">Tap to visit</span></div>
+        <div class="section-heading"><h2>Favourite places</h2><span class="section-detail"></span></div>
         <div class="shortcut-grid">
           <a class="shortcut" href="https://www.google.com/"><span class="shortcut-icon google">G</span><span>Google</span></a>
           <a class="shortcut" href="https://www.youtube.com/"><span class="shortcut-icon youtube">▶</span><span>YouTube</span></a>
@@ -65,11 +65,11 @@
         <div id="recentSites" class="recent-list"><p class="empty-state">Your recently visited pages appear here.</p></div>
       </section>
       <a href="shorts://private" class="privacy-strip"><span class="privacy-strip-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-shield"/></svg></span><span><b>Need a private tab?</b><small>Browse separately on Android 9+</small></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></a>
-      <a href="shorts://vault" class="privacy-strip"><span class="privacy-strip-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-shield"/></svg></span><span><b>Private Vault</b><small>Encrypt your personal files with a password</small></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></a>
+      <a href="shorts://vault" class="privacy-strip"><span class="privacy-strip-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-shield"/></svg></span><span><b>Private Vault</b><small>Keep photos and videos private</small></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></a>
     </section>
 
     <section id="mePanel" class="panel" aria-label="Browser settings">
-      <div class="page-heading settings-heading"><p class="eyebrow">SHORTS BROWSER</p><h1>Settings</h1><p class="subheading">Make the browser yours.</p></div>
+      <div class="page-heading settings-heading"><p class="eyebrow">PREFERENCES</p><h1>Settings</h1><p class="subheading">Browser and privacy options.</p></div>
       <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div></section>
       <section class="settings-card"><h2>Search engine</h2><p>Choose which site opens when you search from the address bar.</p><label class="field-label" for="settingsSearchEngine">Default search site</label><select id="settingsSearchEngine" class="wide-select"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></section>
       <section class="settings-card"><h2>Privacy</h2><button id="clearHistoryButton" class="settings-link" type="button"><span>Clear browsing history</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><button id="clearBrowserDataButton" class="settings-link danger" type="button"><span>Clear cookies and website data</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><p class="small-note">Clearing website data may sign you out of websites.</p></section>
@@ -77,11 +77,11 @@
       <section class="settings-card"><h2>Website cookies</h2><p>Block cookies from other sites. Some sign-in pages may need them enabled.</p><label class="setting-row" for="blockThirdPartyCookies"><span>Block third-party cookies</span><input id="blockThirdPartyCookies" type="checkbox" checked aria-label="Block third-party cookies" /></label></section>
       <section class="settings-card"><h2>App diagnostics</h2><p>Check Android compatibility and copy a report without browsing history or filenames.</p><button id="openDiagnostics" class="settings-link" type="button"><span>View diagnostics</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Site permissions</h2><p>Camera, microphone and location requests are blocked by default.</p><button id="openSiteSettings" class="settings-link" type="button"><span>View site settings</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
-      <section class="settings-card"><h2>Private Vault</h2><p>Protect personal files with encryption, a password and optional fingerprint unlock.</p><button id="openVault" class="settings-link" type="button"><span>Open encrypted vault</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
+      <section class="settings-card"><h2>Private Vault</h2><p>Keep photos and videos private with a PIN or fingerprint.</p><button id="openVault" class="settings-link" type="button"><span>Open Private Vault</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Private browsing</h2><p>Open a separate tab that keeps browsing data apart from normal tabs on Android 9 and newer.</p><button id="openPrivateBrowsing" class="settings-link" type="button"><span>Open private tab</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Backup &amp; restore</h2><p>Save bookmarks, playlists and preferences as a file, or restore a saved backup.</p><button id="openBackup" class="settings-link" type="button"><span>Manage backup</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>App updates</h2><p>Check for new versions and install them without clearing your files.</p><button id="openUpdates" class="settings-link" type="button"><span>Check for updates</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
-      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.10</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.11</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
     </section>
   </main>
 
@@ -102,6 +102,6 @@
     </div>
   </div>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>
-  <script src="browser.js?v=9.5.10" defer></script>
+  <script src="browser.js?v=9.5.11" defer></script>
 </body>
 </html>

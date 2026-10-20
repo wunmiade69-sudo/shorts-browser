@@ -126,11 +126,11 @@ public class LibraryActivity extends Activity {
         back.setOnClickListener(v -> handleBack());
         LinearLayout titleBox = new LinearLayout(this);
         titleBox.setOrientation(LinearLayout.VERTICAL);
-        TextView title = text("Your library", 20, ink, true);
+        TextView title = text("Library", 20, ink, true);
         screenTitle = title;
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        TextView subtitle = text("Files saved on this phone", 11, muted, false);
+        TextView subtitle = text("Videos, music and documents", 11, muted, false);
         screenSubtitle = subtitle;
         subtitle.setSingleLine(true);
         subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -347,8 +347,8 @@ public class LibraryActivity extends Activity {
 
     private void render() {
         updateSectionTabs();
-        if (screenTitle != null) screenTitle.setText("downloads".equals(section) ? "Downloads" : "Your library");
-        if (screenSubtitle != null) screenSubtitle.setText("downloads".equals(section) ? "Files saved with Shorts Browser" : "Files saved on this phone");
+        if (screenTitle != null) screenTitle.setText("downloads".equals(section) ? "Downloads" : "Library");
+        if (screenSubtitle != null) screenSubtitle.setText("downloads".equals(section) ? "Files saved with Shorts Browser" : "Videos, music and documents");
         if (libraryTabs != null) libraryTabs.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE);
         if (searchButton != null) searchButton.setVisibility("downloads".equals(section) ? View.GONE : View.VISIBLE);
         if (openFileButton != null) {
@@ -430,7 +430,7 @@ public class LibraryActivity extends Activity {
             addSecondary("Browse folders", this::pickFolder);
             return;
         }
-        addHero("Your files", "Browse local media, documents, and protected files in one place.");
+        addHero("Your files", "Videos, music, books and documents.");
         addAction("♢", "Private Vault", "Encrypted files · password and fingerprint",
                 () -> startActivity(new Intent(this, VaultActivity.class)));
         addPrimary("Browse a folder", this::pickFolder);
@@ -456,7 +456,7 @@ public class LibraryActivity extends Activity {
     }
 
     private void renderDocuments() {
-        addHero("Read and open documents", "Choose a PDF or book on your phone. EPUB and plain-text novels open in the built-in reader.");
+        addHero("Books and PDFs", "Open a book or document.");
         addAction("PDF", "Open a PDF", "Study notes, manuals and documents", this::pickPdf);
         addAction("Aa", "Read a novel or ebook", "EPUB and TXT books", this::pickBook);
         addRecentDocuments();
@@ -465,14 +465,14 @@ public class LibraryActivity extends Activity {
     }
 
     private void renderCleaner() {
-        addHero("Storage Cleaner", "One place to review duplicate videos, music, ZIP archives, files and potential junk. Nothing is deleted automatically.");
+        addHero("Storage Cleaner", "Find duplicate files and free up space.");
         addPrimary("Open Storage Cleaner", () -> startActivity(new Intent(this, StorageCleanerActivity.class)));
         addSmallNote("Duplicates are verified by file content. Files can only be reviewed where Android grants access. Removal always requires confirmation.");
     }
 
     /** This screen is app download history only, never a scan of general phone media. */
     private void renderDownloads() {
-        addHero("Your downloads", "Only files saved through Shorts Browser appear here. Open a completed file directly below.");
+        addHero("Downloads", "Files saved through Shorts Browser.");
         if (DownloadPolicy.lowSpace(this)) addSmallNote("Storage is low. Free some space before saving large files.");
         LinearLayout filters = new LinearLayout(this);
         filters.setOrientation(LinearLayout.HORIZONTAL);
@@ -562,7 +562,7 @@ public class LibraryActivity extends Activity {
         labels.addView(name);
         TextView stateLabel = text("Checking download", 11, muted, false);
         labels.addView(stateLabel);
-        TextView kindLabel = text("FILE · Checking type", 10, gold, true);
+        TextView kindLabel = text("Checking file", 10, gold, true);
         kindLabel.setPadding(0, dp(4), 0, 0);
         labels.addView(kindLabel);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1f);

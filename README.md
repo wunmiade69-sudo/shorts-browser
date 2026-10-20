@@ -1,10 +1,12 @@
-**Current source release: v9.5.9 — PIN & Private Vault Experience.** Read [`V9_5_9_PIN_VAULT_UI_GUIDE.md`](V9_5_9_PIN_VAULT_UI_GUIDE.md) before importing private files or upgrading an existing vault.
+**Current source release: v9.5.11 — Fingerprint compatibility and clearer screen labels.** Read [`V9_5_11_FINGERPRINT_AND_COPY.md`](V9_5_11_FINGERPRINT_AND_COPY.md) before upgrading a phone with an existing Private Vault.
 
-# Shorts Browser 9.5.9
+# Shorts Browser 9.5.11
 
-## v9.5.9 — On-device PIN + private photo and video imports
+## v9.5.11 — Fingerprint and wording update
 
-Private Vault adds daily eight-digit PIN unlocking protected by Android Keystore and a separate PIN-derived key, strong-biometric compatibility checks, structured security and file-action screens, and separate Photo, Video and Files selection actions. The original files remain in their phone folders until you choose to remove them separately. Existing v9.5.8 encrypted vaults can be unlocked once with the recovery password before setting the PIN. Portable backups **still require the strong recovery password**; never rely on the PIN alone for migration or recovery. See `V9_5_9_PIN_VAULT_UI_GUIDE.md` for important signing, loss-of-data and device-testing warnings.
+Adds a separately authenticated Android Keystore fingerprint-key wrapping format for phones that reject the older GCM fingerprint CryptoObject operation. Previous biometric records and vault file encryption remain intact. User-facing labels for Vault, Library, Downloads, Cleaner and browser home are shorter and more natural. **The change still requires a real Android APK build and fingerprint test.** The vault should always remain accessible by PIN or recovery password if biometric authorization fails.
+
+## Earlier releases
 
 The v9.3 release introduced private tabs (Android 9+), Wi-Fi-only download preference, local-video Picture-in-Picture (Android 8+) and optional SRT subtitles, a storage overview and large-file review, a Library music mini-player, queue reordering and playlist search, and backup/restore of bookmarks and saved music lists. It also adds opt-in publication of consistently signed APK updates via GitHub Releases. See `V9_3_RELEASE_NOTES.md` and `RELEASE_UPDATES_GUIDE.md` for supported devices and important limitations.
 

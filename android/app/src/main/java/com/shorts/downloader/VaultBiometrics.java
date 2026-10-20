@@ -24,6 +24,11 @@ import javax.crypto.spec.GCMParameterSpec;
 @SuppressWarnings("deprecation")
 public final class VaultBiometrics {
     private static final String ALIAS = "shorts_private_vault_fingerprint_v1";
+    // Some Android Keystore providers cannot finalize a GCM operation passed via CryptoObject.
+    // v2 uses an authenticated fingerprint-bound 32-byte CBC operation plus a separate keyed integrity tag.
+    // Existing v1 GCM wrappers continue to unlock with their original Keystore key.
+    private static final String COMPAT_ALIAS = "shorts_private_vault_fingerprint_v2";
+
     public interface Result {
         void approved(Cipher authenticatedCipher);
         void cancelledOrFailed(String explanation);
@@ -61,50 +66,56 @@ public final class VaultBiometrics {
         return availabilityIssue(activity) == null;
     }
 
-    /** Device-specific Keystore errors vary. Surface the failing phase, never keys or stack traces. */
+    /** User-facing failures should not show Java exception names or implementation details. */
     public static String failureExplanation(String phase, Throwable failure) {
-        String reason = failure == null ? "Unknown Android error" : failure.getClass().getSimpleName();
-        if (failure instanceof android.security.keystore.KeyPermanentlyInvalidatedException) {
-            return "Android invalidated the old fingerprint key, possibly after fingerprints or the screen lock changed. "
-                    + "Unlock with PIN, then set up fingerprint again. Your encrypted files are safe.";
-        }
-        if (failure instanceof android.security.keystore.UserNotAuthenticatedException) {
-            return "Android did not authorize the fingerprint key. Check your screen lock and enrolled fingerprint, "
-                    + "then try again. PIN still works.";
-        }
-        return phase + " failed (" + reason + "). "
-                + "Android may not support this cryptographic fingerprint key, or it may have been invalidated. "
-                + "Try setting up fingerprint again after unlocking with PIN. Your PIN and recovery password still work.";
+        if (failure instanceof android.security.keystore.KeyPermanentlyInvalidatedException)
+            return "Your fingerprint settings changed. Unlock with your PIN and set up fingerprint again.";
+        if (failure instanceof android.security.keystore.UserNotAuthenticatedException)
+            return "Android didn't confirm your fingerprint. Try again or use your PIN.";
+        if (failure instanceof javax.crypto.IllegalBlockSizeException)
+            return "Your phone couldn't finish fingerprint setup. Try again or use your PIN.";
+        if (phase.contains("Decrypting"))
+            return "Fingerprint couldn't unlock the vault. Try again or use your PIN.";
+        if (phase.contains("Preparing") || phase.contains("Creating"))
+            return "Fingerprint isn't available right now. Check your phone's fingerprint settings or use PIN.";
+        return "Fingerprint couldn't be enabled on this phone. Your PIN and private files are still safe.";
     }
 
     public static Cipher prepare(boolean encrypt, byte[] iv) throws Exception {
-        SecretKey key = getOrCreateKey();
-        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        return prepare(encrypt, iv, false);
+    }
+
+    public static Cipher prepare(boolean encrypt, byte[] iv, boolean compatible) throws Exception {
+        SecretKey key = getOrCreateKey(compatible);
+        Cipher cipher = Cipher.getInstance(compatible ? "AES/CBC/NoPadding" : "AES/GCM/NoPadding");
         try {
             if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, key);
             else {
-                if (iv == null || iv.length != 12) throw new GeneralSecurityException("Invalid fingerprint data");
-                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+                if (iv == null || iv.length != (compatible ? 16 : 12))
+                    throw new GeneralSecurityException("Invalid fingerprint data");
+                if (compatible) cipher.init(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(iv));
+                else cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
             }
         } catch (java.security.InvalidKeyException invalidated) {
             // Enrolling a new fingerprint invalidates the previous Keystore key.
             // Only re-create it while ENABLING with a password-unlocked master.
             // Never silently replace a key during biometric unlock.
             if (!encrypt) throw invalidated;
-            deleteKey();
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
+            deleteKey(compatible);
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(compatible));
         }
         return cipher;
     }
 
-    private static SecretKey getOrCreateKey() throws Exception {
+    private static SecretKey getOrCreateKey(boolean compatible) throws Exception {
+        String alias = compatible ? COMPAT_ALIAS : ALIAS;
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        if (store.containsAlias(ALIAS)) return (SecretKey) store.getKey(ALIAS, null);
+        if (store.containsAlias(alias)) return (SecretKey) store.getKey(alias, null);
         KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(ALIAS,
+        KeyGenParameterSpec.Builder builder = new KeyGenParameterSpec.Builder(alias,
                 KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setBlockModes(compatible ? KeyProperties.BLOCK_MODE_CBC : KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                 .setUserAuthenticationRequired(true)
                 .setInvalidatedByBiometricEnrollment(true);
@@ -118,9 +129,25 @@ public final class VaultBiometrics {
     }
 
     public static void deleteKey() throws Exception {
+        deleteKey(false);
+        deleteKey(true);
+    }
+
+    private static void deleteKey(boolean compatible) throws Exception {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
-        if (store.containsAlias(ALIAS)) store.deleteEntry(ALIAS);
+        String alias = compatible ? COMPAT_ALIAS : ALIAS;
+        if (store.containsAlias(alias)) store.deleteEntry(alias);
+    }
+
+    public static byte[] integrityTag(byte[] master, byte[] iv, byte[] ciphertext)
+            throws GeneralSecurityException {
+        return VaultBiometricEnvelope.integrityTag(master, iv, ciphertext);
+    }
+
+    public static boolean validIntegrityTag(byte[] master, byte[] iv, byte[] ciphertext, byte[] tag)
+            throws GeneralSecurityException {
+        return VaultBiometricEnvelope.validIntegrityTag(master, iv, ciphertext, tag);
     }
 
     public static void prompt(Activity activity, Cipher cipher, Result result) {
@@ -149,8 +176,7 @@ public final class VaultBiometrics {
                         @Override public void onAuthenticationError(int code, CharSequence error) {
                             if (complete) return;
                             complete = true;
-                            result.cancelledOrFailed("Android fingerprint prompt failed (code " + code
-                                    + "). " + error + ". Use your PIN, or check Android fingerprint settings.");
+                            result.cancelledOrFailed("Fingerprint wasn't confirmed. Try again or use your PIN.");
                         }
                     });
             } catch (Exception problem) {

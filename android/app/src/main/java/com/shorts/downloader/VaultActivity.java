@@ -190,9 +190,9 @@ public class VaultActivity extends Activity {
         hero.addView(heading);
         boolean hasPin = pinUnlock != null && pinUnlock.configured();
         TextView info = label(store.exists()
-                ? (hasPin ? "Enter your 8-digit PIN or use a registered fingerprint. Your private files remain encrypted."
+                ? (hasPin ? "Enter your PIN or use fingerprint."
                         : "Unlock once with your recovery password, then set an 8-digit PIN for everyday access.")
-                : "Create a recovery password once, then choose an 8-digit PIN and optionally enable fingerprint.", 13, muted, false);
+                : "Set a recovery password, then choose a PIN.", 13, muted, false);
         info.setGravity(Gravity.CENTER);
         info.setPadding(dp(5), dp(12), dp(5), dp(14));
         hero.addView(info);
@@ -209,11 +209,11 @@ public class VaultActivity extends Activity {
         }
         root.addView(hero);
         spacer(18);
-        infoPanel("Your privacy", "AES-256-GCM encryption  ·  Android Keystore fingerprint access",
+        infoPanel("File protection", "Private photos, videos and files",
                 "Choose a photo, video, audio file or document from your phone. Shorts makes an encrypted copy; the original remains in your phone gallery or Files app.");
         if (!store.exists()) {
             spacer(10);
-            infoPanel("Important", "Keep your recovery password safe",
+            infoPanel("Recovery", "Keep your recovery password safe",
                     "Your PIN is for this phone. The recovery password is required to restore an encrypted backup on another phone. Never forget it.");
         }
     }
@@ -357,13 +357,17 @@ public class VaultActivity extends Activity {
         }
         try {
             byte[][] parts = store.readBiometric();
-            Cipher cipher = VaultBiometrics.prepare(false, parts[0]);
+            boolean compatible = parts.length == 3;
+            Cipher cipher = VaultBiometrics.prepare(false, parts[0], compatible);
             VaultBiometrics.prompt(this, cipher, new VaultBiometrics.Result() {
                 @Override public void approved(Cipher authenticatedCipher) {
                     byte[] master = null;
                     try {
                         master = authenticatedCipher.doFinal(parts[1]);
-                        // Validate the authenticated encrypted catalog before using the key.
+                        if (master.length != 32 || (compatible &&
+                                !VaultBiometrics.validIntegrityTag(master, parts[0], parts[1], parts[2])))
+                            throw new java.security.GeneralSecurityException("Fingerprint record is damaged");
+                        // The catalogue is separately authenticated before the vault can open.
                         store.list(master);
                         sessionKey = master;
                         lastInteraction = SystemClock.elapsedRealtime();
@@ -392,17 +396,17 @@ public class VaultActivity extends Activity {
         closePreview();
         base("Private Vault", "Unlocked · Auto-locks after 2 minutes");
         LinearLayout actions = cardView();
-        button(actions, "Add photos from phone", true, () -> pickFiles("image/*"));
-        button(actions, "Add videos from phone", false, () -> pickFiles("video/*"));
-        button(actions, "Add music or other files", false, () -> pickFiles("*/*"));
+        button(actions, "Add photos", true, () -> pickFiles("image/*"));
+        button(actions, "Add videos", false, () -> pickFiles("video/*"));
+        button(actions, "Add music or files", false, () -> pickFiles("*/*"));
         TextView originalNotice = label("An encrypted copy is created in the vault. Your original stays in Gallery or Files until you remove it yourself.",11,muted,false);
         originalNotice.setPadding(dp(3),dp(12),dp(3),dp(4));
         actions.addView(originalNotice);
         root.addView(actions);
         spacer(12);
         LinearLayout tools=cardView();
-        button(tools,"Vault security · PIN & fingerprint",false,this::showSecurity);
-        button(tools,"Save encrypted backup",false,this::saveVaultBackup);
+        button(tools,"Vault settings",false,this::showSecurity);
+        button(tools,"Back up vault",false,this::saveVaultBackup);
         button(tools,"Lock now",false,this::lockVault);
         root.addView(tools);
         spacer(14);
@@ -450,7 +454,7 @@ public class VaultActivity extends Activity {
     private void showFileActions(VaultStorage.Entry entry) {
         if (sessionKey == null) return;
         selectedFile = entry;
-        base("Protected file", "Saved securely in your private vault");
+        base("File details", "Stored in Private Vault");
         LinearLayout details=cardView();
         String type = entry.mime.startsWith("image/") ? "PHOTO" : entry.mime.startsWith("video/") ? "VIDEO"
                 : entry.mime.startsWith("audio/") ? "AUDIO" : "FILE";
@@ -462,13 +466,13 @@ public class VaultActivity extends Activity {
         root.addView(details);
         spacer(14);
         LinearLayout actions=cardView();
-        button(actions,"View privately",true,()->preview(entry));
-        button(actions,"Export unencrypted copy",false,()->confirmExport(entry));
+        button(actions,"Open file",true,()->preview(entry));
+        button(actions,"Save a copy to your phone",false,()->confirmExport(entry));
         root.addView(actions);
         spacer(12);
-        infoPanel("Private by default", "File contents stay encrypted",
-                "Exporting creates an unprotected copy outside your vault. Only export when you want another app to access the file.");
-        button(root,"Delete encrypted vault copy",false,()->confirmDelete(entry));
+        infoPanel("Save outside vault", "Copies saved outside the vault are not protected",
+                "This saves an ordinary copy to your phone. Other apps may be able to open it.");
+        button(root,"Delete from vault",false,()->confirmDelete(entry));
         button(root,"Back to vault",false,()-> {selectedFile=null;showVault();});
     }
 
@@ -625,7 +629,7 @@ public class VaultActivity extends Activity {
             return new int[]{success, failures};
         }, outcome -> {
             showVault();
-            styledNotice("Encrypted import complete", outcome[0] + " protected copy/copies added. "
+            styledNotice("Files added", outcome[0] + " file(s) added. "
                     + outcome[1] + " could not be imported. Original photos and videos are still in their phone folders.", "Done");
         }, null);
     }
@@ -646,13 +650,13 @@ public class VaultActivity extends Activity {
     private void showSecurity() {
         if (sessionKey == null) return;
         securityScreen = true;
-        base("Vault security", "Manage your everyday unlock and recovery");
-        infoPanel("Unlock with PIN", pinUnlock.configured() ? "PIN active · 8 digits" : "Set up your PIN",
-                "An 8-digit PIN protects on-device access. Incorrect attempts trigger increasing wait times.");
+        base("Vault settings", "PIN, fingerprint and backup");
+        infoPanel("PIN", pinUnlock.configured() ? "Ready to use" : "Set up an 8-digit PIN",
+                "Unlock with your 8-digit PIN. Too many wrong attempts will temporarily lock PIN entry.");
         button(root,pinUnlock.configured()?"Change vault PIN":"Set up 8-digit PIN",true,this::askSetPin);
         spacer(12);
-        infoPanel("Fingerprint", store.hasBiometricKey()?"Enabled on this device":"Optional quick unlock",
-                "Uses Android's secure biometric prompt and a Keystore key. Fingerprint data is never stored by Shorts Browser.");
+        infoPanel("Fingerprint", store.hasBiometricKey()?"On":"Off",
+                "Unlock using the fingerprint saved on your phone.");
         button(root,store.hasBiometricKey()?"Disable fingerprint":"Enable fingerprint",false,() -> {
             if (store.hasBiometricKey()) {
                 new AlertDialog.Builder(this)
@@ -665,22 +669,22 @@ public class VaultActivity extends Activity {
             } else enableFingerprint();
         });
         spacer(12);
-        infoPanel("Recovery password", "Required for portable vault backups",
-                "Your existing recovery password can restore encrypted backups after reinstalling or moving devices.");
+        infoPanel("Recovery password", "Needed to restore your backup",
+                "Keep this password safe. You will need it to restore your vault.");
         button(root,"Change recovery password",false,this::askChangePassword);
-        button(root,"Back to private files",false,()-> {securityScreen=false;showVault();});
+        button(root,"Back to vault",false,()-> {securityScreen=false;showVault();});
     }
 
     private void showBiometricHelp() {
         String problem = VaultBiometrics.availabilityIssue(this);
-        styledNotice("Fingerprint needs attention",
+        styledNotice("Fingerprint unavailable",
                 problem == null
                   ? "Android could not authorize this vault fingerprint key. Try setting it up again after unlocking with PIN. Your encrypted files are unaffected."
                   : problem, "OK");
     }
 
     private void showBiometricFailure(String step, Exception cause) {
-        styledNotice("Fingerprint setup needs attention",
+        styledNotice("Fingerprint setup failed",
                 VaultBiometrics.failureExplanation(step, cause), "Use PIN");
     }
 
@@ -696,19 +700,24 @@ public class VaultActivity extends Activity {
             // the password/PIN-unlocked master remains untouched. Recreate only
             // the fingerprint alias for a clean, authenticated enrollment.
             if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
-            Cipher encrypt = VaultBiometrics.prepare(true,null);
+            // CBC is used only for the device's fingerprint-protected key wrapper.
+            // Unlike GCM CryptoObjects, CBC CryptoObjects work on more Android Keystore providers.
+            // The wrapper also carries a keyed integrity tag and the vault catalogue is verified.
+            Cipher encrypt = VaultBiometrics.prepare(true, null, true);
             VaultBiometrics.prompt(this,encrypt,new VaultBiometrics.Result() {
                 @Override public void approved(Cipher cipher) {
                     if (sessionKey == null) return;
                     try {
                         byte[] encrypted = cipher.doFinal(sessionKey);
-                        store.saveBiometric(cipher.getIV(),encrypted);
-                        showSecurity(); styledNotice("Fingerprint enabled", "Your phone can now unlock the vault with a strong enrolled fingerprint. The PIN and recovery password remain available.", "Done");
+                        byte[] iv = cipher.getIV();
+                        byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
+                        store.saveBiometricCompatible(iv, encrypted, tag);
+                        showSecurity(); styledNotice("Fingerprint ready", "You can now unlock with fingerprint or PIN.", "Done");
                     } catch (Exception e) { showBiometricFailure("Saving fingerprint protection", e); }
                 }
                 @Override public void cancelledOrFailed(String error) {
                     if (!"Fingerprint cancelled".equals(error))
-                        styledNotice("Fingerprint authorization failed", error, "Use PIN");
+                        styledNotice("Fingerprint not verified", error, "Use PIN");
                 }
             });
         } catch (Exception e) { showBiometricFailure("Creating fingerprint key", e); }
@@ -798,7 +807,7 @@ public class VaultActivity extends Activity {
     private void viewerFallback(VaultStorage.Entry entry) {
         infoPanel("Preview not supported",entry.name,
                 "This format cannot be safely previewed in memory. Choose Export to open a decrypted copy outside the vault.");
-        button(root,"Export unencrypted copy",false,()->confirmExport(entry));
+        button(root,"Save a copy to your phone",false,()->confirmExport(entry));
     }
 
     private void buildMediaPreview(boolean isVideo) {

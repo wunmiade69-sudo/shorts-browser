@@ -338,7 +338,7 @@ public final class VaultStorage {
     }
 
     public synchronized void saveBiometric(byte[] iv, byte[] ciphertext) throws Exception {
-        if (iv.length != 12 || ciphertext.length != 48) throw new GeneralSecurityException("Invalid biometric wrapper");
+        if (iv.length != 12 || ciphertext.length != 32) throw new GeneralSecurityException("Invalid biometric wrapper");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(new byte[]{'S', 'V', 'B', '1'});
         out.write(iv);
@@ -346,11 +346,27 @@ public final class VaultStorage {
         atomicWrite(biometricFile, out.toByteArray());
     }
 
+    public synchronized void saveBiometricCompatible(byte[] iv, byte[] ciphertext, byte[] tag) throws Exception {
+        if (iv == null || iv.length != 16 || ciphertext == null || ciphertext.length != 32
+                || tag == null || tag.length != 32)
+            throw new GeneralSecurityException("Invalid fingerprint record");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(new byte[]{'S', 'V', 'B', '2'});
+        out.write(iv);
+        out.write(ciphertext);
+        out.write(tag);
+        atomicWrite(biometricFile, out.toByteArray());
+    }
+
+    /** SVB1 stays readable so earlier vaults do not lose biometric access on upgrade. */
     public byte[][] readBiometric() throws IOException, GeneralSecurityException {
         byte[] data = readBounded(biometricFile, 128);
-        if (data.length != 64 || data[0] != 'S' || data[1] != 'V' || data[2] != 'B' || data[3] != '1')
-            throw new GeneralSecurityException("Invalid fingerprint record");
-        return new byte[][]{Arrays.copyOfRange(data, 4, 16), Arrays.copyOfRange(data, 16, 64)};
+        if (data.length == 64 && data[0] == 'S' && data[1] == 'V' && data[2] == 'B' && data[3] == '1')
+            return new byte[][]{Arrays.copyOfRange(data, 4, 16), Arrays.copyOfRange(data, 16, 64)};
+        if (data.length == 84 && data[0] == 'S' && data[1] == 'V' && data[2] == 'B' && data[3] == '2')
+            return new byte[][]{Arrays.copyOfRange(data, 4, 20), Arrays.copyOfRange(data, 20, 52),
+                    Arrays.copyOfRange(data, 52, 84)};
+        throw new GeneralSecurityException("Invalid fingerprint record");
     }
 
     private ArrayList<Entry> readCatalog(byte[] key) throws Exception {

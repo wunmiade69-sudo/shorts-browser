@@ -153,7 +153,7 @@ public final class StorageCleanerActivity extends Activity {
         LinearLayout heads = new LinearLayout(this);
         heads.setOrientation(LinearLayout.VERTICAL);
         heads.addView(text("Storage Cleaner", 20, TEXT, true));
-        heads.addView(text("Find extra copies. Keep what matters.", 11, MUTED, false));
+        heads.addView(text("Find duplicates and free up space", 11, MUTED, false));
         top.addView(heads, new LinearLayout.LayoutParams(0, -2, 1f));
         screen.addView(top, new LinearLayout.LayoutParams(-1, dp(68)));
         // Storage overview uses filesystem totals only; it never needs broad storage access.
@@ -316,7 +316,7 @@ public final class StorageCleanerActivity extends Activity {
             content.addView(change, new LinearLayout.LayoutParams(-1, dp(46)));
         }
         if ("ZIP copies".equals(mode) && folderUri == null) {
-            TextView folder = button("Scan a folder for more ZIPs");
+            TextView folder = button("Choose ZIP folder");
             folder.setBackground(touchBackground(SURFACE, 13));
             folder.setTextColor(TEXT);
             folder.setOnClickListener(v -> { feedback(v); chooseFolder(); });
@@ -359,7 +359,7 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void addFilePickerShortcut() {
-        TextView picked = button("Choose individual files to scan");
+        TextView picked = button("Choose files");
         picked.setBackground(touchBackground(SURFACE, 13));
         picked.setTextColor(TEXT);
         picked.setOnClickListener(v -> { feedback(v); chooseIndividualFiles(); });
@@ -706,7 +706,7 @@ public final class StorageCleanerActivity extends Activity {
             // Bulk selection for unrelated files is too easy to misuse. In duplicate
             // modes we can safely preserve one file in each verified matching group.
             if (isDuplicateMode()) {
-                TextView selectAll = button("Select all extras");
+                TextView selectAll = button("Select duplicates");
                 selectAll.setContentDescription("Select only extra copies, leaving one matching file");
                 selectAll.setOnClickListener(v -> { feedback(v); selectExtraCopies(); });
                 bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
@@ -863,8 +863,8 @@ public final class StorageCleanerActivity extends Activity {
             }
             for (Map.Entry<String, Integer> group : picking.entrySet()) {
                 if (group.getValue() >= all.getOrDefault(group.getKey(), 0)) {
-                    new AlertDialog.Builder(this).setTitle("Keep one copy")
-                            .setMessage("You've selected every file in a duplicate group. Deselect at least one copy so you don't lose all versions of that file.")
+                    new AlertDialog.Builder(this).setTitle("Keep one file")
+                            .setMessage("Leave one file unchecked in each duplicate group.")
                             .setPositiveButton("OK", null).show();
                     return;
                 }
@@ -950,7 +950,7 @@ public final class StorageCleanerActivity extends Activity {
         noteLp.topMargin = dp(12);
         noteLp.bottomMargin = dp(5);
         review.addView(note, noteLp);
-        new AlertDialog.Builder(this).setTitle("Review " + chosen.size() + " selected file(s)")
+        new AlertDialog.Builder(this).setTitle("Review " + chosen.size() + " files")
                 .setView(review)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(useAndroidTrash ? "Continue to Android" : "Delete selected", (d, w) -> {

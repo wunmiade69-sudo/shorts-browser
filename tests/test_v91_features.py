@@ -28,9 +28,9 @@ class Version91Features(unittest.TestCase):
         cls.manifest = (ASSETS / 'AndroidManifest.xml').read_text()
 
     def test_bulk_select_while_keeping_a_copy(self):
-        for token in ('Select all extras', 'selectExtraCopies()', 'selected.clear()',
+        for token in ('Select duplicates', 'selectExtraCopies()', 'selected.clear()',
                       'keep.add(entry.duplicateGroup)', 'syncChecks()',
-                      'Deselect at least one copy', 'confirmSelection()'):
+                      'Leave one file unchecked', 'confirmSelection()'):
             self.assertIn(token, self.cleaner)
         self.assertNotIn('selected.addAll(visible)', self.cleaner)
 
@@ -131,8 +131,8 @@ class Version91Features(unittest.TestCase):
     def test_new_version_and_no_node_ci(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 35', gradle)
-        self.assertIn('versionName "9.5.10"', gradle)
+        self.assertIn('versionCode 36', gradle)
+        self.assertIn('versionName "9.5.11"', gradle)
         self.assertIn('assembleDebug', workflow)
         self.assertNotIn('setup-node', workflow)
         self.assertNotIn('npm install', workflow)

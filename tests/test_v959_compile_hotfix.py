@@ -1,4 +1,4 @@
-"""Guard the v9.5.10 restore-dialog lambda parameter shadowing regression."""
+"""Guard the v9.5.11 restore-dialog lambda parameter shadowing regression."""
 import pathlib
 import unittest
 

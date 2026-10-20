@@ -52,7 +52,7 @@ class Reliability94Tests(unittest.TestCase):
         cleaner = src('StorageCleanerActivity.java')
         self.assertIn('private void confirmSelection()', cleaner)
         self.assertIn('setNegativeButton("Cancel", null)', cleaner)
-        self.assertIn('setTitle("Keep one copy")', cleaner)
+        self.assertIn('setTitle("Keep one file")', cleaner)
         self.assertIn('MediaStore.createTrashRequest', cleaner)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', cleaner)
 
@@ -110,11 +110,11 @@ class Reliability94Tests(unittest.TestCase):
     def test_release_version_incremented(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 35', gradle)
-        self.assertIn('versionName "9.5.10"', gradle)
-        self.assertIn('Version 9.5.10', html)
-        self.assertIn('browser.css?v=9.5.10', html)
-        self.assertIn('browser.js?v=9.5.10', html)
+        self.assertIn('versionCode 36', gradle)
+        self.assertIn('versionName "9.5.11"', gradle)
+        self.assertIn('Version 9.5.11', html)
+        self.assertIn('browser.css?v=9.5.11', html)
+        self.assertIn('browser.js?v=9.5.11', html)
 
 
 if __name__ == '__main__':
