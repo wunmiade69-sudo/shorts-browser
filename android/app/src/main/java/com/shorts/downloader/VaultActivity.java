@@ -370,12 +370,19 @@ public class VaultActivity extends Activity {
                         showVault(); runPendingFileAction();
                     } catch (Exception e) {
                         if (master != null) Arrays.fill(master, (byte) 0);
-                        toast("Fingerprint key is no longer valid. Unlock with PIN or recovery password and enable fingerprint again.");
+                        styledNotice("Fingerprint unlock failed",
+                                VaultBiometrics.failureExplanation("Decrypting vault key", e), "Use PIN");
                     }
                 }
-                @Override public void cancelledOrFailed(String explanation) { toast(explanation); }
+                @Override public void cancelledOrFailed(String explanation) {
+                    if (!"Fingerprint cancelled".equals(explanation))
+                        styledNotice("Fingerprint unavailable", explanation, "Use PIN");
+                }
             });
-        } catch (Exception e) { toast("Fingerprint could not unlock this vault. Your PIN and recovery password still work."); }
+        } catch (Exception e) {
+            styledNotice("Fingerprint unlock failed",
+                    VaultBiometrics.failureExplanation("Preparing fingerprint unlock", e), "Use PIN");
+        }
     }
 
     private void showVault() {
@@ -668,8 +675,13 @@ public class VaultActivity extends Activity {
         String problem = VaultBiometrics.availabilityIssue(this);
         styledNotice("Fingerprint needs attention",
                 problem == null
-                  ? "Android could not authorize this vault fingerprint key. Confirm your enrolled fingerprint is still valid and try again. PIN and recovery password still work."
+                  ? "Android could not authorize this vault fingerprint key. Try setting it up again after unlocking with PIN. Your encrypted files are unaffected."
                   : problem, "OK");
+    }
+
+    private void showBiometricFailure(String step, Exception cause) {
+        styledNotice("Fingerprint setup needs attention",
+                VaultBiometrics.failureExplanation(step, cause), "Use PIN");
     }
 
     private void enableFingerprint() {
@@ -679,6 +691,11 @@ public class VaultActivity extends Activity {
             return;
         }
         try {
+            // A failed earlier enrollment can leave an orphaned Keystore alias.
+            // There is NO stored biometric wrapper to decrypt at this point, and
+            // the password/PIN-unlocked master remains untouched. Recreate only
+            // the fingerprint alias for a clean, authenticated enrollment.
+            if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
             Cipher encrypt = VaultBiometrics.prepare(true,null);
             VaultBiometrics.prompt(this,encrypt,new VaultBiometrics.Result() {
                 @Override public void approved(Cipher cipher) {
@@ -687,11 +704,14 @@ public class VaultActivity extends Activity {
                         byte[] encrypted = cipher.doFinal(sessionKey);
                         store.saveBiometric(cipher.getIV(),encrypted);
                         showSecurity(); styledNotice("Fingerprint enabled", "Your phone can now unlock the vault with a strong enrolled fingerprint. The PIN and recovery password remain available.", "Done");
-                    } catch (Exception e) { showBiometricHelp(); }
+                    } catch (Exception e) { showBiometricFailure("Saving fingerprint protection", e); }
                 }
-                @Override public void cancelledOrFailed(String error) { toast(error); }
+                @Override public void cancelledOrFailed(String error) {
+                    if (!"Fingerprint cancelled".equals(error))
+                        styledNotice("Fingerprint authorization failed", error, "Use PIN");
+                }
             });
-        } catch (Exception e) { showBiometricHelp(); }
+        } catch (Exception e) { showBiometricFailure("Creating fingerprint key", e); }
     }
 
     private void askChangePassword() {

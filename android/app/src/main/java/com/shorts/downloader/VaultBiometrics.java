@@ -61,6 +61,22 @@ public final class VaultBiometrics {
         return availabilityIssue(activity) == null;
     }
 
+    /** Device-specific Keystore errors vary. Surface the failing phase, never keys or stack traces. */
+    public static String failureExplanation(String phase, Throwable failure) {
+        String reason = failure == null ? "Unknown Android error" : failure.getClass().getSimpleName();
+        if (failure instanceof android.security.keystore.KeyPermanentlyInvalidatedException) {
+            return "Android invalidated the old fingerprint key, possibly after fingerprints or the screen lock changed. "
+                    + "Unlock with PIN, then set up fingerprint again. Your encrypted files are safe.";
+        }
+        if (failure instanceof android.security.keystore.UserNotAuthenticatedException) {
+            return "Android did not authorize the fingerprint key. Check your screen lock and enrolled fingerprint, "
+                    + "then try again. PIN still works.";
+        }
+        return phase + " failed (" + reason + "). "
+                + "Android may not support this cryptographic fingerprint key, or it may have been invalidated. "
+                + "Try setting up fingerprint again after unlocking with PIN. Your PIN and recovery password still work.";
+    }
+
     public static Cipher prepare(boolean encrypt, byte[] iv) throws Exception {
         SecretKey key = getOrCreateKey();
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -117,9 +133,10 @@ public final class VaultBiometrics {
                                     (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"))
                             .build();
             CancellationSignal signal = new CancellationSignal();
-            prompt.authenticate(new android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),
-                    signal, activity.getMainExecutor(),
-                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            try {
+                prompt.authenticate(new android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),
+                        signal, activity.getMainExecutor(),
+                        new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                         private boolean complete;
                         @Override public void onAuthenticationSucceeded(
                                 android.hardware.biometrics.BiometricPrompt.AuthenticationResult auth) {
@@ -132,9 +149,13 @@ public final class VaultBiometrics {
                         @Override public void onAuthenticationError(int code, CharSequence error) {
                             if (complete) return;
                             complete = true;
-                            result.cancelledOrFailed("Fingerprint unavailable. Use your vault PIN or recovery password.");
+                            result.cancelledOrFailed("Android fingerprint prompt failed (code " + code
+                                    + "). " + error + ". Use your PIN, or check Android fingerprint settings.");
                         }
                     });
+            } catch (Exception problem) {
+                result.cancelledOrFailed(failureExplanation("Fingerprint prompt", problem));
+            }
             return;
         }
         // API 24-27: framework fingerprint cryptographic challenge (not a fake fingerprint unlock).
