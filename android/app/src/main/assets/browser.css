@@ -54,3 +54,6 @@ body.settings-view .app-shell{padding-top:23px}
 .hero-card .compact-search{max-width:240px;margin-top:16px;padding:10px 13px;min-height:46px;font-size:12px}
 .hero-card .compact-search .ui-icon{width:18px;height:18px}
 @media (max-width:420px){.app-shell{padding:16px 15px 24px}.brand-row{margin-bottom:20px}.hero-card{padding:19px 20px}.hero-card h1{font-size:clamp(26px,7vw,31px)}}
+
+/* Native Offline Games launcher */
+.tile-icon.games{background:rgba(228,182,89,.16);color:#e4b659}

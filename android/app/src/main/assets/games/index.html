@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F1115">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><title>Offline Games · Shorts Browser</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rules.js"></script><script defer src="games.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="brand"><span class="brand-icon">✦</span><span>SHORTS <b>ARCADE</b></span></div><span class="offline-mark"><i></i> OFFLINE READY</span></header>
+  <main>
+    <section id="home" class="home-screen">
+      <div class="hero"><div class="hero-stars">✦ &nbsp; ✧ &nbsp; ✦</div><div class="eyebrow">YOUR POCKET ARCADE</div><h1>Play more.<br><em>Stay offline.</em></h1><p>Six great games. No data, no sign-in, no distractions.</p><div class="hero-badges"><span>◆ 6 GAMES</span><span>↗ PROGRESS SAVED</span></div></div>
+      <div class="section-title"><div><p class="eyebrow">GAME LIBRARY</p><h2>Choose a game</h2></div><span class="small-muted">Tap to play ↗</span></div>
+      <div class="game-grid">
+        <button type="button" class="game-tile snake" data-game="snake"><span class="game-art">🐍</span><span class="tile-copy"><strong>Snake</strong><small>Arcade · Solo</small><span data-stats="snake">Best 0</span></span></button>
+        <button type="button" class="game-tile puzzle" data-game="puzzle"><span class="game-art">²⁰⁴⁸</span><span class="tile-copy"><strong>2048</strong><small>Puzzle · Solo</small><span data-stats="puzzle">Best 0</span></span></button>
+        <button type="button" class="game-tile ttt" data-game="ttt"><span class="game-art">X<span>O</span></span><span class="tile-copy"><strong>Tic-Tac-Toe</strong><small>Strategy · vs CPU</small><span data-stats="ttt">Wins 0</span></span></button>
+        <button type="button" class="game-tile memory" data-game="memory"><span class="game-art">▧</span><span class="tile-copy"><strong>Memory Match</strong><small>Cards · Solo</small><span data-stats="memory">Best —</span></span></button>
+        <button type="button" class="game-tile chess" data-game="chess"><span class="game-art">♞</span><span class="tile-copy"><strong>Chess</strong><small>2 players · Local</small><span data-stats="chess">Pass &amp; play</span></span></button>
+        <button type="button" class="game-tile checkers" data-game="checkers"><span class="game-art">⛀</span><span class="tile-copy"><strong>Checkers</strong><small>2 players · Local</small><span data-stats="checkers">Pass &amp; play</span></span></button>
+      </div>
+      <div class="footer-note">All games run on your phone. No account or mobile data required. Two-player games use one screen.</div>
+    </section>
+    <section id="play" class="play-screen" hidden>
+      <div class="play-heading"><button id="backToGames" type="button" class="back-button" aria-label="Back to games">‹</button><div class="play-title"><p class="eyebrow" id="gameType">OFFLINE ARCADE</p><h1 id="gameName">Game</h1></div><button type="button" id="restart" class="reset-button">↻ New game</button></div>
+      <div class="score-strip" id="scoreStrip"></div>
+      <div id="gameMessage" class="game-message" aria-live="polite"></div>
+      <div id="gameArea" class="game-area" aria-label="Game board"></div>
+      <div id="gameControls" class="game-controls"></div>
+      <div id="gameHelp" class="game-help"></div>
+    </section>
+  </main>
+  <div id="modal" class="dialog-overlay" hidden><div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><span class="dialog-emoji" id="modalEmoji">✦</span><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalActions"></div></div></div>
+  <div id="toast" role="status" class="toast" hidden></div>
+</body>
+</html>

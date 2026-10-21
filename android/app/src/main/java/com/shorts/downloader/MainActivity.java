@@ -522,6 +522,7 @@ public class MainActivity extends Activity {
             toast(block ? "Third-party cookies blocked for new page loads." : "Third-party cookies allowed for new page loads.");
             return;
         }
+        if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
         if ("vault".equals(action)) { startActivity(new Intent(this, VaultActivity.class)); return; }
         if ("backup".equals(action)) { startActivity(new Intent(this, BackupActivity.class)); return; }
         if ("private".equals(action)) { openPrivateBrowsing(); return; }
@@ -882,9 +883,9 @@ public class MainActivity extends Activity {
 
     private void showBrowserMenu() {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
-                "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
+                "Offline Games", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
+                "Save the current website", "Six games that work without mobile data", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -921,12 +922,13 @@ public class MainActivity extends Activity {
                     case 1: if (webView != null && webView.canGoForward()) webView.goForward(); break;
                     case 2: if (webView != null) webView.reload(); break;
                     case 3: addBookmark(); break;
-                    case 4: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
-                    case 5: showSavedPagesDialog(KEY_HISTORY, "History", true); break;
-                    case 6: toggleDesktopMode(); break;
-                    case 7: showSiteSettings(); break;
-                    case 8: openPrivateBrowsing(); break;
-                    case 9: showDirectDownloadPrompt(); break;
+                    case 4: startActivity(new Intent(this, GamesActivity.class)); break;
+                    case 5: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
+                    case 6: showSavedPagesDialog(KEY_HISTORY, "History", true); break;
+                    case 7: toggleDesktopMode(); break;
+                    case 8: showSiteSettings(); break;
+                    case 9: openPrivateBrowsing(); break;
+                    case 10: showDirectDownloadPrompt(); break;
                     default: break;
                 }
             });

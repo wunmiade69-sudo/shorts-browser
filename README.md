@@ -1,6 +1,10 @@
-**Current source release: v9.5.13 build hotfix — Media library file actions and managed downloads.** Read [`V9_5_13_MEDIA_DOWNLOADS.md`](V9_5_13_MEDIA_DOWNLOADS.md) for new controls, limitations and device test steps. Follow the v9.5.12 Private Vault backup guidance before replacing an installed APK.
+**Current source release: v9.5.14 — Six offline games.** This updates the working v9.5.13 hotfix without replacing the browser, downloads or vault. See [`V9_5_14_OFFLINE_GAMES.md`](V9_5_14_OFFLINE_GAMES.md) for features and device test steps.
 
-# Shorts Browser 9.5.13 — Build hotfix
+## v9.5.14 — Offline Games (2026-10-21)
+
+Adds six fully bundled local games: Snake, 2048, Tic-Tac-Toe vs CPU, Memory Match, Chess and Checkers (both pass-and-play). Accessible from Home → Offline Games or the browser menu. No account, data connection, ads, file/media permissions, or additional packages are needed. Games save scores and 2048/chess/checkers in-progress boards using local WebView storage. Not an APK build; Android compilation and device verification still need to complete.
+
+# Shorts Browser 9.5.14 — Offline Games
 
 ## v9.5.13 build hotfix (2026-10-21)
 
