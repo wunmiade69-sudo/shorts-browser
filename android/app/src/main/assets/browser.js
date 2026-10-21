@@ -167,7 +167,7 @@
     {title: 'Download with control', description: 'Save supported videos, music, and files. New managed downloads can be paused and resumed when the site allows it.', icon: '#icon-download', accent: 'mint'},
     {title: 'Manage your library', description: 'Switch between grid and list views. Sort, share, rename, compress, or select multiple files to delete.', icon: '#icon-book', accent: 'blue'},
     {title: 'Eight offline games', description: 'Swipe in Snake and 2048. Play Tic-Tac-Toe or Connect Four with a friend, then try Chess, Checkers, Memory Match and Sudoku.', icon: '#icon-games', accent: 'gold'},
-    {title: 'Share to another phone', description: 'Shorts Transfer connects two phones over local Wi-Fi. Select files, scan the receiver’s QR, and approve the transfer. No cloud account or mobile data is needed.', icon: '#icon-transfer', accent: 'mint'},
+    {title: 'Share to another phone', description: 'Shorts Transfer connects two phones over local Wi-Fi. Tap Receive on one phone and Send on the other. Scan the QR once, then both phones can send selected files until they disconnect. No cloud account or mobile data is needed.', icon: '#icon-transfer', accent: 'mint'},
     {title: 'Keep personal files private', description: 'Use Private Vault with your PIN or fingerprint. Browse privately and manage data in Settings.', icon: '#icon-shield', accent: 'blue'}
   ];
   let guidePage = 0;

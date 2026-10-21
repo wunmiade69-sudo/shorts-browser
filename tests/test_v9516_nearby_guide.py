@@ -16,9 +16,9 @@ TRANSFER = (APP/'NearbyTransferActivity.java').read_text()
 class NearbyGuideTests(unittest.TestCase):
     def test_release_number(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 42',gradle)
-        self.assertIn('versionName "9.5.17"',gradle)
-        self.assertIn('Version 9.5.17', HTML)
+        self.assertIn('versionCode 43',gradle)
+        self.assertIn('versionName "9.5.18"',gradle)
+        self.assertIn('Version 9.5.18', HTML)
     def test_transfer_activity_registered_not_exported(self):
         root=ET.fromstring((SRC/'AndroidManifest.xml').read_text())
         ns='{http://schemas.android.com/apk/res/android}'
@@ -30,7 +30,7 @@ class NearbyGuideTests(unittest.TestCase):
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT',TRANSFER)
         self.assertIn('Intent.CATEGORY_OPENABLE',TRANSFER)
         self.assertIn('Intent.EXTRA_ALLOW_MULTIPLE,true',TRANSFER)
-        self.assertIn('getContentResolver().openInputStream(selectedFile.uri)',TRANSFER)
+        self.assertIn('getContentResolver().openInputStream(sendingNow.get(index).uri)',TRANSFER)
         self.assertIn('new AlertDialog.Builder(this).setTitle("Accept incoming files?")',TRANSFER)
         self.assertNotIn('VaultStorage.',TRANSFER)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE',TRANSFER)
@@ -40,8 +40,8 @@ class NearbyGuideTests(unittest.TestCase):
         self.assertIn('WifiNetworkSpecifier.Builder()',TRANSFER)
         self.assertIn('QRCodeWriter()',TRANSFER)
         self.assertIn('IntentIntegrator(this)',TRANSFER)
-        self.assertIn('TransferWire.Channel',TRANSFER)
-        self.assertIn('TransferWire.verifyHash(',TRANSFER)
+        self.assertIn('TransferSession established=new TransferSession(',TRANSFER)
+        self.assertIn('TransferWire.verifyHash(', (APP/'TransferSession.java').read_text())
         self.assertIn('transfer',TRANSFER.lower())
     def test_home_settings_browser_menu_routes(self):
         self.assertIn('href="shorts://nearby"',HTML)

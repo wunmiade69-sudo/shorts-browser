@@ -117,6 +117,7 @@ public final class TransferWire {
         private final SecretKeySpec incomingKey, outgoingKey;
         private final byte[] inDirection, outDirection;
         private long reads, writes;
+        private final Object inputLock = new Object(), outputLock = new Object();
         public Channel(InputStream input, OutputStream output, byte[] secret, boolean sender)
                 throws IOException {
             if (secret == null || secret.length != 32) throw new IOException("Invalid session key");
@@ -134,7 +135,8 @@ public final class TransferWire {
             d.write(PROTOCOL); d.write(direction); d.writeLong(sequence);
             return bytes.toByteArray();
         }
-        public synchronized void send(byte[] plaintext) throws IOException {
+        public void send(byte[] plaintext) throws IOException {
+            synchronized (outputLock) {
             if (plaintext == null || plaintext.length > MAX_FRAME - 28) throw new IOException("Oversized frame");
             try {
                 byte[] nonce = new byte[12]; RANDOM.nextBytes(nonce);
@@ -144,8 +146,14 @@ public final class TransferWire {
                 byte[] encrypted = cipher.doFinal(plaintext);
                 out.writeInt(nonce.length + encrypted.length); out.write(nonce); out.write(encrypted); out.flush();
             } catch (GeneralSecurityException e) { throw new IOException("Could not encrypt transfer", e); }
+            }
         }
-        public synchronized byte[] receive() throws IOException {
+        /** Send an offer command and its manifest as one uninterrupted pair. */
+        public void sendPair(byte[] first, byte[] second) throws IOException {
+            synchronized (outputLock) { send(first); send(second); }
+        }
+        public byte[] receive() throws IOException {
+            synchronized (inputLock) {
             int size = in.readInt();
             if (size < 28 || size > MAX_FRAME) throw new IOException("Unsafe transfer frame length");
             byte[] nonce = new byte[12]; in.readFully(nonce);
@@ -156,6 +164,7 @@ public final class TransferWire {
                 cipher.updateAAD(aad(inDirection, reads++));
                 return cipher.doFinal(encrypted);
             } catch (GeneralSecurityException e) { throw new IOException("Transfer authentication failed", e); }
+            }
         }
         public void sendText(String value) throws IOException { send(value.getBytes(StandardCharsets.UTF_8)); }
         public String receiveText() throws IOException {

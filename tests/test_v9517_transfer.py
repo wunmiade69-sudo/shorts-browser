@@ -17,8 +17,8 @@ GRADLE = (ROOT / 'android/app/build.gradle').read_text()
 
 class NativeTransferTests(unittest.TestCase):
     def test_product_version_and_android_permissions(self):
-        self.assertIn('versionCode 42', GRADLE)
-        self.assertIn('versionName "9.5.17"', GRADLE)
+        self.assertIn('versionCode 43', GRADLE)
+        self.assertIn('versionName "9.5.18"', GRADLE)
         root=ET.fromstring(MANIFEST)
         android='{http://schemas.android.com/apk/res/android}'
         permissions={e.attrib.get(android+'name') for e in root.findall('uses-permission')}
@@ -43,7 +43,7 @@ class NativeTransferTests(unittest.TestCase):
         for text in ('ServerSocket(0)','WifiNetworkSpecifier.Builder()',
                      'startLocalOnlyHotspot(', 'IntentIntegrator(this)', 'QRCodeWriter()',
                      'TransferWire.ticket(', 'TransferWire.parseTicket(',
-                     'getSocketFactory().createSocket()', 'approveRequest(items)',
+                     'getSocketFactory().createSocket()', 'approveRequest(new ArrayList<>(files))',
                      'FileProvider.getUriForFile(', 'shorts-transfer-receiver'):
             self.assertIn(text,ACTIVITY)
 
@@ -53,11 +53,11 @@ class NativeTransferTests(unittest.TestCase):
                      'MAX_FILES = 100','CHUNK = 49152','MAX_BATCH_BYTES',
                      'getBytes(StandardCharsets.UTF_8)', 'isLanIpv4'):
             self.assertIn(text,WIRE)
-        self.assertIn('MessageDigest.getInstance("SHA-256")',ACTIVITY)
-        self.assertIn('TransferWire.verifyHash(',ACTIVITY)
-        self.assertIn('partial.delete()',ACTIVITY)
-        self.assertIn('partial.renameTo(output)',ACTIVITY)
-        self.assertIn('setSoTimeout(90000)',ACTIVITY)
+        self.assertIn('MessageDigest.getInstance("SHA-256")', (SRC/'java/com/shorts/downloader/TransferSession.java').read_text())
+        self.assertIn('TransferWire.verifyHash(', (SRC/'java/com/shorts/downloader/TransferSession.java').read_text())
+        self.assertIn('partial.delete()', (SRC/'java/com/shorts/downloader/TransferSession.java').read_text())
+        self.assertIn('partial.renameTo(output)', (SRC/'java/com/shorts/downloader/TransferSession.java').read_text())
+        self.assertIn('peer.setSoTimeout(90000)', (SRC/'java/com/shorts/downloader/TransferSession.java').read_text())
 
     def test_jvm_wire_protocol(self):
         java=SRC/'java/com/shorts/downloader/TransferWire.java'

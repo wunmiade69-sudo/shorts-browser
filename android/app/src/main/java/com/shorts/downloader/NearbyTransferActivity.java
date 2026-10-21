@@ -83,7 +83,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * v9.5.17 first-party Shorts Transfer. Files travel over the local Wi-Fi socket, not Quick Share.
+ * v9.5.18 first-party Shorts Transfer. Files travel over local Wi-Fi, not Quick Share.
  * QR delivers a single-session authentication secret. Both devices need this version installed.
  * Receiving is explicitly user initiated and automatically stops when the Activity closes.
  * Initial implementation: QR pairing; same-Wi-Fi and user-approved local-only hotspot.
@@ -98,6 +98,9 @@ public final class NearbyTransferActivity extends Activity {
     private final ArrayList<SelectedFile> selected = new ArrayList<>();
     private volatile boolean active, cancelled;
     private volatile Socket socket;
+    private volatile TransferSession session;
+    private String connectedPeer = "";
+    private String chosenCategory = "Files";
     private volatile long lastProgressMs;
     private volatile ServerSocket listener;
     private volatile Thread worker;
@@ -203,7 +206,7 @@ public final class NearbyTransferActivity extends Activity {
         animate(hero,0);
         LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,d(133)); rp.bottomMargin=d(16); body.addView(row,rp);
-        LinearLayout send=actionTile("↗","Send",true,()->chooseFiles());
+        LinearLayout send=actionTile("↗","Send",true,()->showScanReady());
         LinearLayout recv=actionTile("↙","Receive",false,()->startReceiving());
         LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1f);a.rightMargin=d(9);
         row.addView(send,a); row.addView(recv,new LinearLayout.LayoutParams(0,-1,1f));
@@ -213,7 +216,7 @@ public final class NearbyTransferActivity extends Activity {
         option(options,"◷","Transfer history",()->showHistory());
         option(options,"?","How to connect",()->showGuide());
         animate(options,110);
-        TextView foot=t("Both phones need Shorts Browser v9.5.17 or newer.",11,MUTED,false);
+        TextView foot=t("Both phones need the updated Shorts Browser · Keep both apps open.",11,MUTED,false);
         foot.setGravity(Gravity.CENTER); body.addView(foot);
     }
     private LinearLayout actionTile(String icon,String title,boolean primary,Runnable click) {
@@ -233,9 +236,16 @@ public final class NearbyTransferActivity extends Activity {
         c.addView(row,new LinearLayout.LayoutParams(-1,d(59))); row.setOnClickListener(v->click.run());
     }
     private void chooseFiles() {
-        if (active) { message("End the current transfer first"); return; }
+        if (session == null || !session.isConnected()) { message("Connect to another phone first"); return; }
+        if (session.isSending()) {message("Wait for the current send to finish");return;}
         Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.addCategory(Intent.CATEGORY_OPENABLE);
-        pick.setType("*/*"); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        String type = "*/*";
+        if ("Photos".equals(chosenCategory)) type="image/*";
+        else if ("Videos".equals(chosenCategory)) type="video/*";
+        else if ("Music".equals(chosenCategory)) type="audio/*";
+        else if ("Apps".equals(chosenCategory)) type="application/vnd.android.package-archive";
+        else if ("Contacts".equals(chosenCategory)) type="text/x-vcard";
+        pick.setType(type); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
         try { startActivityForResult(pick,PICK_FILES); }
         catch(ActivityNotFoundException e) { message("Android's file picker is not available"); }
     }
@@ -246,15 +256,15 @@ public final class NearbyTransferActivity extends Activity {
             if (scanned.getContents()!=null) {
                 try { connectTicket(TransferWire.parseTicket(scanned.getContents())); }
                 catch(IOException e) { error("Pairing unsuccessful",e.getMessage()); }
-            } else if (!selected.isEmpty()) showSendReady();
+            } else showScanReady();
             return;
         }
         if(request!=PICK_FILES || result!=RESULT_OK || data==null) return;
-        selected.clear(); java.util.LinkedHashSet<Uri> docs=new java.util.LinkedHashSet<>();
+        java.util.LinkedHashSet<Uri> docs=new java.util.LinkedHashSet<>();
         if(data.getData()!=null) docs.add(data.getData());
         ClipData clip=data.getClipData();
         if(clip!=null)for(int i=0;i<clip.getItemCount();i++) docs.add(clip.getItemAt(i).getUri());
-        if(docs.isEmpty()||docs.size()>TransferWire.MAX_FILES){message("Choose between 1 and 100 files");return;}
+        if(docs.isEmpty()||docs.size()+selected.size()>TransferWire.MAX_FILES){message("Choose between 1 and 100 files per batch");return;}
         try {
             for(Uri uri:docs) {
                 if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Choose files through Android Files");
@@ -267,25 +277,121 @@ public final class NearbyTransferActivity extends Activity {
                     }
                 }
                 if(size<0)throw new IOException("File size unavailable: "+name);
-                selected.add(new SelectedFile(uri,new TransferWire.Item(TransferWire.safeFilename(name),size)));
+                boolean duplicate=false;for(SelectedFile existing:selected)if(existing.uri.equals(uri))duplicate=true;
+                if(!duplicate)selected.add(new SelectedFile(uri,new TransferWire.Item(TransferWire.safeFilename(name),size)));
             }
             ArrayList<TransferWire.Item> items=new ArrayList<>();for(SelectedFile f:selected)items.add(f.metadata);
-            TransferWire.manifest(items); showSendReady();
-        } catch(Exception e) { selected.clear(); error("Can't prepare files",e.getMessage()); }
+            TransferWire.manifest(items); showConnectedDashboard();
+        } catch(Exception e) { error("Can't prepare files",e.getMessage()); }
     }
-    private void showSendReady(){
-        mode="send"; layout("Send files","Step 1 of 2 · Pair another phone");
+    private void showScanReady() {
+        if(session!=null && session.isConnected()) {showConnectedDashboard();return;}
+        mode="send";layout("Connect to a phone","Scan once, then share in both directions");
+        LinearLayout card=card(PANEL);
+        radar=new RadarView(this);card.addView(radar,new LinearLayout.LayoutParams(-1,d(170)));
+        label(card,"Scan the receiver's QR",21,WHITE,true,5);
+        label(card,"On the other phone, tap Receive and show its code.",13,MUTED,false,8);
+        addButton(card,"Scan QR to connect",true,v->scanCode());
+        animate(card,0);
+    }
+
+    private void showConnectionAnimation() {
+        mode="pairing";layout("Connected","Secure local connection ready");
+        LinearLayout c=card(PANEL);c.setBackground(gradient(0xff24372f,0xff252c43,26));
+        TextView rocket=t("🚀",65,GOLD,true);rocket.setGravity(Gravity.CENTER);
+        c.addView(rocket,new LinearLayout.LayoutParams(-1,d(150)));
+        rocket.setScaleX(.55f);rocket.setScaleY(.55f);
+        if(Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled())
+            rocket.animate().scaleX(1.12f).scaleY(1.12f).setDuration(620).withEndAction(()->rocket.animate().scaleX(1).scaleY(1).setDuration(200).start()).start();
+        label(c,"Connected to " + connectedPeer,20,MINT,true,10);
+        label(c,"Both phones can now send files",14,MUTED,false,8);
+        main.postDelayed(()->{if(session!=null&&session.isConnected()&&!isFinishing())showConnectedDashboard();},850);
+    }
+
+    private void showConnectedDashboard() {
+        TransferSession established=session;
+        if(established==null||!established.isConnected()) {showDisconnected();return;}
+        mode="connected";
+        layout("Shorts Transfer","Connected session · Two-way sharing");
+        LinearLayout connection=card(PANEL);
+        connection.setBackground(gradient(0xff183a35,0xff253044,22));
+        TextView state=t("● CONNECTED",12,MINT,true);connection.addView(state);
+        label(connection,connectedPeer,22,WHITE,true,7);
+        label(connection,"You can both send and receive until Disconnect is tapped.",12,MUTED,false,5);
+        addButton(connection,"Disconnect",false,v->new AlertDialog.Builder(this)
+            .setTitle("Disconnect from " + connectedPeer + "?")
+            .setNegativeButton("Stay connected",null)
+            .setPositiveButton("Disconnect",(a,b)->{closeSession();showDisconnected();}).show());
+        animate(connection,0);
+
+        label(body,"SELECT FILES",12,GOLD,true,5);
+        android.widget.HorizontalScrollView categoryScroll=new android.widget.HorizontalScrollView(this);
+        categoryScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(LinearLayout.HORIZONTAL);
+        String[] categories={"Photos","Videos","Music","Files","Apps","Contacts"};
+        String[] emoji={"▧","▶","♫","▤","▣","♙"};
+        for(int i=0;i<categories.length;i++){
+            final String category=categories[i];
+            Button tab=button(emoji[i]+"  "+category,category.equals(chosenCategory),v->{
+                chosenCategory=category;chooseFiles();
+            });
+            tab.setTextSize(13);tab.setMinWidth(d(112));
+            LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,d(52));tp.rightMargin=d(8);
+            tabs.addView(tab,tp);
+        }
+        categoryScroll.addView(tabs);body.addView(categoryScroll);
+        label(body,"Choose a category to add files. Only the files you select are shared.",12,MUTED,false,9);
+
+        LinearLayout queue=card(PANEL);
+        label(queue,"Ready to send  ·  " + selected.size() + " files",19,WHITE,true,0);
+        long total=0;for(SelectedFile f:selected)total+=f.metadata.size;
+        label(queue,readable(total),12,MUTED,false,5);
+        for(int i=0;i<Math.min(8,selected.size());i++) {
+            SelectedFile file=selected.get(i);
+            label(queue,"•  " + file.metadata.name,13,WHITE,false,7);
+        }
+        if(selected.size()>8) label(queue,"+"+(selected.size()-8)+" more files",12,MUTED,false,8);
+        addButton(queue,selected.isEmpty()?"Select files above":"Send " + selected.size() + " files  ↗",true,v->sendQueuedFiles());
+        if(!selected.isEmpty())addButton(queue,"Clear selection",false,v->{selected.clear();showConnectedDashboard();});
+        LinearLayout recent=card(PANEL);
+        option(recent,"▦","Received files",()->showReceivedWhileConnected());
+        option(recent,"◷","Transfer history",()->showHistoryWhileConnected());
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(d(16),d(5),d(16),d(7));
+        footer.setBackground(shape(PANEL,STROKE,16));
+        statusLabel=t("● Connected to " + connectedPeer,13,MINT,true);
+        statusLabel.setGravity(Gravity.CENTER);
+        footer.addView(statusLabel,new LinearLayout.LayoutParams(-1,d(25)));
+        progressLabel=t("Ready to share",12,MUTED,false);progressLabel.setGravity(Gravity.CENTER);
+        footer.addView(progressLabel,new LinearLayout.LayoutParams(-1,d(23)));
+        root.addView(footer,new LinearLayout.LayoutParams(-1,d(64)));
+        animate(queue,80);
+    }
+    private void showDisconnected(){
+        mode="disconnected";layout("Shorts Transfer","Connection ended");
         LinearLayout c=card(PANEL);
-        label(c,selected.size()+" selected file"+(selected.size()==1?"":"s"),21,WHITE,true,0);
-        long size=0;for(SelectedFile f:selected)size+=f.metadata.size;
-        label(c,readable(size)+" ready to share",13,MUTED,false,8);
-        addButton(c,"Scan receiver's QR code",true,v->scanCode());
-        LinearLayout instructions=card(PANEL);
-        label(instructions,"On the other phone",16,WHITE,true,0);
-        label(instructions,"Open Shorts Transfer → Receive. Show the QR code, then scan it here.",13,MUTED,false,10);
-        addButton(instructions,"Choose different files",false,v->chooseFiles());
-        animate(c,0);animate(instructions,90);
+        label(c,"●  Disconnected",21,0xfff29a9a,true,0);
+        label(c,connectedPeer.isEmpty()?"No phone connected":connectedPeer + " is no longer connected",15,MUTED,false,9);
+        addButton(c,"Connect again",true,v->showHome());
+        addButton(c,"Received files",false,v->showReceivedFiles());
     }
+    private void showReceivedWhileConnected() { showReceivedFiles(); }
+    private void showHistoryWhileConnected(){ showHistory(); }
+    private void sendQueuedFiles() {
+        TransferSession established=session;
+        if(established==null||!established.isConnected()){showDisconnected();return;}
+        if(selected.isEmpty()){message("Choose photos, videos, music or files first");return;}
+        if(established.isSending()){message("Please wait for the current batch to finish");return;}
+        ArrayList<SelectedFile> sendingNow=new ArrayList<>(selected);
+        ArrayList<TransferWire.Item> metadata=new ArrayList<>();
+        for(SelectedFile file:sendingNow)metadata.add(file.metadata);
+        if(established.sendBatch(metadata,index->getContentResolver().openInputStream(sendingNow.get(index).uri))) {
+            showConnectedDashboard();
+            postStatus("Sending to " + connectedPeer + "…");
+        }
+    }
+
     private void scanCode() {
         if(Build.VERSION.SDK_INT<26){message("Nearby Transfer requires Android 8 or newer");return;}
         new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
@@ -320,7 +426,7 @@ public final class NearbyTransferActivity extends Activity {
     private void startReceiving() {
         if(Build.VERSION.SDK_INT<26){error("Unsupported Android version","Transfer requires Android 8 or later.");return;}
         closeSession(); active=true;cancelled=false;receiveSecret=TransferWire.newSecret();
-        mode="receive"; layout("Receive files","Waiting for your other phone"); pairingCard=null;
+        mode="receive"; layout("Receive files","Waiting for sender to scan QR"); pairingCard=null;
         LinearLayout c=card(PANEL);c.setBackground(gradient(0xff222f31,0xff272436,25));
         radar=new RadarView(this);c.addView(radar,new LinearLayout.LayoutParams(-1,d(135)));
         statusLabel=t("Preparing secure connection…",17,WHITE,true);statusLabel.setGravity(Gravity.CENTER);
@@ -335,13 +441,13 @@ public final class NearbyTransferActivity extends Activity {
         try(ServerSocket server=new ServerSocket(0)) {
             listener=server;server.setSoTimeout(1600);listenPort=server.getLocalPort();
             runOnUiThread(this::refreshQr);
-            while(active&&!cancelled) {
+            while(active&&!cancelled && session==null) {
                 try {
-                    Socket peer=server.accept(); socket=peer;peer.setSoTimeout(90000);
-                    receiveFromPeer(peer);
-                }catch(java.net.SocketTimeoutException ignored){} 
-                catch(IOException e) { if(active&&!cancelled)postStatus("Connection ended. Waiting for another phone…"); }
-                finally {Socket peer=socket; socket=null;quietClose(peer);}
+                    Socket peer=server.accept();socket=peer;
+                    attachSession(peer,receiveSecret,false);
+                    return; // Connected socket survives; the listener is no longer needed.
+                }catch(java.net.SocketTimeoutException ignored){}
+                catch(IOException e) {quietClose(socket);socket=null;if(active&&!cancelled)postStatus("Waiting for a valid connection…");}
             }
         }catch(IOException e){if(active&&!cancelled)runOnUiThread(()->error("Can't start receiving",e.getMessage()));}
         finally{listener=null;}
@@ -430,7 +536,7 @@ public final class NearbyTransferActivity extends Activity {
         catch(IllegalStateException e){message("Hotspot unavailable. Try connecting both phones to the same Wi-Fi.");}
     }
     private void connectTicket(TransferWire.Ticket ticket) {
-        if(selected.isEmpty()){message("Choose files before scanning");return;}
+        if(session!=null && session.isConnected()){message("Already connected");return;}
         if(!ticket.ssid.isEmpty()&&Build.VERSION.SDK_INT>=29) {
             new AlertDialog.Builder(this).setTitle("Join receiver's Wi-Fi?")
               .setMessage("Android will ask you to approve joining a temporary local Wi-Fi network. No mobile data is needed.")
@@ -494,107 +600,83 @@ public final class NearbyTransferActivity extends Activity {
         }catch(Exception ignored){}
         return null;
     }
+    private String localDeviceName() {
+        String manufacturer=Build.MANUFACTURER==null?"Android":Build.MANUFACTURER;
+        String model=Build.MODEL==null?"phone":Build.MODEL;
+        String name=model.toLowerCase(Locale.ROOT).startsWith(manufacturer.toLowerCase(Locale.ROOT))
+                ?model:manufacturer+" "+model;
+        return TransferSession.displayName(name);
+    }
+    private TransferSession.Listener sessionEvents() {
+        return new TransferSession.Listener(){
+            @Override public boolean approve(String peer,List<TransferWire.Item> files){
+                return approveRequest(new ArrayList<>(files));
+            }
+            @Override public void progress(boolean outgoing,long done,long total,String name){
+                postStatus((outgoing?"Sending ":"Receiving ")+name);
+                postProgress(done,total);
+            }
+            @Override public void batchComplete(boolean outgoing,int count){
+                String text=(outgoing?"Sent ":"Received ")+count+" file"+(count==1?"":"s");
+                saveHistory(text);
+                runOnUiThread(()->{if(session!=null && session.isConnected()){
+                    if(outgoing){selected.clear();showConnectedDashboard();}
+                    postStatus(text+" ✓  ·  Connected to "+connectedPeer);
+                    message(text+" successfully");
+                }});
+            }
+            @Override public void error(String message){
+                runOnUiThread(()->{if(!isFinishing())postStatus("Connection issue: "+message);});
+            }
+            @Override public void disconnected(){
+                runOnUiThread(()->{
+                    if(session==null)return;
+                    boolean wasConnected="connected".equals(mode)||"pairing".equals(mode);
+                    closeSession();
+                    if(!isFinishing() && wasConnected)showDisconnected();
+                    else if(!isFinishing() && ("received".equals(mode)||"history".equals(mode)))message("Disconnected from " + connectedPeer);
+                });
+            }
+        };
+    }
+    private void saveHistory(String description) {
+        String line=System.currentTimeMillis()+"|"+description+" · "+connectedPeer+"\n";
+        String history=line+getPreferences(MODE_PRIVATE).getString("history", "");
+        getPreferences(MODE_PRIVATE).edit().putString("history",history.substring(0,Math.min(5000,history.length()))).apply();
+    }
+    private void attachSession(Socket peer,byte[] secret,boolean initiator) throws IOException {
+        TransferSession established=new TransferSession(peer,secret,initiator,localDeviceName(),receivedDirectory(),sessionEvents());
+        if(cancelled) {established.close();return;}
+        session=established;connectedPeer=established.peerName();active=true;
+        runOnUiThread(()->{
+            if(!isFinishing() && established.isConnected())showConnectionAnimation();
+        });
+        established.start();
+    }
     private void beginSending(TransferWire.Ticket ticket,Network network) {
-        if(active){message("A transfer is already in progress");return;}
-        if(!"send".equals(mode)){message("Choose files before connecting");return;}
-        active=true;cancelled=false;mode="progress";showProgress("Connecting securely…");
-        worker=new Thread(()->sendFiles(ticket,network),"shorts-transfer-sender");worker.start();
-    }
-    private void showProgress(String caption){
-        layout("Transferring","Keep Shorts Browser open on both phones");
+        if(active){message("Already connected or receiving");return;}
+        active=true;cancelled=false;mode="connecting";
+        layout("Connecting","Establishing an encrypted session");
         LinearLayout c=card(PANEL);radar=new RadarView(this);
-        c.addView(radar,new LinearLayout.LayoutParams(-1,d(165)));
-        progressLabel=t(caption,19,WHITE,true);progressLabel.setGravity(Gravity.CENTER);
-        c.addView(progressLabel);
-        statusLabel=t("Establishing connection",13,MUTED,false);statusLabel.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=d(10);c.addView(statusLabel,p);
-        addButton(c,"Cancel transfer",false,v->{closeSession();showHome();});animate(c,0);
-    }
-    private void sendFiles(TransferWire.Ticket ticket,Network network){
-        try{
-            String host="gateway".equals(ticket.host)?resolveGateway(network):ticket.host;
-            if(host==null)throw new IOException("Receiver address not found. Reconnect to the hotspot or shared Wi-Fi.");
-            Socket peer=network==null?new Socket():network.getSocketFactory().createSocket();
-            socket=peer;
-            peer.connect(new java.net.InetSocketAddress(host,ticket.port),12000);
-            peer.setSoTimeout(90000);
-            TransferWire.Channel channel=new TransferWire.Channel(new BufferedInputStream(peer.getInputStream()),
-                    new BufferedOutputStream(peer.getOutputStream()),ticket.secret,true);
-            channel.sendText("HELLO1");
-            if(!"READY1".equals(channel.receiveText()))throw new IOException("Pairing failed");
-            ArrayList<TransferWire.Item> items=new ArrayList<>();for(SelectedFile f:selected)items.add(f.metadata);
-            channel.send(TransferWire.manifest(items));
-            postStatus("Waiting for the receiver to approve…");
-            if(!"ACCEPT1".equals(channel.receiveText()))throw new IOException("Receiver declined the transfer");
-            long total=0,done=0;for(SelectedFile f:selected)total+=f.metadata.size;
-            for(int idx=0;idx<selected.size();idx++){
-                SelectedFile selectedFile=selected.get(idx);
-                MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                long remaining=selectedFile.metadata.size;
-                postStatus("Sending "+(idx+1)+" of "+selected.size()+": "+selectedFile.metadata.name);
-                try(InputStream source=new BufferedInputStream(getContentResolver().openInputStream(selectedFile.uri))){
-                    if(source==null)throw new IOException("Could not open selected file");
-                    byte[] bytes=new byte[TransferWire.CHUNK];
-                    while(remaining>0){
-                        if(cancelled)throw new IOException("Transfer cancelled");
-                        int n=source.read(bytes,0,(int)Math.min(bytes.length,remaining));
-                        if(n<0)throw new EOFException("Selected file became shorter during sending");
-                        if(n==0)continue;
-                        digest.update(bytes,0,n);channel.send(TransferWire.chunk(bytes,n));
-                        done+=n;remaining-=n; postProgress(done,total);
-                    }
-                    if(source.read()!=-1)throw new IOException("Selected file changed during transfer");
-                }
-                channel.send(TransferWire.hashFinish(digest));
-                if(!"OK1".equals(channel.receiveText()))throw new IOException("Receiver couldn't verify "+selectedFile.metadata.name);
+        c.addView(radar,new LinearLayout.LayoutParams(-1,d(180)));
+        label(c,"Connecting to receiver…",18,WHITE,true,7);
+        addButton(c,"Cancel",false,v->{closeSession();showHome();});
+        worker=new Thread(()->{
+            Socket peer=null;
+            try{
+                String host="gateway".equals(ticket.host)?resolveGateway(network):ticket.host;
+                if(host==null)throw new IOException("Could not find receiver on Wi-Fi");
+                peer=network==null?new Socket():network.getSocketFactory().createSocket();
+                socket=peer;
+                peer.connect(new java.net.InetSocketAddress(host,ticket.port),12000);
+                attachSession(peer,ticket.secret,true);
+            }catch(IOException error){
+                quietClose(peer);
+                if(!cancelled)runOnUiThread(()->{
+                    closeSession();this.error("Could not connect",error.getMessage());showScanReady();
+                });
             }
-            channel.sendText("DONE1");
-            onTransferComplete("Sent "+selected.size()+" file"+(selected.size()==1?"":"s"),true);
-        }catch(Exception e){ if(!cancelled)failed(e); }
-        finally{quietClose(socket);socket=null;active=false;}
-    }
-    private void receiveFromPeer(Socket peer) throws IOException {
-        if(!active||receiveSecret==null)return;
-        try{
-            TransferWire.Channel channel=new TransferWire.Channel(new BufferedInputStream(peer.getInputStream()),
-                    new BufferedOutputStream(peer.getOutputStream()),receiveSecret,false);
-            if(!"HELLO1".equals(channel.receiveText()))throw new IOException("Invalid pairing request");
-            channel.sendText("READY1");
-            ArrayList<TransferWire.Item> items=TransferWire.readManifest(channel.receive());
-            if(!approveRequest(items)){channel.sendText("DECLINE1");return;}
-            File directory=receivedDirectory();
-            long requested=0;for(TransferWire.Item f:items)requested+=f.size;
-            StatFs fs=new StatFs(directory.getAbsolutePath());
-            if(fs.getAvailableBytes()<requested+(16L<<20)) {
-                channel.sendText("NO_SPACE1");throw new IOException("Not enough storage to receive files");
-            }
-            channel.sendText("ACCEPT1");
-            runOnUiThread(()->showProgress("Receiving files…"));
-            long total=requested,done=0;
-            for(int i=0;i<items.size();i++){
-                TransferWire.Item item=items.get(i);
-                File output=uniqueFile(directory,item.name);
-                File partial=new File(directory,output.getName()+".part"+Long.toUnsignedString(System.nanoTime()));
-                MessageDigest digest=MessageDigest.getInstance("SHA-256");
-                long remaining=item.size;
-                postStatus("Receiving "+(i+1)+" of "+items.size()+": "+item.name);
-                try {
-                    try(OutputStream out=new BufferedOutputStream(new FileOutputStream(partial))){
-                        while(remaining>0){
-                            if(cancelled)throw new IOException("Transfer cancelled");
-                            int received=TransferWire.readChunk(channel.receive(),out,digest,remaining);
-                            remaining-=received;done+=received;postProgress(done,total);
-                        }
-                    }
-                    if(!TransferWire.verifyHash(channel.receive(),digest))throw new IOException("File integrity check failed");
-                    if(!partial.renameTo(output))throw new IOException("Unable to save the received file");
-                    channel.sendText("OK1");
-                }catch(Exception failure){partial.delete();throw failure;}
-            }
-            if(!"DONE1".equals(channel.receiveText()))throw new IOException("Transfer ended unexpectedly");
-            runOnUiThread(this::closeSession);
-            onTransferComplete("Received "+items.size()+" file"+(items.size()==1?"":"s"),false);
-        }catch(NoSuchAlgorithmException e){throw new IOException("SHA-256 unavailable",e);}
+        },"shorts-session-connector");worker.start();
     }
     private boolean approveRequest(ArrayList<TransferWire.Item> files){
         approvalGranted=false;waitingApproval.set(true);
@@ -627,16 +709,6 @@ public final class NearbyTransferActivity extends Activity {
         }
         return directory;
     }
-    private File uniqueFile(File dir,String raw) throws IOException{
-        String name=TransferWire.safeFilename(raw);
-        int last=name.lastIndexOf('.');String stem=last>0?name.substring(0,last):name;
-        String ext=last>0?name.substring(last):"";
-        for(int index=0;index<10000;index++){
-            File target=new File(dir,index==0?name:stem+" ("+index+")"+ext);
-            if(!target.exists())return target;
-        }
-        throw new IOException("Too many files share the same name");
-    }
     private void postStatus(String text){runOnUiThread(()->{
         if(statusLabel!=null&&active)statusLabel.setText(text);
     });}
@@ -646,24 +718,6 @@ public final class NearbyTransferActivity extends Activity {
         lastProgressMs=now;
         final String info=(total==0?"100":String.valueOf(Math.min(100,(done*100)/total)))+"% · "+readable(done)+" / "+readable(total);
         runOnUiThread(()->{if(progressLabel!=null&&active)progressLabel.setText(info);});
-    }
-    private void onTransferComplete(String info,boolean sending){
-        String entry=System.currentTimeMillis()+"|"+info+"\n";
-        String history=entry+getPreferences(MODE_PRIVATE).getString("history", "");
-        getPreferences(MODE_PRIVATE).edit().putString("history",
-                history.substring(0,Math.min(history.length(),5000))).apply();
-        runOnUiThread(()->{
-            if(isFinishing())return;
-            mode="finished";layout("Transfer complete","Files verified successfully");
-            LinearLayout c=card(PANEL);label(c,"✓",52,MINT,true,0);
-            label(c,info,23,WHITE,true,10);
-            label(c,sending?"Your files were delivered securely.":"Saved in Shorts Transfer → Received files.",13,MUTED,false,9);
-            addButton(c,sending?"Done":"View received files",true,v->{closeSession();if(sending)showHome();else showReceivedFiles();});
-            addButton(c,"Back to transfer",false,v->{closeSession();showHome();});
-        });
-    }
-    private void failed(Exception e){
-        runOnUiThread(()->error("Transfer didn't finish",e.getMessage()==null?"The connection was interrupted":e.getMessage()));
     }
     private void error(String title,String message){
         if(isFinishing())return;
@@ -679,8 +733,13 @@ public final class NearbyTransferActivity extends Activity {
     }
     private void showReceivedFiles(){
         mode="received";layout("Received files","Stored locally on this phone");
+        if(session!=null && session.isConnected()){
+            LinearLayout back=card(PANEL);
+            label(back,"● Connected to " + connectedPeer,13,MINT,true,0);
+            addButton(back,"Back to sharing",true,v->showConnectedDashboard());
+        }
         try{
-            File[] items=receivedDirectory().listFiles(f->f.isFile()&&!f.getName().matches(".*\\.part[0-9]+"));
+            File[] items=receivedDirectory().listFiles(f->f.isFile()&&!f.getName().startsWith(".shorts-")&&!f.getName().matches(".*\\.part[0-9]+"));
             if(items==null||items.length==0){LinearLayout c=card(PANEL);label(c,"No received files yet",18,WHITE,true,0);return;}
             java.util.Arrays.sort(items,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
             for(int i=0;i<Math.min(items.length,200);i++){
@@ -727,6 +786,11 @@ public final class NearbyTransferActivity extends Activity {
     }
     private void showHistory(){
         mode="history";layout("Transfer history","Recent local transfers");
+        if(session!=null && session.isConnected()){
+            LinearLayout back=card(PANEL);
+            label(back,"● Connected to " + connectedPeer,13,MINT,true,0);
+            addButton(back,"Back to sharing",true,v->showConnectedDashboard());
+        }
         String history=getPreferences(MODE_PRIVATE).getString("history", "");
         if(history.trim().isEmpty()){LinearLayout c=card(PANEL);label(c,"No transfers yet",17,MUTED,true,0);return;}
         String[] entries=history.split("\n");
@@ -741,11 +805,13 @@ public final class NearbyTransferActivity extends Activity {
     }
     private void showGuide(){
         new AlertDialog.Builder(this).setTitle("Nearby Transfer Guide")
-         .setMessage("SEND\n1. Choose files.\n2. Scan the receiver's QR code.\n3. Approve joining Wi-Fi if prompted.\n4. Wait for the receiver to accept.\n\nRECEIVE\n1. Tap Receive on the second phone.\n2. Both phones can share the same Wi-Fi, or the receiver can create a temporary hotspot.\n3. Show your QR code, review the file list, then Accept.\n\nTransfers use local Wi-Fi with encrypted data and file verification. Keep both apps open. Files aren't shared from Private Vault. QR codes contain a temporary secret—only show them to trusted people.")
+         .setMessage("CONNECT\nReceiver: Tap Receive and show the QR code. Sender: Tap Send and scan. Wait for the rocket and Connected status.\n\nSHARE\nAfter connection, either phone can choose Photos, Videos, Music, Files, APKs or exported .vcf contacts and tap Send. The receiver approves each batch. Keep sending until either phone taps Disconnect.\n\nWI-FI\nConnect both phones to the same Wi-Fi, or use a temporary hotspot. No mobile data is needed. Both phones must keep Shorts Browser open.\n\nSAFETY\nOnly selected files are shared. Never share QR codes publicly. Private Vault stays protected. Interruptions cancel the current batch; resume is not yet supported.")
          .setPositiveButton("Got it",null).show();
     }
     private void closeSession(){
         cancelled=true;active=false;
+        TransferSession established=session;session=null;
+        if(established!=null)established.close();
         CountDownLatch latch=approvalLatch;if(latch!=null)latch.countDown();
         quietClose(socket);quietClose(listener);socket=null;listener=null;
         if(hotspot!=null){hotspot.close();hotspot=null;}
@@ -760,7 +826,19 @@ public final class NearbyTransferActivity extends Activity {
         pendingWifiTicket=null;
     }
     private static void quietClose(java.io.Closeable c){if(c!=null)try{c.close();}catch(IOException ignored){}}
-    @Override public void onBackPressed(){closeSession();if("home".equals(mode))super.onBackPressed();else showHome();}
+    @Override public void onBackPressed(){
+        if(session!=null&&session.isConnected()&&("received".equals(mode)||"history".equals(mode))){
+            showConnectedDashboard();return;
+        }
+        if(session!=null&&session.isConnected()) {
+            new AlertDialog.Builder(this).setTitle("Disconnect from " + connectedPeer + "?")
+                .setMessage("Both phones can keep sharing until you disconnect.")
+                .setNegativeButton("Stay connected",null)
+                .setPositiveButton("Disconnect",(dialog,which)->{closeSession();showDisconnected();}).show();
+            return;
+        }
+        closeSession();if("home".equals(mode))super.onBackPressed();else showHome();
+    }
     @Override protected void onStop(){
         super.onStop();
         // Do not leave an unpaired receiver socket running after leaving Receive.

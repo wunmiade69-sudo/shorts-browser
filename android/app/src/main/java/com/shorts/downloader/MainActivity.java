@@ -211,6 +211,7 @@ public class MainActivity extends Activity {
         if (webView == null) return;
         settingsOpenInTabs.remove(webView);
         setBrowserChromeVisible(true);
+        if(knownAppDomain(incoming)){offerExternalApp(incoming,webView);return;}
         webView.loadUrl(incoming.toString());
     }
 
@@ -302,8 +303,25 @@ public class MainActivity extends Activity {
                     catch (Exception ignored) { toast("No installed app can open that link."); }
                     return true;
                 }
-                if ("intent".equals(scheme) || "file".equals(scheme) || "content".equals(scheme)) return true;
+                if ("file".equals(scheme) || "content".equals(scheme)) return true;
+                if (request.isForMainFrame() && "intent".equals(scheme)) {
+                    openSafeIntentRedirect(source, target);
+                    return true;
+                }
+                if (request.isForMainFrame() && ("tg".equals(scheme)
+                        || "whatsapp".equals(scheme) || "market".equals(scheme))) {
+                    offerExternalApp(target, null);
+                    return true;
+                }
                 if ("http".equals(scheme) || "https".equals(scheme)) {
+                    // Android WebView does not launch external apps on its own.
+                    // Offer the corresponding installed app only for recognized
+                    // links, never for arbitrary cross-site redirect schemes.
+                    if (request.isForMainFrame() && knownAppDomain(target)
+                            && (request.hasGesture() || request.isRedirect())) {
+                        offerExternalApp(target, source);
+                        return true;
+                    }
                     if (source == webView && !isTrustedAppPage(target.toString())) {
                         settingsOpenInTabs.remove(source);
                         setBrowserChromeVisible(true);
@@ -354,6 +372,98 @@ public class MainActivity extends Activity {
         return view;
     }
 
+    private static boolean knownAppDomain(Uri url) {
+        if (url == null || !"https".equalsIgnoreCase(url.getScheme())) return false;
+        String host = url.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(java.util.Locale.US);
+        return host.equals("t.me") || host.equals("telegram.me") || host.equals("telegram.dog")
+                || host.equals("wa.me") || host.equals("api.whatsapp.com")
+                || host.equals("discord.gg") || host.equals("discord.com");
+    }
+    private String preferredSocialPackage(Uri url) {
+        String scheme=lower(url.getScheme());
+        String host=url.getHost()==null?"":lower(url.getHost());
+        if ("tg".equals(scheme) || host.equals("t.me") || host.equals("telegram.me")
+                || host.equals("telegram.dog")) return "org.telegram.messenger";
+        if ("whatsapp".equals(scheme) || host.equals("wa.me") || host.equals("api.whatsapp.com"))
+            return "com.whatsapp";
+        if (host.equals("discord.gg") || host.equals("discord.com")) return "com.discord";
+        return null;
+    }
+    /** Always require user approval before opening an external application. */
+    private void offerExternalApp(Uri target, WebView source) {
+        String packageName=preferredSocialPackage(target);
+        String appName=packageName!=null && packageName.contains("telegram")?"Telegram":
+                packageName!=null && packageName.contains("whatsapp")?"WhatsApp":
+                packageName!=null && packageName.contains("discord")?"Discord":"another app";
+        new AlertDialog.Builder(this)
+                .setTitle("Open in " + appName + "?")
+                .setMessage("This link will leave Shorts Browser. Continue only if you trust the destination.")
+                .setNegativeButton("Cancel",null)
+                .setNeutralButton(source!=null?"Stay in browser":"Copy link",(dialog,which)->{
+                    if (source!=null && ("https".equalsIgnoreCase(target.getScheme())
+                            || "http".equalsIgnoreCase(target.getScheme()))) source.loadUrl(target.toString());
+                    else {
+                        android.content.ClipboardManager board=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                        if(board!=null)board.setPrimaryClip(android.content.ClipData.newPlainText("App link",target.toString()));
+                    }
+                })
+                .setPositiveButton("Open app",(dialog,which)->launchExternalApp(target,packageName,source))
+                .show();
+    }
+    private void launchExternalApp(Uri target,String packageName,WebView source) {
+        if (packageName!=null) {
+            String[] packages=packageName.equals("org.telegram.messenger")?
+                    new String[]{"org.telegram.messenger","org.telegram.messenger.web","org.thunderdog.challegram"}:
+                    new String[]{packageName};
+            for(String app:packages) {
+                try {
+                    Intent open=new Intent(Intent.ACTION_VIEW,target);
+                    open.addCategory(Intent.CATEGORY_BROWSABLE);
+                    open.setPackage(app);
+                    startActivity(open);
+                    return;
+                } catch (android.content.ActivityNotFoundException ignored) {}
+                catch (SecurityException ignored) {}
+            }
+        } else {
+            try {
+                Intent open=new Intent(Intent.ACTION_VIEW,target);
+                open.addCategory(Intent.CATEGORY_BROWSABLE);
+                startActivity(Intent.createChooser(open,"Open with"));return;
+            }catch(Exception ignored){}
+        }
+        new AlertDialog.Builder(this).setTitle("App not found")
+                .setMessage("Install the matching app or continue using the website in Shorts Browser.")
+                .setNegativeButton("Close",null)
+                .setPositiveButton("Open website",(d,w)->{
+                    if(source!=null && knownAppDomain(target)) source.loadUrl(target.toString());
+                    else toast("No installed app can handle this link.");
+                }).show();
+    }
+    private void openSafeIntentRedirect(WebView source,Uri target) {
+        try {
+            Intent redirect=Intent.parseUri(target.toString(),Intent.URI_INTENT_SCHEME);
+            Uri data=redirect.getData();
+            if (data!=null && (knownAppDomain(data) || "tg".equalsIgnoreCase(data.getScheme())
+                    || "whatsapp".equalsIgnoreCase(data.getScheme()))) {
+                offerExternalApp(data,source);return;
+            }
+            String fallback=redirect.getStringExtra("browser_fallback_url");
+            Uri fallbackUri=fallback==null?null:Uri.parse(fallback);
+            if (fallbackUri!=null && "https".equalsIgnoreCase(fallbackUri.getScheme())
+                    && fallbackUri.getHost()!=null) {
+                new AlertDialog.Builder(this).setTitle("Open website instead?")
+                        .setMessage("The app link isn't supported. Continue to its website?")
+                        .setNegativeButton("Cancel",null)
+                        .setPositiveButton("Continue",(d,w)->source.loadUrl(fallbackUri.toString())).show();
+                return;
+            }
+        } catch(Exception ignored) {}
+        toast("This app redirect isn't supported or is unsafe.");
+    }
+
     private void applyUserAgent(WebSettings settings) {
         if (desktopMode) {
             settings.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
@@ -372,6 +482,7 @@ public class MainActivity extends Activity {
         Uri uri = safeUri(target);
         if (uri == null || !isHttpPage(uri)) { toast("Enter a website address or a search term."); return; }
         addressInput.clearFocus();
+        if(knownAppDomain(uri)){offerExternalApp(uri,webView);return;}
         webView.loadUrl(target);
     }
 

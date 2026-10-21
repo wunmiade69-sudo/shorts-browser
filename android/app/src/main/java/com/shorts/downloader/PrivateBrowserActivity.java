@@ -80,8 +80,32 @@ public final class PrivateBrowserActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         browser.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
-                String scheme = request.getUrl().getScheme();
-                return !"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme);
+                android.net.Uri target=request.getUrl();
+                String scheme=target.getScheme()==null?"":target.getScheme().toLowerCase(java.util.Locale.US);
+                String host=target.getHost()==null?"":target.getHost().toLowerCase(java.util.Locale.US);
+                boolean telegram=(host.equals("t.me")||host.equals("telegram.me")||host.equals("telegram.dog")||scheme.equals("tg"));
+                boolean whatsapp=(host.equals("wa.me")||host.equals("api.whatsapp.com")||scheme.equals("whatsapp"));
+                if (request.isForMainFrame() && (telegram || whatsapp)
+                        && (request.hasGesture() || request.isRedirect() || scheme.equals("tg") || scheme.equals("whatsapp"))) {
+                    String pkg=telegram?"org.telegram.messenger":"com.whatsapp";
+                    new android.app.AlertDialog.Builder(PrivateBrowserActivity.this)
+                        .setTitle(telegram?"Open Telegram?":"Open WhatsApp?")
+                        .setMessage("Opening another app leaves private browsing. Continue?")
+                        .setNegativeButton("Cancel",null)
+                        .setNeutralButton(scheme.equals("https")?"Stay in browser":"Close",(dialog,which)->{
+                            if(scheme.equals("https"))view.loadUrl(target.toString());
+                        })
+                        .setPositiveButton("Open app",(dialog,which)->{
+                            try {
+                                android.content.Intent open=new android.content.Intent(android.content.Intent.ACTION_VIEW,target);
+                                open.addCategory(android.content.Intent.CATEGORY_BROWSABLE);open.setPackage(pkg);
+                                startActivity(open);
+                            } catch(Exception e){android.widget.Toast.makeText(PrivateBrowserActivity.this,"Matching app not found",android.widget.Toast.LENGTH_SHORT).show();}
+                        }).show();
+                    return true;
+                }
+                if(scheme.equals("intent")) return true; // Never execute raw intent:// commands in private mode.
+                return !"https".equals(scheme) && !"http".equals(scheme);
             }
             @Override public void onPageFinished(WebView view, String url) {
                 if (!address.hasFocus()) address.setText(url);

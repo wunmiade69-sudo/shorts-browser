@@ -124,10 +124,10 @@ class Release93Tests(unittest.TestCase):
             self.assertIn("$('#" + item + "').addEventListener", js)
         self.assertIn('"backup".equals(action)', main)
         self.assertIn('"private".equals(action)', main)
-        self.assertIn('versionCode 42', gradle)
-        self.assertIn('versionName "9.5.17"', gradle)
+        self.assertIn('versionCode 43', gradle)
+        self.assertIn('versionName "9.5.18"', gradle)
         self.assertIn('minSdk 24', gradle)
-        self.assertIn('Version 9.5.17', html)
+        self.assertIn('Version 9.5.18', html)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text())
 
     def test_source_no_raw_illegal_regex_escape(self):
