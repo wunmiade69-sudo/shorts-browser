@@ -288,7 +288,7 @@ public final class NearbyTransferActivity extends Activity {
     }
     private void scanCode() {
         if(Build.VERSION.SDK_INT<26){message("Nearby Transfer requires Android 8 or newer");return;}
-        new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE_TYPES)
+        new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                 .setPrompt("Scan the receiver's Shorts Transfer QR")
                 .setBeepEnabled(false).setOrientationLocked(false).initiateScan();
     }
