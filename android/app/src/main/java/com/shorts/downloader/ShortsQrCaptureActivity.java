@@ -73,7 +73,7 @@ public final class ShortsQrCaptureActivity extends CaptureActivity {
         LinearLayout.LayoutParams cameraLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         cameraLp.setMargins(dp(16), dp(5), dp(16), dp(8));
         shell.addView(camera, cameraLp);
-        View capture = getLayoutInflater().inflate(R.layout.zxing_capture, camera, false);
+        View capture = getLayoutInflater().inflate(com.google.zxing.client.android.R.layout.zxing_capture, camera, false);
         camera.addView(capture, new FrameLayout.LayoutParams(-1, -1));
         camera.setBackground(rounded(SURFACE, 20));
         camera.setClipToOutline(true);
@@ -85,6 +85,6 @@ public final class ShortsQrCaptureActivity extends CaptureActivity {
         help.setGravity(Gravity.CENTER);
         help.setPadding(dp(22), dp(14), dp(22), dp(18));
         shell.addView(help, new LinearLayout.LayoutParams(-1, -2));
-        return (DecoratedBarcodeView) capture.findViewById(R.id.zxing_barcode_scanner);
+        return (DecoratedBarcodeView) capture.findViewById(com.google.zxing.client.android.R.id.zxing_barcode_scanner);
     }
 }
