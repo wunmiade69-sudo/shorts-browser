@@ -3,6 +3,8 @@ package com.shorts.downloader;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.util.Log;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -97,6 +99,8 @@ public final class NearbyTransferActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayList<SelectedFile> selected = new ArrayList<>();
     private volatile boolean active, cancelled;
+    private boolean lowMemoryDevice;
+    private static final String TAG = "ShortsTransfer";
     private volatile Socket socket;
     private volatile TransferSession session;
     private String connectedPeer = "";
@@ -132,6 +136,8 @@ public final class NearbyTransferActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        ActivityManager memory = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        lowMemoryDevice = memory != null && (memory.isLowRamDevice() || memory.getMemoryClass() <= 128);
         showHome();
     }
     private int d(float x) { return Math.round(x * getResources().getDisplayMetrics().density); }
@@ -193,15 +199,27 @@ public final class NearbyTransferActivity extends Activity {
         body.setPadding(d(19),d(14),d(19),d(36)); scroll.addView(body);
     }
     private void animate(View v, int delay) {
-        if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return;
+        // Android Go and low-RAM devices must never spend resources on cosmetic motion.
+        if (lowMemoryDevice || (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled())) return;
         v.setAlpha(0f); v.setTranslationY(d(18));
         v.animate().alpha(1f).translationY(0).setStartDelay(delay).setDuration(360).start();
+    }
+    private View connectionArtwork(int heightDp) {
+        if (!lowMemoryDevice) {
+            radar = new RadarView(this);
+            return radar;
+        }
+        // Static, hardware-friendly fallback for 1 GB Android Go phones.
+        TextView mark = t("◎", 82, GOLD, false);
+        mark.setGravity(Gravity.CENTER);
+        mark.setContentDescription("Local Wi-Fi pairing");
+        return mark;
     }
     private void showHome() {
         mode="home"; layout("Shorts Transfer","Private · Local Wi-Fi · No mobile data");
         LinearLayout hero=card(PANEL);
         hero.setBackground(gradient(0xff253029,0xff252232,27));
-        radar = new RadarView(this); hero.addView(radar,new LinearLayout.LayoutParams(-1,d(180)));
+        hero.addView(connectionArtwork(150),new LinearLayout.LayoutParams(-1,d(150)));
         TextView heading=t("Share freely, stay in control",22,WHITE,true); heading.setGravity(Gravity.CENTER);
         hero.addView(heading);
         TextView sub=t("Send and receive between Shorts Browser devices",12,MUTED,false);
@@ -221,6 +239,7 @@ public final class NearbyTransferActivity extends Activity {
         animate(options,110);
         TextView foot=t("Both phones need the updated Shorts Browser · Keep both apps open.",11,MUTED,false);
         foot.setGravity(Gravity.CENTER); body.addView(foot);
+        if(lowMemoryDevice)label(body,"Lite mode enabled for this device · Reduced animations",11,MINT,false,12);
     }
     private LinearLayout actionTile(String icon,String title,boolean primary,Runnable click) {
         LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
@@ -254,7 +273,13 @@ public final class NearbyTransferActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        IntentResult scanned=IntentIntegrator.parseActivityResult(request,result,data);
+        IntentResult scanned;
+        try { scanned=IntentIntegrator.parseActivityResult(request,result,data); }
+        catch (RuntimeException problem) {
+            Log.e(TAG, "QR scanner result failed", problem);
+            error("Couldn't read the QR", "Return to Send and try again.");
+            return;
+        }
         if (scanned != null) {
             if (scanned.getContents()!=null) {
                 try { connectTicket(TransferWire.parseTicket(scanned.getContents())); }
@@ -268,10 +293,15 @@ public final class NearbyTransferActivity extends Activity {
         ClipData clip=data.getClipData();
         if(clip!=null)for(int i=0;i<clip.getItemCount();i++) docs.add(clip.getItemAt(i).getUri());
         if(docs.isEmpty()||docs.size()+selected.size()>TransferWire.MAX_FILES){message("Choose between 1 and 100 files per batch");return;}
-        try {
+        // ContentResolver.query can block on low-end phones and slow providers;
+        // never enumerate metadata on Android's main UI thread.
+        postStatus("Preparing selected files…");
+        Thread prepare=new Thread(()->{
+            ArrayList<SelectedFile> prepared=new ArrayList<>();
+            try {
             for(Uri uri:docs) {
                 if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Choose files through Android Files");
-                String name="Shared_file", sizeError="Cannot read this file"; long size=-1;
+                String name="Shared_file"; long size=-1;
                 try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)) {
                     if(cursor!=null&&cursor.moveToFirst()) {
                         int n=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME),s=cursor.getColumnIndex(OpenableColumns.SIZE);
@@ -280,18 +310,43 @@ public final class NearbyTransferActivity extends Activity {
                     }
                 }
                 if(size<0)throw new IOException("File size unavailable: "+name);
-                boolean duplicate=false;for(SelectedFile existing:selected)if(existing.uri.equals(uri))duplicate=true;
-                if(!duplicate)selected.add(new SelectedFile(uri,new TransferWire.Item(TransferWire.safeFilename(name),size)));
+                prepared.add(new SelectedFile(uri,new TransferWire.Item(TransferWire.safeFilename(name),size)));
             }
-            ArrayList<TransferWire.Item> items=new ArrayList<>();for(SelectedFile f:selected)items.add(f.metadata);
-            TransferWire.manifest(items); showConnectedDashboard();
-        } catch(Exception e) { error("Can't prepare files",e.getMessage()); }
+            runOnUiThread(()->{
+                if(isFinishing() || session==null || !session.isConnected())return;
+                for(SelectedFile item:prepared){
+                    boolean duplicate=false;
+                    for(SelectedFile existing:selected)if(existing.uri.equals(item.uri))duplicate=true;
+                    if(!duplicate)selected.add(item);
+                }
+                try {
+                    ArrayList<TransferWire.Item> items=new ArrayList<>();
+                    for(SelectedFile file:selected)items.add(file.metadata);
+                    TransferWire.manifest(items);
+                    showConnectedDashboard();
+                } catch(IOException invalid) {error("Can't prepare files",invalid.getMessage());}
+            });
+            } catch(Exception e) {
+                Log.e(TAG,"File picker metadata failed",e);
+                runOnUiThread(()->{if(!isFinishing())error("Can't prepare files",e.getMessage());});
+            }
+        },"shorts-transfer-file-picker");
+        prepare.start();
+    }
+    private View scanArtwork() {
+        // The Send screen uses a stable icon instead of an infinite animator.
+        TextView symbol=t("◎",78,GOLD,false);
+        symbol.setGravity(Gravity.CENTER);
+        symbol.setContentDescription("Scan the receiving phone's QR code");
+        return symbol;
     }
     private void showScanReady() {
         if(session!=null && session.isConnected()) {showConnectedDashboard();return;}
         mode="send";layout("Connect to a phone","Scan once, then share in both directions");
         LinearLayout card=card(PANEL);
-        radar=new RadarView(this);card.addView(radar,new LinearLayout.LayoutParams(-1,d(170)));
+        // No continuous animation on the Send screen: prevents excess work on
+        // budget phones while keeping the pairing instructions visible.
+        card.addView(scanArtwork(),new LinearLayout.LayoutParams(-1,d(132)));
         label(card,"Scan the receiver's QR",21,WHITE,true,5);
         label(card,"On the other phone, tap Receive and show its code.",13,MUTED,false,8);
         addButton(card,"Scan QR to connect",true,v->scanCode());
@@ -399,10 +454,15 @@ public final class NearbyTransferActivity extends Activity {
 
     private void scanCode() {
         if(Build.VERSION.SDK_INT<26){message("Nearby Transfer requires Android 8 or newer");return;}
-        new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
-                .setCaptureActivity(ShortsQrCaptureActivity.class)
-                .setPrompt("Align the receiver's QR code in the frame")
-                .setBeepEnabled(false).setOrientationLocked(true).initiateScan();
+        try {
+            new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                    .setCaptureActivity(ShortsQrCaptureActivity.class)
+                    .setPrompt("Align the receiver's QR code in the frame")
+                    .setBeepEnabled(false).setOrientationLocked(true).initiateScan();
+        } catch (RuntimeException problem) {
+            Log.e(TAG, "QR scanner launch failed", problem);
+            error("Scanner unavailable", "Check camera permission, then try scanning again.");
+        }
     }
     private String ipAddress() {
         try {
@@ -434,7 +494,7 @@ public final class NearbyTransferActivity extends Activity {
         closeSession(); active=true;cancelled=false;receiveSecret=TransferWire.newSecret();
         mode="receive"; layout("Receive files","Waiting for sender to scan QR"); pairingCard=null;
         LinearLayout c=card(PANEL);c.setBackground(gradient(0xff222f31,0xff272436,25));
-        radar=new RadarView(this);c.addView(radar,new LinearLayout.LayoutParams(-1,d(135)));
+        c.addView(connectionArtwork(120),new LinearLayout.LayoutParams(-1,d(120)));
         statusLabel=t("Preparing secure connection…",17,WHITE,true);statusLabel.setGravity(Gravity.CENTER);
         c.addView(statusLabel); label(c,"Show this QR code to the sender",12,MUTED,false,10);
         LinearLayout link=card(PANEL); receiveControls=link;
@@ -487,11 +547,15 @@ public final class NearbyTransferActivity extends Activity {
     private Bitmap createQr(String text) throws WriterException {
         java.util.Map<EncodeHintType,Object> hints=new java.util.HashMap<>();
         hints.put(EncodeHintType.MARGIN,1);
-        BitMatrix bits=new QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,450,450,hints);
-        Bitmap b=Bitmap.createBitmap(bits.getWidth(),bits.getHeight(),Bitmap.Config.RGB_565);
-        for(int y=0;y<bits.getHeight();y++)for(int x=0;x<bits.getWidth();x++)
-            b.setPixel(x,y,bits.get(x,y)?Color.BLACK:Color.WHITE);
-        return b;
+        // 288px is enough for an in-app QR while using less memory than 450px.
+        BitMatrix bits=new QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,288,288,hints);
+        int w=bits.getWidth(), h=bits.getHeight();
+        int[] pixels=new int[w*h];
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+            pixels[y*w+x]=bits.get(x,y)?Color.BLACK:Color.WHITE;
+        Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.RGB_565);
+        result.setPixels(pixels,0,w,0,0,w,h);
+        return result;
     }
     private void requestHotspot() {
         if(Build.VERSION.SDK_INT<26){message("Android 8+ is needed for temporary hotspots");return;}
@@ -579,8 +643,14 @@ public final class NearbyTransferActivity extends Activity {
             if(connectivity==null)throw new IOException("Wi-Fi service unavailable");
             if(wifiCallback!=null)connectivity.unregisterNetworkCallback(wifiCallback);
             wifiCallback=new ConnectivityManager.NetworkCallback(){
-                @Override public void onAvailable(Network network){attachedNetwork=network; runOnUiThread(()->beginSending(ticket,network));}
-                @Override public void onUnavailable(){runOnUiThread(()->showManualJoin(ticket));}
+                @Override public void onAvailable(Network network){
+                    if(cancelled || isFinishing()) return;
+                    attachedNetwork=network;
+                    runOnUiThread(()->{if(!cancelled && !active && !isFinishing())beginSending(ticket,network);});
+                }
+                @Override public void onUnavailable(){
+                    runOnUiThread(()->{if(!cancelled && !active && !isFinishing())showManualJoin(ticket);});
+                }
             };
             connectivity.requestNetwork(req,wifiCallback,25000);
             message("Approve the Wi-Fi connection on your phone");
@@ -619,6 +689,11 @@ public final class NearbyTransferActivity extends Activity {
                 return approveRequest(new ArrayList<>(files));
             }
             @Override public void progress(boolean outgoing,long done,long total,String name){
+                // File chunks can arrive hundreds of times each second; queueing one
+                // Android UI Runnable per chunk can itself trigger an ANR.
+                long now=android.os.SystemClock.uptimeMillis();
+                if(done < total && now-lastProgressMs < 220) return;
+                lastProgressMs=now;
                 postStatus((outgoing?"Sending ":"Receiving ")+name);
                 postProgress(done,total);
             }
@@ -663,8 +738,8 @@ public final class NearbyTransferActivity extends Activity {
         if(active){message("Already connected or receiving");return;}
         active=true;cancelled=false;mode="connecting";
         layout("Connecting","Establishing an encrypted session");
-        LinearLayout c=card(PANEL);radar=new RadarView(this);
-        c.addView(radar,new LinearLayout.LayoutParams(-1,d(180)));
+        LinearLayout c=card(PANEL);
+        c.addView(connectionArtwork(145),new LinearLayout.LayoutParams(-1,d(145)));
         label(c,"Connecting to receiver…",18,WHITE,true,7);
         addButton(c,"Cancel",false,v->{closeSession();showHome();});
         worker=new Thread(()->{
@@ -676,10 +751,13 @@ public final class NearbyTransferActivity extends Activity {
                 socket=peer;
                 peer.connect(new java.net.InetSocketAddress(host,ticket.port),12000);
                 attachSession(peer,ticket.secret,true);
-            }catch(IOException error){
+            }catch(IOException | SecurityException error){
                 quietClose(peer);
                 if(!cancelled)runOnUiThread(()->{
-                    closeSession();this.error("Could not connect",error.getMessage());showScanReady();
+                    if(isFinishing() || cancelled)return;
+                    closeSession();
+                    showScanReady();
+                    this.error("Could not connect",error.getMessage());
                 });
             }
         },"shorts-session-connector");worker.start();
@@ -691,7 +769,7 @@ public final class NearbyTransferActivity extends Activity {
         for(TransferWire.Item item:files){bytes+=item.size;if(names.length()<600)names.append("\n• ").append(item.name);}
         final String message=files.size()+" file(s) · "+readable(bytes)+names;
         runOnUiThread(()->{
-            if(!active){latch.countDown();return;}
+            if(!active || isFinishing() || isDestroyed()){latch.countDown();return;}
             approvalDialog=new AlertDialog.Builder(this).setTitle("Accept incoming files?")
                     .setMessage(message).setCancelable(false)
                     .setPositiveButton("Accept",(a,b)->{approvalGranted=true;latch.countDown();})
@@ -719,9 +797,6 @@ public final class NearbyTransferActivity extends Activity {
         if(statusLabel!=null&&active)statusLabel.setText(text);
     });}
     private void postProgress(long done,long total){
-        long now=android.os.SystemClock.uptimeMillis();
-        if(done < total && now-lastProgressMs < 150) return;
-        lastProgressMs=now;
         final String info=(total==0?"100":String.valueOf(Math.min(100,(done*100)/total)))+"% · "+readable(done)+" / "+readable(total);
         runOnUiThread(()->{if(progressLabel!=null&&active)progressLabel.setText(info);});
     }
@@ -819,7 +894,17 @@ public final class NearbyTransferActivity extends Activity {
         TransferSession established=session;session=null;
         if(established!=null)established.close();
         CountDownLatch latch=approvalLatch;if(latch!=null)latch.countDown();
-        quietClose(socket);quietClose(listener);socket=null;listener=null;
+        // Socket and listener teardown is I/O: never make the main thread wait.
+        Socket oldSocket=socket;
+        ServerSocket oldListener=listener;
+        socket=null;listener=null;
+        if(oldSocket!=null || oldListener!=null){
+            Thread cleanup=new Thread(()->{
+                quietClose(oldSocket);quietClose(oldListener);
+            },"shorts-transfer-socket-cleanup");
+            cleanup.setDaemon(true);
+            cleanup.start();
+        }
         if(hotspot!=null){hotspot.close();hotspot=null;}
         hotspotSsid="";hotspotPassword="";attachedNetwork=null;receiveSecret=null;pairingCard=null;receiveControls=null;
         if(wifiCallback!=null){

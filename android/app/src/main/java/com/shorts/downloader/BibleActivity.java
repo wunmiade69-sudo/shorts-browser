@@ -40,6 +40,11 @@ public final class BibleActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                // Explicit return to the browser from both Bible home and reading detail.
+                if ("shorts".equals(url.getScheme()) && "home".equals(url.getHost())) {
+                    runOnUiThread(BibleActivity.this::finish);
+                    return true;
+                }
                 if ("appassets.androidplatform.net".equals(url.getHost()) &&
                         "https".equals(url.getScheme()) && url.getPath() != null &&
                         url.getPath().startsWith("/assets/bible/")) return false;
@@ -53,8 +58,9 @@ public final class BibleActivity extends Activity {
         reader.loadUrl(HOME);
     }
     @Override public void onBackPressed() {
-        if (reader != null && reader.canGoBack()) reader.goBack();
-        else super.onBackPressed();
+        // This local reader uses JS views, not browser history. Android Back exits
+        // directly to the launching browser Activity instead of trapping the user.
+        finish();
     }
     @Override protected void onDestroy() {
         if (reader != null) { reader.stopLoading(); reader.destroy(); reader = null; }

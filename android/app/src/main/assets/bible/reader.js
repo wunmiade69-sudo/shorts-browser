@@ -69,7 +69,7 @@
   function open(id){const p=byId(id);if(!p)return;current=id;$('readerTitle').textContent=p.title;$('readerSub').textContent=p.category+' · King James Version';updateBookmark();
     $('verses').replaceChildren();p.verses.forEach((line,index)=>{const paragraph=el('p',undefined,'verse'),number=el('sup',String((p.start||1)+index));paragraph.append(number,document.createTextNode(line));$('verses').append(paragraph);});
     $('reflection').value=store.read('note-'+id,'');$('noteStatus').textContent='';$('libraryScreen').hidden=true;$('readerScreen').hidden=false;window.scrollTo(0,0);}
-  function home(){$('readerScreen').hidden=true;$('libraryScreen').hidden=false;renderView('readings');window.scrollTo(0,0);}
+  function home(){current=null;$('readerScreen').hidden=true;$('libraryScreen').hidden=false;renderView('readings');window.scrollTo(0,0);}
   function renderView(view){['readings','bookmarks','plan'].forEach(name=>{const visible=view===name;$(name+'View').hidden=!visible;document.querySelector('[data-view="'+name+'"]').setAttribute('aria-selected',String(visible));});
     if(view==='bookmarks'){cards(saved().map(byId),$('savedCards'));if(!saved().length)$('savedCards').replaceChildren(el('p','Saved passages will appear here.','muted'));}
     if(view==='plan')renderPlan();}
@@ -79,7 +79,16 @@
         const next=new Set(store.read('plan',[]));if(next.has(id))next.delete(id);else next.add(id);store.write('plan',[...next]);renderPlan();});controls.append(read,toggle);row.append(text,controls);$('planCards').append(row);});}
   $('search').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();cards(passages.filter(p=>(p.title+' '+p.category+' '+p.verses.join(' ')).toLowerCase().includes(q)),$('passageCards'));});
   document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>renderView(button.dataset.view)));
-  $('backButton').addEventListener('click',home);$('homeButton').addEventListener('click',()=>current?home():window.scrollTo(0,0));$('bookmarkButton').addEventListener('click',toggleSaved);
+  $('backButton').addEventListener('click',home);
+  $('backButtonBottom').addEventListener('click',home);
+  $('bookmarkButton').addEventListener('click',toggleSaved);
+  let scriptureSize=Number(store.read('fontSize',19));
+  if (!Number.isFinite(scriptureSize)) scriptureSize=19;
+  scriptureSize=Math.max(16,Math.min(26,scriptureSize));
+  function updateSize(){document.documentElement.style.setProperty('--scripture-size',scriptureSize+'px');store.write('fontSize',scriptureSize);}
+  $('fontMinus').addEventListener('click',()=>{scriptureSize=Math.max(16,scriptureSize-1);updateSize();});
+  $('fontPlus').addEventListener('click',()=>{scriptureSize=Math.min(26,scriptureSize+1);updateSize();});
+  updateSize();
   $('saveNote').addEventListener('click',()=>{$('noteStatus').textContent=store.write('note-'+current,$('reflection').value.slice(0,6000))?'Note saved on this device':'Unable to save note';});
   daily();cards(passages,$('passageCards'));
 })();
