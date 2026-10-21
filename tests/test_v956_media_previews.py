@@ -116,7 +116,7 @@ class MediaPreviewTests(unittest.TestCase):
             result = subprocess.run(['java', '-cp', temp, 'JavaSyntaxAudit', str(SRC)],
                                     check=True, capture_output=True, text=True)
             self.assertIn('errors: 0', result.stdout)
-            self.assertIn('39 files', result.stdout)
+            self.assertIn(f'{len(list(SRC.glob("*.java")))} files', result.stdout)
 
 
 if __name__ == '__main__':

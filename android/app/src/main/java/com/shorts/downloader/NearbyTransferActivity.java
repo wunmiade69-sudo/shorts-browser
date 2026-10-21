@@ -171,6 +171,9 @@ public final class NearbyTransferActivity extends Activity {
         body.addView(c,p); return c;
     }
     private void layout(String title, String subtitle) {
+        // Release the previous infinite radar animator before rebuilding screens.
+        // Retained animators otherwise keep detached Views alive across reconnects.
+        if (radar != null) { radar.stop(); radar = null; }
         root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
         setContentView(root);
         LinearLayout toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -387,8 +390,10 @@ public final class NearbyTransferActivity extends Activity {
         ArrayList<TransferWire.Item> metadata=new ArrayList<>();
         for(SelectedFile file:sendingNow)metadata.add(file.metadata);
         if(established.sendBatch(metadata,index->getContentResolver().openInputStream(sendingNow.get(index).uri))) {
-            showConnectedDashboard();
             postStatus("Sending to " + connectedPeer + "…");
+            if(progressLabel != null) progressLabel.setText("Waiting for receiver approval…");
+        } else {
+            message("Unable to start sending. Check your connection and try again.");
         }
     }
 
@@ -846,7 +851,10 @@ public final class NearbyTransferActivity extends Activity {
         // Approved transfers may finish if briefly backgrounded, but no reliability is promised.
         if(active && "receive".equals(mode)){
             closeSession();
-            if(!isFinishing())main.post(this::showHome);
+            if(!isFinishing())main.post(()->{
+                // Explain interruptions instead of silently bouncing to Home.
+                if ("receive".equals(mode)) showDisconnected();
+            });
         }
     }
     @Override protected void onDestroy(){closeSession();super.onDestroy();}
@@ -865,6 +873,13 @@ public final class NearbyTransferActivity extends Activity {
                 motion.start();
             }
         }
+        void stop() {
+            if (motion != null) { motion.cancel(); motion.removeAllUpdateListeners(); motion = null; }
+        }
+        @Override protected void onDetachedFromWindow() {
+            stop();
+            super.onDetachedFromWindow();
+        }
         @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);
             float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.41f;
             for(int i=3;i>=1;i--){
@@ -878,7 +893,5 @@ public final class NearbyTransferActivity extends Activity {
             canvas.drawText("⌁",cx,cy+dot(8),paint);
         }
         private float dot(float dp){return dp*getResources().getDisplayMetrics().density;}
-        void stop(){if(motion!=null)motion.cancel();}
-        @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
     }
 }

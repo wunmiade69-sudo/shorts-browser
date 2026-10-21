@@ -698,6 +698,7 @@ public class MainActivity extends Activity {
             return;
         }
         if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
+        if ("bible".equals(action)) { startActivity(new Intent(this, BibleActivity.class)); return; }
         if ("nearby".equals(action)) { startActivity(new Intent(this, NearbyTransferActivity.class)); return; }
         if ("vault".equals(action)) { startActivity(new Intent(this, VaultActivity.class)); return; }
         if ("backup".equals(action)) { startActivity(new Intent(this, BackupActivity.class)); return; }

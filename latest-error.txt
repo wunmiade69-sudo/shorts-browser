@@ -1,0 +1,315 @@
+build	Assemble debug APK (no Node.js)	﻿2026-10-21T10:16:38.1406793Z ##[group]Run gradle -p android assembleDebug --no-daemon --stacktrace
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1407413Z ^[[36;1mgradle -p android assembleDebug --no-daemon --stacktrace^[[0m
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1466365Z shell: /usr/bin/bash -e {0}
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1466695Z env:
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1467094Z   ANDROID_HOME: /home/runner/work/shorts-browser/shorts-browser/.android-sdk
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1467718Z   ANDROID_SDK_ROOT: /home/runner/work/shorts-browser/shorts-browser/.android-sdk
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1468304Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-1/x64
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1469054Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-1/x64
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1483078Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1483917Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1484476Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1484855Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1485380Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1485990Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1486392Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:38.1486723Z ##[endgroup]
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:39.1537362Z To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:40.8520683Z Daemon will be stopped at the end of the build 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.0544774Z > Task :app:preBuild UP-TO-DATE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.0574353Z > Task :app:preDebugBuild UP-TO-DATE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.0611208Z > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.1526326Z > Task :app:javaPreCompileDebug
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.3526906Z > Task :app:generateDebugResValues
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.3563122Z > Task :app:checkDebugAarMetadata
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.4523173Z > Task :app:mapDebugSourceSetPaths
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:52.4524607Z > Task :app:generateDebugResources
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:53.2528087Z > Task :app:packageDebugResources
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:53.9509280Z > Task :app:mergeDebugResources
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:53.9535389Z > Task :app:parseDebugLocalResources
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:53.9547722Z > Task :app:createDebugCompatibleScreenManifests
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:53.9562138Z > Task :app:extractDeepLinksDebug
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.1510426Z > Task :app:processDebugMainManifest
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.5526251Z > Task :app:processDebugManifest
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.5550891Z > Task :app:mergeDebugShaders
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.5552791Z > Task :app:processDebugManifestForPackage
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.7534644Z > Task :app:compileDebugShaders NO-SOURCE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.7554217Z > Task :app:generateDebugAssets UP-TO-DATE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.8525830Z > Task :app:mergeDebugAssets
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.8541668Z > Task :app:compressDebugAssets
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.8557087Z > Task :app:desugarDebugFileDependencies
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:54.8574410Z > Task :app:processDebugJavaRes NO-SOURCE
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:55.0509660Z > Task :app:processDebugResources
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:55.6517028Z > Task :app:mergeDebugJavaResource
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5538191Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5545818Z /home/runner/work/shorts-browser/shorts-browser/android/app/src/main/java/com/shorts/downloader/NearbyTransferActivity.java:291: error: cannot find symbol
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5554165Z > Task :app:compileDebugJavaWithJavac
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5564719Z         new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE_TYPES)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5584295Z                                                                             ^
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5585251Z   symbol:   variable QR_CODE_TYPES
+build	Assemble debug APK (no Node.js)	2026-10-21T10:16:59.5604288Z   location: class IntentIntegrator
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:00.9523151Z Note: Some input files use or override a deprecated API.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:00.9523957Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:00.9529176Z Note: Recompile with -Xlint:deprecation for details.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:00.9530546Z 1 error
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:00.9550837Z > Task :app:compileDebugJavaWithJavac FAILED
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0544140Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0545263Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1792577804923.json
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0564312Z FAILURE: Build failed with an exception.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0604027Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0637750Z * What went wrong:
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0675053Z Execution failed for task ':app:compileDebugJavaWithJavac'.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0702083Z > Compilation failed; see the compiler error output for details.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0743434Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0774141Z * Try:
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0808320Z > Run with --info option to get more log output.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0808969Z 20 actionable tasks: 20 executed
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0830762Z > Run with --scan to get full insights.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0874130Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0876076Z * Exception is:
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0915073Z org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:compileDebugJavaWithJavac'.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0957059Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.lambda$executeIfValid$1(ExecuteActionsTaskExecuter.java:130)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0958744Z 	at org.gradle.internal.Try$Failure.ifSuccessfulOrElse(Try.java:293)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0974721Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:128)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0989706Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0991771Z 	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0994351Z 	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0996662Z 	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.0998786Z 	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1000862Z 	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1002989Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1005389Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1007265Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1009391Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1011743Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1014066Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1015890Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1017739Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1019603Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1021431Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1035436Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1043940Z 	at org.gradle.execution.plan.LocalTaskNodeExecutor.execute(LocalTaskNodeExecutor.java:42)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1047475Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:331)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1074990Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:318)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1079254Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:314)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1081406Z 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1084020Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:314)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1086475Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1088570Z 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1090287Z 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1091888Z 	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1094135Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1096308Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1098230Z 	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1100059Z 	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1102166Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1104886Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1107341Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1109840Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1112138Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1114545Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1142517Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1147046Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1149132Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1151245Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1161929Z 	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1165435Z 	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1168091Z 	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1171516Z 	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1175488Z 	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1225141Z 	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1231503Z 	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1233959Z 	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1235972Z 	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1238283Z 	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1240131Z 	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1242081Z 	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1244525Z 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1264807Z 	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1284755Z 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1289751Z 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1325725Z Caused by: org.gradle.api.internal.tasks.compile.CompilationFailedException: Compilation failed; see the compiler error output for details.
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1335675Z 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:79)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1354833Z 	at org.gradle.api.internal.tasks.compile.JdkJavaCompiler.execute(JdkJavaCompiler.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1374852Z 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.delegateAndHandleErrors(NormalizingJavaCompiler.java:98)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1384813Z 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1386662Z 	at org.gradle.api.internal.tasks.compile.NormalizingJavaCompiler.execute(NormalizingJavaCompiler.java:38)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1388366Z 	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1390284Z 	at org.gradle.api.internal.tasks.compile.AnnotationProcessorDiscoveringCompiler.execute(AnnotationProcessorDiscoveringCompiler.java:38)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1392170Z 	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1394534Z 	at org.gradle.api.internal.tasks.compile.ModuleApplicationNameWritingCompiler.execute(ModuleApplicationNameWritingCompiler.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1396267Z 	at org.gradle.jvm.toolchain.internal.DefaultToolchainJavaCompiler.execute(DefaultToolchainJavaCompiler.java:57)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1397710Z 	at org.gradle.api.tasks.compile.JavaCompile.lambda$createToolchainCompiler$3(JavaCompile.java:202)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1414813Z 	at org.gradle.api.internal.tasks.compile.CleaningJavaCompiler.execute(CleaningJavaCompiler.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1435233Z 	at org.gradle.api.internal.tasks.compile.incremental.IncrementalCompilerFactory.lambda$createRebuildAllCompiler$0(IncrementalCompilerFactory.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1452805Z 	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:70)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1474911Z 	at org.gradle.api.internal.tasks.compile.incremental.SelectiveCompiler.execute(SelectiveCompiler.java:44)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1495136Z 	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1518029Z 	at org.gradle.api.internal.tasks.compile.incremental.IncrementalResultStoringCompiler.execute(IncrementalResultStoringCompiler.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1538601Z 	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$1.call(CompileJavaBuildOperationReportingCompiler.java:64)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1574478Z 	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler$1.call(CompileJavaBuildOperationReportingCompiler.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1605647Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1608600Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1610913Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1612863Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1615616Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1617599Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1619506Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1621754Z 	at org.gradle.api.internal.tasks.compile.CompileJavaBuildOperationReportingCompiler.execute(CompileJavaBuildOperationReportingCompiler.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1624064Z 	at org.gradle.api.tasks.compile.JavaCompile.performCompilation(JavaCompile.java:220)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1625700Z 	at org.gradle.api.tasks.compile.JavaCompile.performIncrementalCompilation(JavaCompile.java:161)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1627288Z 	at org.gradle.api.tasks.compile.JavaCompile.compile(JavaCompile.java:146)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1628687Z 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1630457Z 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1632359Z 	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1634331Z 	at org.gradle.internal.reflect.JavaMethod.invoke(JavaMethod.java:125)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1640325Z 	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.doExecute(IncrementalTaskAction.java:45)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1642408Z 	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:51)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1644613Z 	at org.gradle.api.internal.project.taskfactory.IncrementalTaskAction.execute(IncrementalTaskAction.java:26)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1646566Z 	at org.gradle.api.internal.project.taskfactory.StandardTaskAction.execute(StandardTaskAction.java:29)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1648312Z 	at org.gradle.api.internal.tasks.execution.TaskExecution$3.run(TaskExecution.java:244)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1650143Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:29)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1652186Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$1.execute(DefaultBuildOperationRunner.java:26)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1654510Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1656447Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1658296Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1660216Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1661936Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.run(DefaultBuildOperationRunner.java:47)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1663479Z 	at org.gradle.api.internal.tasks.execution.TaskExecution.executeAction(TaskExecution.java:229)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1665657Z 	at org.gradle.api.internal.tasks.execution.TaskExecution.executeActions(TaskExecution.java:212)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1667476Z 	at org.gradle.api.internal.tasks.execution.TaskExecution.executeWithPreviousOutputFiles(TaskExecution.java:195)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1669241Z 	at org.gradle.api.internal.tasks.execution.TaskExecution.execute(TaskExecution.java:162)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1670792Z 	at org.gradle.internal.execution.steps.ExecuteStep.executeInternal(ExecuteStep.java:105)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1672664Z 	at org.gradle.internal.execution.steps.ExecuteStep.access$000(ExecuteStep.java:44)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1674488Z 	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1675830Z 	at org.gradle.internal.execution.steps.ExecuteStep$1.call(ExecuteStep.java:56)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1677589Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1679981Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1682519Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1684804Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1686764Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1688677Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1690639Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1692260Z 	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:56)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1693812Z 	at org.gradle.internal.execution.steps.ExecuteStep.execute(ExecuteStep.java:44)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1695389Z 	at org.gradle.internal.execution.steps.CancelExecutionStep.execute(CancelExecutionStep.java:42)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1697077Z 	at org.gradle.internal.execution.steps.TimeoutStep.executeWithoutTimeout(TimeoutStep.java:75)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1698557Z 	at org.gradle.internal.execution.steps.TimeoutStep.execute(TimeoutStep.java:55)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1700264Z 	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:50)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1702288Z 	at org.gradle.internal.execution.steps.PreCreateOutputParentsStep.execute(PreCreateOutputParentsStep.java:28)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1704790Z 	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.execute(RemovePreviousOutputsStep.java:67)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1706763Z 	at org.gradle.internal.execution.steps.RemovePreviousOutputsStep.execute(RemovePreviousOutputsStep.java:37)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1708756Z 	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:61)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1710923Z 	at org.gradle.internal.execution.steps.BroadcastChangingOutputsStep.execute(BroadcastChangingOutputsStep.java:26)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1713102Z 	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:69)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1715679Z 	at org.gradle.internal.execution.steps.CaptureOutputsAfterExecutionStep.execute(CaptureOutputsAfterExecutionStep.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1724238Z 	at org.gradle.internal.execution.steps.ResolveInputChangesStep.execute(ResolveInputChangesStep.java:40)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1726127Z 	at org.gradle.internal.execution.steps.ResolveInputChangesStep.execute(ResolveInputChangesStep.java:29)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1727860Z 	at org.gradle.internal.execution.steps.BuildCacheStep.executeWithoutCache(BuildCacheStep.java:189)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1729356Z 	at org.gradle.internal.execution.steps.BuildCacheStep.lambda$execute$1(BuildCacheStep.java:75)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1731081Z 	at org.gradle.internal.Either$Right.fold(Either.java:175)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1732330Z 	at org.gradle.internal.execution.caching.CachingState.fold(CachingState.java:62)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1734092Z 	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:73)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1735590Z 	at org.gradle.internal.execution.steps.BuildCacheStep.execute(BuildCacheStep.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1737600Z 	at org.gradle.internal.execution.steps.StoreExecutionStateStep.execute(StoreExecutionStateStep.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1739478Z 	at org.gradle.internal.execution.steps.StoreExecutionStateStep.execute(StoreExecutionStateStep.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1741270Z 	at org.gradle.internal.execution.steps.SkipUpToDateStep.executeBecause(SkipUpToDateStep.java:75)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1743038Z 	at org.gradle.internal.execution.steps.SkipUpToDateStep.lambda$execute$2(SkipUpToDateStep.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1745274Z 	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1746922Z 	at org.gradle.internal.execution.steps.SkipUpToDateStep.execute(SkipUpToDateStep.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1748954Z 	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:37)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1751436Z 	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsFinishedStep.execute(MarkSnapshottingInputsFinishedStep.java:27)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1754159Z 	at org.gradle.internal.execution.steps.ResolveIncrementalCachingStateStep.executeDelegate(ResolveIncrementalCachingStateStep.java:49)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1756670Z 	at org.gradle.internal.execution.steps.ResolveIncrementalCachingStateStep.executeDelegate(ResolveIncrementalCachingStateStep.java:27)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1758992Z 	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:71)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1761201Z 	at org.gradle.internal.execution.steps.AbstractResolveCachingStateStep.execute(AbstractResolveCachingStateStep.java:39)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1763160Z 	at org.gradle.internal.execution.steps.ResolveChangesStep.execute(ResolveChangesStep.java:65)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1765166Z 	at org.gradle.internal.execution.steps.ResolveChangesStep.execute(ResolveChangesStep.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1766748Z 	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:105)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1768236Z 	at org.gradle.internal.execution.steps.ValidateStep.execute(ValidateStep.java:54)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1770187Z 	at org.gradle.internal.execution.steps.AbstractCaptureStateBeforeExecutionStep.execute(AbstractCaptureStateBeforeExecutionStep.java:64)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1772662Z 	at org.gradle.internal.execution.steps.AbstractCaptureStateBeforeExecutionStep.execute(AbstractCaptureStateBeforeExecutionStep.java:43)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1775241Z 	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.executeWithNonEmptySources(AbstractSkipEmptyWorkStep.java:125)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1777378Z 	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.execute(AbstractSkipEmptyWorkStep.java:61)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1779068Z 	at org.gradle.internal.execution.steps.AbstractSkipEmptyWorkStep.execute(AbstractSkipEmptyWorkStep.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1781245Z 	at org.gradle.internal.execution.steps.legacy.MarkSnapshottingInputsStartedStep.execute(MarkSnapshottingInputsStartedStep.java:38)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1783772Z 	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.execute(LoadPreviousExecutionStateStep.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1785952Z 	at org.gradle.internal.execution.steps.LoadPreviousExecutionStateStep.execute(LoadPreviousExecutionStateStep.java:23)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1788000Z 	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.execute(HandleStaleOutputsStep.java:75)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1789784Z 	at org.gradle.internal.execution.steps.HandleStaleOutputsStep.execute(HandleStaleOutputsStep.java:41)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1792117Z 	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.lambda$execute$0(AssignMutableWorkspaceStep.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1794348Z 	at org.gradle.api.internal.tasks.execution.TaskExecution$4.withWorkspace(TaskExecution.java:289)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1796180Z 	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.execute(AssignMutableWorkspaceStep.java:31)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1798393Z 	at org.gradle.internal.execution.steps.AssignMutableWorkspaceStep.execute(AssignMutableWorkspaceStep.java:22)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1800203Z 	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:40)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1801907Z 	at org.gradle.internal.execution.steps.ChoosePipelineStep.execute(ChoosePipelineStep.java:23)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1804231Z 	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.lambda$execute$2(ExecuteWorkBuildOperationFiringStep.java:67)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1806549Z 	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:67)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1808848Z 	at org.gradle.internal.execution.steps.ExecuteWorkBuildOperationFiringStep.execute(ExecuteWorkBuildOperationFiringStep.java:39)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1810853Z 	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1812486Z 	at org.gradle.internal.execution.steps.IdentityCacheStep.execute(IdentityCacheStep.java:34)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1814270Z 	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1815836Z 	at org.gradle.internal.execution.steps.IdentifyStep.execute(IdentifyStep.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1817434Z 	at org.gradle.internal.execution.impl.DefaultExecutionEngine$1.execute(DefaultExecutionEngine.java:61)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1819471Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.executeIfValid(ExecuteActionsTaskExecuter.java:127)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1821581Z 	at org.gradle.api.internal.tasks.execution.ExecuteActionsTaskExecuter.execute(ExecuteActionsTaskExecuter.java:116)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1824030Z 	at org.gradle.api.internal.tasks.execution.FinalizePropertiesTaskExecuter.execute(FinalizePropertiesTaskExecuter.java:46)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1826347Z 	at org.gradle.api.internal.tasks.execution.ResolveTaskExecutionModeExecuter.execute(ResolveTaskExecutionModeExecuter.java:51)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1828476Z 	at org.gradle.api.internal.tasks.execution.SkipTaskWithNoActionsExecuter.execute(SkipTaskWithNoActionsExecuter.java:57)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1830492Z 	at org.gradle.api.internal.tasks.execution.SkipOnlyIfTaskExecuter.execute(SkipOnlyIfTaskExecuter.java:74)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1832420Z 	at org.gradle.api.internal.tasks.execution.CatchExceptionTaskExecuter.execute(CatchExceptionTaskExecuter.java:36)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1834659Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.executeTask(EventFiringTaskExecuter.java:77)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1836568Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:55)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1838436Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter$1.call(EventFiringTaskExecuter.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1840572Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1842920Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1845352Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1847241Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1849121Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1851265Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1853132Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1855163Z 	at org.gradle.api.internal.tasks.execution.EventFiringTaskExecuter.execute(EventFiringTaskExecuter.java:52)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1856949Z 	at org.gradle.execution.plan.LocalTaskNodeExecutor.execute(LocalTaskNodeExecutor.java:42)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1859145Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:331)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1861371Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$InvokeNodeExecutorsAction.execute(DefaultTaskExecutionGraph.java:318)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1863935Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.lambda$execute$0(DefaultTaskExecutionGraph.java:314)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1866125Z 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1868288Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:314)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1870645Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph$BuildOperationAwareExecutionAction.execute(DefaultTaskExecutionGraph.java:303)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1872709Z 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.execute(DefaultPlanExecutor.java:459)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1874639Z 	at org.gradle.execution.plan.DefaultPlanExecutor$ExecutorWorker.run(DefaultPlanExecutor.java:376)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1876221Z 	at org.gradle.execution.plan.DefaultPlanExecutor.process(DefaultPlanExecutor.java:111)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1877944Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.executeWithServices(DefaultTaskExecutionGraph.java:138)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1880063Z 	at org.gradle.execution.taskgraph.DefaultTaskExecutionGraph.execute(DefaultTaskExecutionGraph.java:123)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1883899Z 	at org.gradle.execution.SelectedTaskExecutionAction.execute(SelectedTaskExecutionAction.java:35)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1885627Z 	at org.gradle.execution.DryRunBuildExecutionAction.execute(DryRunBuildExecutionAction.java:51)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1888128Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:54)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1890429Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor$ExecuteTasks.call(BuildOperationFiringBuildWorkerExecutor.java:43)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1892716Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:209)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1905842Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$CallableBuildOperationWorker.execute(DefaultBuildOperationRunner.java:204)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1909408Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:66)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1911349Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner$2.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1913284Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:166)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1915753Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.execute(DefaultBuildOperationRunner.java:59)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1920330Z 	at org.gradle.internal.operations.DefaultBuildOperationRunner.call(DefaultBuildOperationRunner.java:53)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1922394Z 	at org.gradle.execution.BuildOperationFiringBuildWorkerExecutor.execute(BuildOperationFiringBuildWorkerExecutor.java:40)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1924945Z 	at org.gradle.internal.build.DefaultBuildLifecycleController.lambda$executeTasks$10(DefaultBuildLifecycleController.java:313)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1927759Z 	at org.gradle.internal.model.StateTransitionController.doTransition(StateTransitionController.java:266)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1929711Z 	at org.gradle.internal.model.StateTransitionController.lambda$tryTransition$8(StateTransitionController.java:177)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1931435Z 	at org.gradle.internal.work.DefaultSynchronizer.withLock(DefaultSynchronizer.java:44)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1933114Z 	at org.gradle.internal.model.StateTransitionController.tryTransition(StateTransitionController.java:177)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1935890Z 	at org.gradle.internal.build.DefaultBuildLifecycleController.executeTasks(DefaultBuildLifecycleController.java:304)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1937919Z 	at org.gradle.internal.build.DefaultBuildWorkGraphController$DefaultBuildWorkGraph.runWork(DefaultBuildWorkGraphController.java:220)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1939946Z 	at org.gradle.internal.work.DefaultWorkerLeaseService.withLocks(DefaultWorkerLeaseService.java:267)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1941778Z 	at org.gradle.internal.work.DefaultWorkerLeaseService.runAsWorkerThread(DefaultWorkerLeaseService.java:131)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1943935Z 	at org.gradle.composite.internal.DefaultBuildController.doRun(DefaultBuildController.java:181)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1945667Z 	at org.gradle.composite.internal.DefaultBuildController.access$000(DefaultBuildController.java:50)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1947501Z 	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.lambda$run$0(DefaultBuildController.java:198)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1949340Z 	at org.gradle.internal.operations.CurrentBuildOperationRef.with(CurrentBuildOperationRef.java:85)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1951108Z 	at org.gradle.composite.internal.DefaultBuildController$BuildOpRunnable.run(DefaultBuildController.java:198)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1952895Z 	at org.gradle.internal.concurrent.ExecutorPolicy$CatchAndRecordFailures.onExecute(ExecutorPolicy.java:64)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1955129Z 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1956166Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1956348Z 
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.1956709Z BUILD FAILED in 22s
+build	Assemble debug APK (no Node.js)	2026-10-21T10:17:01.4326488Z ##[error]Process completed with exit code 1.

@@ -1,3 +1,7 @@
+## v9.5.19 — Transfer stability and Bible reading room
+
+Shorts Transfer now performs graceful socket shutdown on a background worker, prevents abandoned radar animations, and shows a clear disconnected state instead of an unexpected return to the home screen. A new separate Bible reading room offers selected offline King James Version readings, saved verses, personal notes and a seven-day plan. The full Bible remains available by opening the public-domain eBible.org edition online. See `V9_5_19_TRANSFER_STABILITY_BIBLE.md` and `TERMUX_V9519_TRANSFER_BIBLE.md`. APK compilation and real Android two-device tests are still required.
+
 **Current source release: v9.5.17 — Shorts Transfer (Android-to-Android local Wi-Fi prototype).**
 
 The experimental Xender-style transfer flow replaces the v9.5.16 Quick Share handoff. It offers

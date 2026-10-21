@@ -282,8 +282,24 @@ public final class TransferSession implements Closeable {
     }
     @Override public void close() {
         if (!running.getAndSet(false)) return;
-        try { channel.sendText("DISCONNECT2"); } catch (Exception ignored) {}
-        try { socket.close(); } catch (IOException ignored) {}
+        // Never perform a socket write on the caller's thread: Android main-thread
+        // Disconnect and lifecycle callbacks must not wait for a stalled outputLock.
+        // Preserve the graceful wire DISCONNECT2 frame expected by existing peers.
+        Thread goodbye = new Thread(() -> {
+            try { channel.sendText("DISCONNECT2"); }
+            catch (IOException ignored) { /* peer may already be gone */ }
+            finally { try { socket.close(); } catch (IOException ignored) {} }
+        }, "shorts-transfer-close");
+        goodbye.setDaemon(true);
+        goodbye.start();
+        // A blocked writer must not keep an abandoned connection open forever.
+        Thread deadline = new Thread(() -> {
+            try { goodbye.join(500); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            if (goodbye.isAlive()) try { socket.close(); } catch (IOException ignored) {}
+        }, "shorts-transfer-close-deadline");
+        deadline.setDaemon(true);
+        deadline.start();
         if(heartbeat!=null)heartbeat.interrupt();
         synchronized (acknowledgements) { if (ackLatch != null) ackLatch.countDown(); }
         listener.disconnected();
