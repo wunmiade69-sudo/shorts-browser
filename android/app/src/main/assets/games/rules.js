@@ -36,6 +36,67 @@
   }
   function tttMinimax(b,maximizing,depth){const result=tttResult(b);if(result)return result==='O'?10-depth:result==='X'?depth-10:0;let best=maximizing?-Infinity:Infinity;for(let i=0;i<9;i++)if(!b[i]){b[i]=maximizing?'O':'X';const score=tttMinimax(b,!maximizing,depth+1);b[i]='';best=maximizing?Math.max(best,score):Math.min(best,score);}return best;}
 
+  // The generic opponent chooses for either X or O, with explicit difficulty.
+  function tttCpuMove(board, cpu='O', level='hard'){
+    const empty=board.map((v,i)=>v?-1:i).filter(i=>i>=0);
+    if(!empty.length || tttResult(board))return -1;
+    const random=()=>empty[Math.floor(Math.random()*empty.length)];
+    if(level==='easy')return random();
+    const human=cpu==='X'?'O':'X';
+    const immediate=piece=>empty.find(i=>{board[i]=piece;const won=tttResult(board)===piece;board[i]='';return won;});
+    const win=immediate(cpu);if(win!==undefined)return win;
+    const block=immediate(human);if(block!==undefined)return block;
+    if(level==='normal')return [4,0,2,6,8,1,3,5,7].find(i=>!board[i]);
+    function score(turn,depth){const end=tttResult(board);if(end)return end==='draw'?0:end===cpu?10-depth:depth-10;
+      let best=turn===cpu?-Infinity:Infinity;
+      for(let i=0;i<9;i++)if(!board[i]){board[i]=turn;const next=score(turn===cpu?human:cpu,depth+1);board[i]='';best=turn===cpu?Math.max(best,next):Math.min(best,next);}
+      return best;
+    }
+    let best=-Infinity,choices=[];
+    for(const i of empty){board[i]=cpu;const value=score(human,0);board[i]='';
+      if(value>best){best=value;choices=[i];}else if(value===best)choices.push(i);
+    }
+    return choices[Math.floor(Math.random()*choices.length)];
+  }
+
+  /* Connect Four: six rows, seven columns, gravity and four-direction wins. */
+  const newConnect4=()=>({board:Array(42).fill(''),turn:'R',winner:null,moves:0});
+  const c4Other=p=>p==='R'?'Y':'R';
+  function c4Result(board){
+    for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+      const v=board[r*7+c];if(!v)continue;
+      for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+        if(r+3*dr>=6||c+3*dc>=7||c+3*dc<0)continue;
+        if([1,2,3].every(k=>board[(r+k*dr)*7+c+k*dc]===v))return v;
+      }
+    }
+    return board.every(Boolean)?'draw':null;
+  }
+  function c4Drop(board,col,player){
+    if(!Number.isInteger(col)||col<0||col>6||!['R','Y'].includes(player)||board[col])return null;
+    const next=board.slice();for(let r=5;r>=0;r--)if(!next[r*7+col]){next[r*7+col]=player;return next;}
+    return null;
+  }
+  function c4Cpu(board){
+    const columns=[3,2,4,1,5,0,6].filter(c=>!board[c]);if(!columns.length)return -1;
+    for(const player of ['Y','R'])for(const c of columns)if(c4Result(c4Drop(board,c,player))===player)return c;
+    // Prefer central columns while avoiding an immediate opponent victory.
+    const safe=columns.filter(c=>{
+      const trial=c4Drop(board,c,'Y');return !columns.some(j=>c4Drop(trial,j,'R')&&c4Result(c4Drop(trial,j,'R'))==='R');
+    });
+    return (safe.length?safe:columns)[0];
+  }
+
+  /* Sudoku: each supplied puzzle/solution pair is uniquely solvable, generated offline. */
+  function sudokuAllowed(board,i,value){
+    if(value<1||value>9)return false;
+    const r=Math.floor(i/9),c=i%9;
+    for(let j=0;j<9;j++)if((r*9+j!==i&&board[r*9+j]===value)||(j*9+c!==i&&board[j*9+c]===value))return false;
+    for(let rr=Math.floor(r/3)*3;rr<Math.floor(r/3)*3+3;rr++)for(let cc=Math.floor(c/3)*3;cc<Math.floor(c/3)*3+3;cc++)if(rr*9+cc!==i&&board[rr*9+cc]===value)return false;
+    return true;
+  }
+  const sudokuFinished=(board,solution)=>board.length===81&&board.every((x,i)=>x===solution[i]);
+
   function newChess(){ return {board:['rnbqkbnr','pppppppp','........','........','........','........','PPPPPPPP','RNBQKBNR'].map(row=>row.split('').map(p=>p==='.'?'':p)),turn:'w',castle:'KQkq',ep:null,ply:0,last:null}; }
   function chessAttack(s,r,c,by){
     const b=s.board;
@@ -139,6 +200,6 @@
   }
 
   const memoryDeck=()=>shuffle([...Array(8).keys(),...Array(8).keys()]);
-  const api={new2048,slide2048,has2048Move,tttResult,tttCpu,newChess,chessMoves,chessApply,chessCheck,chessStatus,newCheckers,checkersMoves,checkersApply,checkersAvailable,memoryDeck,shuffle};
+  const api={new2048,slide2048,has2048Move,tttResult,tttCpu,tttCpuMove,newConnect4,c4Result,c4Drop,c4Cpu,sudokuAllowed,sudokuFinished,newChess,chessMoves,chessApply,chessCheck,chessStatus,newCheckers,checkersMoves,checkersApply,checkersAvailable,memoryDeck,shuffle};
   root.GameRules=api;
 })(typeof window!=='undefined'?window:globalThis);

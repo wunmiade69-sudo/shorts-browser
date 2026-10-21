@@ -1,3 +1,9 @@
+**Current source release: v9.5.15 — Eight offline games and touch-first controls.** This is an upgrade over v9.5.14 with no changes to the browser, downloads, device biometrics or Private Vault. See [`V9_5_15_GAMES_UX.md`](V9_5_15_GAMES_UX.md) for the complete details and installation steps.
+
+## v9.5.15 — Games UX and two more games (2026-10-21)
+
+Eight offline games (Snake, 2048, Tic-Tac-Toe, Memory Match, Chess, Checkers, Connect Four and Sudoku), with swipe-first controls, optional arrows, a How to play button on all eight screens, Tic-Tac-Toe Friend/Computer modes, Connect Four Friend/Computer modes and Sudoku difficulties, pencil notes, hints and auto-save. No network or advertising dependencies; APK build and phone testing are still pending.
+
 **Current source release: v9.5.14 — Six offline games.** This updates the working v9.5.13 hotfix without replacing the browser, downloads or vault. See [`V9_5_14_OFFLINE_GAMES.md`](V9_5_14_OFFLINE_GAMES.md) for features and device test steps.
 
 ## v9.5.14 — Offline Games (2026-10-21)

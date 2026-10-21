@@ -7,3 +7,61 @@
 .puzzle-board,.memory-board{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ttt-board{grid-template-columns:repeat(3,minmax(0,1fr))}
 .chess-board,.checkers-board{grid-template-columns:repeat(8,minmax(0,1fr))}
+
+/* v9.5.15: comfortable touch-first design. Options stay subordinate to the board. */
+.play-heading{margin-top:10px;margin-bottom:12px;gap:8px}
+.play-title h1{font-size:clamp(20px,5vw,29px);line-height:1.08}
+.play-title .eyebrow{letter-spacing:1.5px}
+.play-tools{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:0 0 13px}
+.help-chip,.option-chip{min-height:36px;background:#252d3b;border:1px solid #394151;border-radius:999px;color:#e7eaf2;padding:8px 13px;font-size:12px;font-weight:750}
+.help-chip{border-color:#7d6240;color:#f0c47c;background:#382e22}
+.control-hint{font-size:11px;color:var(--muted);text-align:right}
+.game-options{display:flex;flex-direction:column;gap:9px;max-width:440px;margin:0 auto 12px}
+.setting-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:36px}
+.setting-title{font-size:11px;font-weight:800;letter-spacing:.4px;color:#b7c1d2;min-width:79px;margin-right:3px}
+.option-chip.active{background:#5f4726;border-color:#e4b659;color:#ffe4aa;box-shadow:inset 0 0 0 1px #a87836}
+.option-chip:active,.help-chip:active{transform:scale(.98)}
+.score-strip{margin-bottom:5px}
+.game-message{min-height:34px;padding:8px 5px;font-size:13px}
+.game-help{background:#1b222c;border:1px solid #303a49;border-radius:16px;max-width:440px;margin:15px auto 0;display:flex;gap:10px;align-items:flex-start;padding:12px 15px;text-align:left;line-height:1.5;font-size:12px}
+.help-dot{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:50%;background:#38465a;color:#ffd58a;font-size:14px;font-weight:800}
+.game-controls{margin-top:14px;gap:8px}
+.game-area .board{box-shadow:0 8px 40px #0003}
+.snake-board{border:3px solid #314b4b;border-radius:22px;background:#0b2522;padding:6px;touch-action:none}
+.snake-board .cell{border-radius:5px}
+.snake-board .snake{background:#54db9c;border-radius:6px}
+.snake-board .head{background:#f2ce74;border-radius:7px}
+.puzzle-board{background:#353b48;gap:7px;padding:8px;border-radius:22px;touch-action:none}
+.puzzle-board .cell{border-radius:12px;transition:background .12s ease,color .12s ease;box-shadow:inset 0 -2px 0 #00000012}
+.compact-pad{display:flex;gap:7px;width:100%;justify-content:center}
+.compact-pad .control-button{min-width:52px;min-height:47px;padding:10px}
+.game-tile.connect{background:linear-gradient(125deg,#173d45,#17212d)}
+.game-tile.sudoku{background:linear-gradient(125deg,#393047,#1c2230)}
+.game-tile.connect .game-art{font-size:30px;letter-spacing:-4px}
+.game-tile.sudoku .game-art{font-size:48px;color:#e9bc76}
+/* Connect Four: row zero is the column picker; circular holes use accessible buttons. */
+.connect-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:40px repeat(6,minmax(0,1fr));aspect-ratio:auto;gap:4px;padding:7px;background:#17436f;border:3px solid #2c6794;border-radius:21px;box-shadow:0 9px 32px #07121c72}
+.connect-board button{min-width:0;min-height:0;padding:0;aspect-ratio:1;background:transparent}
+.connect-board .column-target{aspect-ratio:auto;height:36px;color:#c4eafa;font-weight:900;font-size:19px;border-radius:7px}
+.connect-board .column-target:active,.connect-board .column-target:focus-visible{background:#ffffff29}
+.connect-hole .disc{display:block;width:90%;height:90%;border-radius:50%;background:#0d2238;box-shadow:inset 0 3px 8px #0006,inset 0 -2px 0 #6baed647}
+.connect-hole .disc.red{background:radial-gradient(circle at 31% 24%,#ffb7a4,#ff6969 43%,#d3294e 94%);box-shadow:0 2px 2px #0004}
+.connect-hole .disc.yellow{background:radial-gradient(circle at 31% 24%,#fff5c3,#fbd05b 49%,#b57a2c 94%);box-shadow:0 2px 2px #0004}
+/* Sudoku: 9x9 board with thicker 3x3 dividers; active and related selection. */
+.sudoku-board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));aspect-ratio:1;gap:0;padding:2px;border:2px solid #6487a6;border-radius:11px;background:#425069;overflow:hidden}
+.sudoku-board .sudoku-cell{aspect-ratio:1;border-radius:0;background:#1e2735;border-right:1px solid #404e61;border-bottom:1px solid #404e61;font-size:clamp(12px,3.8vw,22px);font-weight:750;color:#90c6ff;min-width:0;min-height:0;padding:0}
+.sudoku-board .sudoku-cell.given{color:#e9eef7;background:#263445;font-weight:900}
+.sudoku-board .sudoku-cell.related{background:#2a394a}
+.sudoku-board .sudoku-cell.same-digit{background:#364e63}
+.sudoku-board .sudoku-cell.active{background:#806334!important;color:#fff4de;box-shadow:inset 0 0 0 2px #f0c47c}
+.sudoku-board .sudoku-cell.conflict{color:#ff8e94!important;background:#582e39!important}
+.sudoku-board .sudoku-cell.box-right{border-right:2px solid #9daec3}
+.sudoku-board .sudoku-cell.box-bottom{border-bottom:2px solid #9daec3}
+.pencil-notes{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;justify-items:center;color:#acc2d6;font-size:clamp(6px,1.55vw,10px);font-weight:600}
+.number-tray{width:100%;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+.number-tray .number-button{aspect-ratio:.84;min-width:0;padding:0;background:#29374a;border:1px solid #425370;border-radius:11px;font-size:clamp(14px,4vw,22px);font-weight:900;color:#e5bc78}
+.number-tray .number-button:active{background:#605035}
+.sudoku-tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:100%}
+.sudoku-tools .control-button{min-height:40px;padding:9px 13px}
+@media(max-width:390px){main{padding:12px 15px 45px}.masthead{padding:13px 15px}.play-heading{gap:6px}.back-button{width:39px;height:42px;flex:none}.reset-button{font-size:12px;padding:10px}.play-title .eyebrow{font-size:9px}.play-title h1{font-size:22px}.score-strip{gap:8px}.score-card{padding:10px 4px}.setting-title{min-width:69px}.option-chip{padding:8px 10px}.game-options{gap:6px}}
+@media(prefers-reduced-motion:reduce){.puzzle-board .cell,.option-chip{transition:none}}

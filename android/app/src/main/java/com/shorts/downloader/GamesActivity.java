@@ -19,7 +19,7 @@ import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 
-/** Six bundled games. Sandboxed local WebView: no network, sign-in or JavaScript bridge. */
+/** Eight bundled games. Sandboxed local WebView: no network, sign-in or JavaScript bridge. */
 public final class GamesActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String URL = "https://" + HOST + "/assets/games/index.html";
@@ -55,7 +55,7 @@ public final class GamesActivity extends Activity {
         name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         brand.addView(name);
         TextView subtitle = new TextView(this);
-        subtitle.setText("6 games · no data needed");
+        subtitle.setText("8 games · no data needed");
         subtitle.setTextSize(11);
         subtitle.setTextColor(Color.rgb(166, 174, 188));
         brand.addView(subtitle);

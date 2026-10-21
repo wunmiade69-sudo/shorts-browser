@@ -1,4 +1,4 @@
-"""v9.5.14 offline game integration audits; no Node.js/SDK needed."""
+"""v9.5.15 offline game integration audits; no Node.js/SDK needed."""
 from pathlib import Path
 import re
 import unittest
@@ -17,9 +17,9 @@ class HtmlIds(HTMLParser):
         self.ids += [v for k,v in attrs if k=='id']
 
 class OfflineGamesTests(unittest.TestCase):
-    def test_six_games_and_distinct_controls(self):
+    def test_eight_games_and_distinct_controls(self):
         page=(ASSETS/'index.html').read_text()
-        self.assertEqual(6,len(re.findall(r'data-game="(?:snake|puzzle|ttt|memory|chess|checkers)"',page)))
+        self.assertEqual(8,len(re.findall(r'data-game="(?:snake|puzzle|ttt|memory|chess|checkers|connect|sudoku)"',page)))
         parser=HtmlIds();parser.feed(page)
         self.assertEqual(len(parser.ids),len(set(parser.ids)))
         self.assertIn('id="backToGames"',page)
@@ -63,10 +63,10 @@ class OfflineGamesTests(unittest.TestCase):
         self.assertIn('document.hidden',games)
         self.assertIn('clearInterval(clock)',games)
 
-    def test_v9514_version(self):
+    def test_version(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 39',gradle)
-        self.assertIn('versionName "9.5.14"',gradle)
-        self.assertIn('Version 9.5.14',(ROOT/'android/app/src/main/assets/browser.html').read_text())
+        self.assertIn('versionCode 40',gradle)
+        self.assertIn('versionName "9.5.15"',gradle)
+        self.assertIn('Version 9.5.15',(ROOT/'android/app/src/main/assets/browser.html').read_text())
 
 if __name__=='__main__':unittest.main()

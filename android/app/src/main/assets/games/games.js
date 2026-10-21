@@ -4,14 +4,14 @@
   const R = window.GameRules;
   const $ = id => document.getElementById(id);
   const KEY = 'shorts.arcade.v1.';
-  const names = {snake:'Snake', puzzle:'2048', ttt:'Tic-Tac-Toe', memory:'Memory Match', chess:'Chess', checkers:'Checkers'};
-  const descriptions = {snake:'ARCADE · SOLO',puzzle:'NUMBER PUZZLE · SOLO',ttt:'STRATEGY · VS COMPUTER',memory:'MEMORY · SOLO',chess:'STRATEGY · TWO PLAYERS',checkers:'CLASSIC · TWO PLAYERS'};
+  const names = {snake:'Snake', puzzle:'2048', ttt:'Tic-Tac-Toe', memory:'Memory Match', chess:'Chess', checkers:'Checkers', connect:'Connect Four', sudoku:'Sudoku'};
+  const descriptions = {snake:'ARCADE · SOLO',puzzle:'NUMBER PUZZLE · SOLO',ttt:'STRATEGY · VS COMPUTER',memory:'MEMORY · SOLO',chess:'STRATEGY · TWO PLAYERS',checkers:'CLASSIC · TWO PLAYERS',connect:'STRATEGY · SOLO OR FRIEND',sudoku:'NUMBER PUZZLE · SOLO'};
   const get = (name, fallback) => {try {const value=localStorage.getItem(KEY+name);return value===null?fallback:JSON.parse(value);}catch(_){return fallback;}};
   const set = (name, data) => {try{localStorage.setItem(KEY+name,JSON.stringify(data));}catch(_){notify('Unable to save progress: device storage is full or unavailable.');}};
   const safeNumber = name => Math.max(0,Number(get(name,0))||0);
   const make = (tag, className, text) => { const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el; };
   const button = (text, callback, style='control-button') => {const el=make('button',style,text);el.type='button';el.addEventListener('click',callback);return el;};
-  const area=$('gameArea'),controls=$('gameControls'),message=$('gameMessage'),scores=$('scoreStrip');
+  const area=$('gameArea'),controls=$('gameControls'),message=$('gameMessage'),scores=$('scoreStrip'),options=$('gameOptions');
   let active=null,state=null,selected=null,finished=false,notificationTimer=null,clock=null,timeout=null,previous2048=null;
   const side = turn => turn==='w'?'White':'Black';
   function notify(text){const el=$('toast');el.textContent=text;el.hidden=false;clearTimeout(notificationTimer);notificationTimer=setTimeout(()=>el.hidden=true,2500);}
@@ -21,6 +21,8 @@
     document.querySelector('[data-stats=puzzle]').textContent='Best '+safeNumber('puzzle.best');
     document.querySelector('[data-stats=ttt]').textContent='Wins '+safeNumber('ttt.wins');
     const best=safeNumber('memory.best');document.querySelector('[data-stats=memory]').textContent=best?'Best '+best+' moves':'Best —';
+    document.querySelector('[data-stats=connect]').textContent='Wins '+safeNumber('connect.wins');
+    const completed=safeNumber('sudoku.completed');document.querySelector('[data-stats=sudoku]').textContent=completed?completed+' solved':'Best —';
   }
   function setStats(entries){scores.replaceChildren(...entries.map(item=>scoreCard(item[0],item[1])));}
   function setHelp(text){$('gameHelp').textContent=text;}
@@ -42,17 +44,23 @@
     clearTimers();closeModal();active=name;selected=null;finished=false;previous2048=null;
     $('home').hidden=true;$('play').hidden=false;
     $('gameName').textContent=names[name];$('gameType').textContent=descriptions[name];
-    $('restart').textContent='↻ New game';area.replaceChildren();controls.replaceChildren();
-    window.scrollTo(0,0);
+    $('restart').textContent='↻ New game';area.replaceChildren();controls.replaceChildren();options.replaceChildren();
+    $('controlHint').textContent=['snake','puzzle'].includes(name)?'Swipe the board to play':'No internet needed';
+    window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
     if(name==='snake')initSnake();
     if(name==='puzzle')init2048();
     if(name==='ttt')initTtt();
     if(name==='memory')initMemory();
     if(name==='chess')initChess();
     if(name==='checkers')initCheckers();
+    if(name==='connect')initConnect();
+    if(name==='sudoku')initSudoku();
   }
   document.querySelectorAll('[data-game]').forEach(card=>card.addEventListener('click',()=>openGame(card.dataset.game)));
   $('backToGames').addEventListener('click',back);
+  $('helpButton').addEventListener('click',()=>modal(names[active]+' · How to play',$('gameHelp').textContent,[['Got it',()=>{}]],'❔'));
+  const chip=(label,callback,chosen=false)=>{const b=button(label,callback,'option-chip'+(chosen?' active':''));b.setAttribute('aria-pressed',String(chosen));return b;};
+  const settingRow=(title)=>{const r=make('div','setting-row');r.append(make('span','setting-title',title));options.append(r);return r;};
   $('restart').addEventListener('click',()=>{
     if(!active)return;
     const name=active;
@@ -62,6 +70,8 @@
     if(name==='chess'||name==='checkers'||name==='puzzle')set(name+'.save',null);
     if(name==='ttt')set('ttt.save',null);
     if(name==='memory')set('memory.save',null);
+    if(name==='connect')set('connect.save',null);
+    if(name==='sudoku')set('sudoku.save',null);
     openGame(name);
   }
   function touchSwipe(node,callback){let x=0,y=0;
@@ -76,30 +86,45 @@
   });
   document.addEventListener('visibilitychange',()=>{
     if(active==='snake'&&document.hidden){state.paused=true;clearInterval(clock);clock=null;showMessage('Paused · tap Resume to keep playing');updateSnakeControls();}
-    if(active==='memory'&&document.hidden){clearInterval(clock);clock=null;}
+    if(['memory','sudoku'].includes(active)&&document.hidden){clearInterval(clock);clock=null;}
     else if(active==='memory'&&!document.hidden&&state&&!state.done)startMemoryClock();
+    else if(active==='sudoku'&&!document.hidden&&state&&!state.done)startSudokuClock();
   });
 
   /* SNAKE */
   let snakeNodes=[];
+  const speedDelay={easy:240,normal:165,fast:105};
   function snakeStart(){const body=[[7,7],[7,6],[7,5]];return {body,direction:'right',next:'right',food:snakeFood(body),score:0,paused:true,over:false};}
   function snakeFood(body){const free=[];for(let r=0;r<16;r++)for(let c=0;c<16;c++)if(!body.some(p=>p[0]===r&&p[1]===c))free.push([r,c]);return free.length?free[Math.floor(Math.random()*free.length)]:null;}
-  function initSnake(){state=snakeStart();setHelp('Swipe across the board or use the arrow pad. Eat the red dots. Avoid the wall and your tail.');
+  function initSnake(){state=snakeStart();setHelp('Swipe up, down, left or right anywhere on the board to steer. Collect the pink dots to grow. Avoid the wall and your tail. Tap Pause to take a break. Optional arrows are under Controls.');
+    snakeOptions();
     setStats([['Score',0],['Best',safeNumber('snake.best')]]);showMessage('Tap Start to begin');
     const board=make('div','board snake-board');board.setAttribute('role','img');board.setAttribute('aria-label','Snake board');board.style.gridTemplateColumns='repeat(16,1fr)';
     snakeNodes=Array.from({length:256},()=>make('div','cell'));board.append(...snakeNodes);area.append(board);touchSwipe(board,steer);
     renderSnake();updateSnakeControls();
   }
   function steer(direction){if(active!=='snake'||state.over)return;const dirs={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};const a=dirs[direction],b=dirs[state.direction];if(a[0]===-b[0]&&a[1]===-b[1])return;state.next=direction;}
+  function snakeOptions(){
+    options.replaceChildren();const speed=settingRow('Speed');
+    for(const v of ['easy','normal','fast'])speed.append(chip(v[0].toUpperCase()+v.slice(1),()=>{
+      set('snake.speed',v);snakeOptions();if(active==='snake'&&!state.paused&&!state.over){clearInterval(clock);clock=setInterval(snakeTick,speedDelay[v]);}
+    },get('snake.speed','normal')===v));
+    const prefs=settingRow('Controls');
+    const arrows=!!get('snake.arrows',false);
+    prefs.append(chip(arrows?'Hide arrows':'Show arrows',()=>{set('snake.arrows',!arrows);snakeOptions();updateSnakeControls();},arrows));
+  }
   function updateSnakeControls(){
-    controls.replaceChildren();const pad=make('div','dpad');
-    for(const [d,label] of [['up','↑'],['left','←'],['down','↓'],['right','→']])pad.append(button(label,()=>steer(d),' '+d));
-    controls.append(pad);
+    controls.replaceChildren();
+    if(get('snake.arrows',false)){
+      const pad=make('div','dpad');
+      for(const [d,label] of [['up','↑'],['left','←'],['down','↓'],['right','→']])pad.append(button(label,()=>steer(d),' '+d));
+      controls.append(pad);
+    }
     const label=state.over?'Try again':state.paused?'▶ Start / Resume':'Ⅱ Pause';
     controls.append(button(label,()=>{
       if(state.over){openGame('snake');return;}
       state.paused=!state.paused;clearInterval(clock);clock=null;
-      if(!state.paused)clock=setInterval(snakeTick,160);
+      if(!state.paused)clock=setInterval(snakeTick,speedDelay[get('snake.speed','normal')]||165);
       showMessage(state.paused?'Paused':'Collect the red dots');updateSnakeControls();
     }));
   }
@@ -128,9 +153,21 @@
 
   /* 2048 */
   function valid2048(value){return value&&Array.isArray(value.board)&&value.board.length===16&&value.board.every(n=>Number.isInteger(n)&&n>=0)&&Number.isFinite(value.score);}
-  function init2048(){state=get('puzzle.save',null);if(!valid2048(state))state=R.new2048();setHelp('Swipe or tap a direction. Matching tiles join together. Reach 2048. Your board saves automatically.');showMessage('Join matching tiles to reach 2048');
-    render2048();controls.append(button('Undo',()=>{if(!previous2048)return;state=previous2048;previous2048=null;set('puzzle.save',state);render2048();}));
-    for(const [d,symbol] of [['left','←'],['up','↑'],['down','↓'],['right','→']])controls.append(button(symbol,()=>move2048(d)));
+  function init2048(){state=get('puzzle.save',null);if(!valid2048(state))state=R.new2048();
+    setHelp('Swipe in any direction on the tiles. Two matching tiles merge into one, doubling their value. Combine tiles to reach 2048. Undo reverses the last move; progress saves automatically.');
+    showMessage('Swipe to combine matching tiles');render2048();puzzleOptions();
+  }
+  function puzzleOptions(){
+    options.replaceChildren();const row=settingRow('Controls');const arrows=!!get('puzzle.arrows',false);
+    row.append(chip(arrows?'Hide arrows':'Show arrows',()=>{set('puzzle.arrows',!arrows);puzzleOptions();puzzleControls();},arrows));puzzleControls();
+  }
+  function puzzleControls(){
+    controls.replaceChildren(button('↶ Undo',()=>{if(!previous2048)return;state=previous2048;previous2048=null;set('puzzle.save',state);render2048();}));
+    if(get('puzzle.arrows',false)){
+      const pad=make('div','compact-pad');
+      for(const [d,symbol] of [['left','←'],['up','↑'],['down','↓'],['right','→']])pad.append(button(symbol,()=>move2048(d)));
+      controls.append(pad);
+    }
   }
   function move2048(d){if(active!=='puzzle'||finished)return;const result=R.slide2048(state,d);if(!result.moved)return;previous2048=state;state=result.state;set('puzzle.save',state);if(state.score>safeNumber('puzzle.best'))set('puzzle.best',state.score);render2048();
     if(result.over){finished=true;showMessage('No moves left');modal('No more moves','You scored '+state.score+'.',[['Try a new board',()=>resetGame('puzzle')],['Back to games',back,true]],'🧩');}
@@ -138,20 +175,59 @@
   }
   function render2048(){area.replaceChildren();const board=make('div','board puzzle-board');board.style.gridTemplateColumns='repeat(4,1fr)';for(const value of state.board){board.append(make('div','cell'+(value?' v'+value:''),value||''));}area.append(board);touchSwipe(board,move2048);setStats([['Score',state.score],['Best',Math.max(safeNumber('puzzle.best'),state.score)]]);}
 
-  /* TIC-TAC-TOE */
-  function initTtt(){state=get('ttt.save',null);if(!state||!Array.isArray(state.board)||state.board.length!==9||state.board.some(x=>!['','X','O'].includes(x)))state={board:Array(9).fill(''),finished:false};
-    setHelp('You play X and the computer plays O. Get three in a row to win. Scores stay on your device.');renderTtt();}
-  function playTtt(i){if(active!=='ttt'||state.finished||state.board[i])return;state.board[i]='X';
-    let result=R.tttResult(state.board);if(!result){const ai=R.tttCpu(state.board);if(ai>=0)state.board[ai]='O';result=R.tttResult(state.board);}
-    if(result){state.finished=true;if(result==='X')set('ttt.wins',safeNumber('ttt.wins')+1);if(result==='O')set('ttt.losses',safeNumber('ttt.losses')+1);if(result==='draw')set('ttt.draws',safeNumber('ttt.draws')+1);}
+  /* TIC-TAC-TOE: local friend mode, configurable CPU and X/O choice. */
+  const tttPrefs=()=>{const raw=get('ttt.prefs',{});return {mode:raw.mode==='friend'?'friend':'cpu',human:raw.human==='O'?'O':'X',level:['easy','normal','hard'].includes(raw.level)?raw.level:'normal'};};
+  function tttNew(){const prefs=tttPrefs();return {board:Array(9).fill(''),finished:false,turn:'X',...prefs};}
+  function initTtt(){state=get('ttt.save',null);
+    if(!state||!Array.isArray(state.board)||state.board.length!==9||state.board.some(x=>!['','X','O'].includes(x)))state=tttNew();
+    if(!['cpu','friend'].includes(state.mode))state=tttNew();
+    if(!['X','O'].includes(state.turn))state.turn=state.board.filter(Boolean).length%2?'O':'X';
+    setHelp('Get three Xs or Os in a row — horizontally, vertically or diagonally. Choose Play with Friend to take turns on one phone, or Computer to play against the device. Select X or O and set the computer difficulty. X moves first.');
+    tttOptions();renderTtt();if(state.mode==='cpu'&&state.turn!==state.human&&!state.finished)tttComputer();
+  }
+  function tttSetPrefs(patch){const prefs={...tttPrefs(),...patch};set('ttt.prefs',prefs);set('ttt.save',null);state=tttNew();tttOptions();renderTtt();if(state.mode==='cpu'&&state.turn!==state.human)tttComputer();}
+  function tttOptions(){options.replaceChildren();let row=settingRow('Play');
+    row.append(chip('Computer',()=>tttSetPrefs({mode:'cpu'}),state.mode==='cpu'));
+    row.append(chip('Friend',()=>tttSetPrefs({mode:'friend'}),state.mode==='friend'));
+    if(state.mode==='cpu'){
+      row=settingRow('Your symbol');for(const symbol of ['X','O'])row.append(chip(symbol,()=>tttSetPrefs({human:symbol}),state.human===symbol));
+      row=settingRow('Difficulty');for(const level of ['easy','normal','hard'])row.append(chip(level[0].toUpperCase()+level.slice(1),()=>tttSetPrefs({level}),state.level===level));
+    }
+  }
+  function tttComputer(){
+    if(active!=='ttt'||state.mode!=='cpu'||state.finished||state.turn===state.human)return;
+    const ai=state.human==='X'?'O':'X',index=R.tttCpuMove(state.board,ai,state.level);
+    if(index>=0){state.board[index]=ai;state.turn=state.human;finishTtt();}
+  }
+  function playTtt(i){
+    if(active!=='ttt'||state.finished||state.board[i]||(state.mode==='cpu'&&state.turn!==state.human))return;
+    state.board[i]=state.turn;state.turn=state.turn==='X'?'O':'X';
+    if(finishTtt())return;
+    if(state.mode==='cpu')tttComputer();else{set('ttt.save',state);renderTtt();}
+  }
+  function finishTtt(){const result=R.tttResult(state.board);
+    if(result){state.finished=true;
+      if(state.mode==='cpu'){
+        if(result===state.human)set('ttt.wins',safeNumber('ttt.wins')+1);
+        else if(result==='draw')set('ttt.draws',safeNumber('ttt.draws')+1);
+        else set('ttt.losses',safeNumber('ttt.losses')+1);
+      }else if(result==='draw')set('ttt.friend.draws',safeNumber('ttt.friend.draws')+1);
+      else set('ttt.friend.'+result,safeNumber('ttt.friend.'+result)+1);
+    }
     set('ttt.save',state);renderTtt();
-    if(result)modal(result==='X'?'You win!':result==='O'?'Computer wins':'It’s a draw',result==='draw'?'Good match. Play another round?':'Ready for another round?',[['Play again',()=>resetGame('ttt')],['Game library',back,true]],result==='X'?'🏆':'✦');
+    if(result){const title=result==='draw'?'Draw!':state.mode==='friend'?result+' wins!':result===state.human?'You win!':'Computer wins';
+      modal(title,'Ready for another round?',[['Play again',()=>resetGame('ttt')],['Game library',back,true]],result==='draw'?'✦':'🏆');
+    }
+    return !!result;
   }
   function renderTtt(){area.replaceChildren();const board=make('div','board ttt-board');
     board.style.gridTemplateColumns='repeat(3,1fr)';const result=R.tttResult(state.board);
-    state.board.forEach((v,i)=>{const cell=button(v,()=>playTtt(i),v?v.toLowerCase():'');cell.setAttribute('aria-label','Cell '+(i+1)+(v?' '+v:''));if(result&&result!=='draw')for(const line of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(line.every(k=>state.board[k]===result)&&line.includes(i))cell.classList.add('win-cell');board.append(cell);});area.append(board);
-    setStats([['Your wins',safeNumber('ttt.wins')],['Draws',safeNumber('ttt.draws')],['CPU wins',safeNumber('ttt.losses')]]);
-    showMessage(result?(result==='draw'?'Draw':result==='X'?'You win!':'Computer wins'):'Your turn · X');controls.replaceChildren();
+    state.board.forEach((v,i)=>{const cell=button(v,()=>playTtt(i),v?v.toLowerCase():'');cell.setAttribute('aria-label','Cell '+(i+1)+(v?' '+v:''));
+      if(result&&result!=='draw')for(const line of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(line.every(k=>state.board[k]===result)&&line.includes(i))cell.classList.add('win-cell');board.append(cell);});area.append(board);
+    if(state.mode==='friend')setStats([['X wins',safeNumber('ttt.friend.X')],['Draws',safeNumber('ttt.friend.draws')],['O wins',safeNumber('ttt.friend.O')]]);
+    else setStats([['Your wins',safeNumber('ttt.wins')],['Draws',safeNumber('ttt.draws')],['CPU wins',safeNumber('ttt.losses')]]);
+    showMessage(result?(result==='draw'?'Draw':state.mode==='friend'?result+' wins!':result===state.human?'You win!':'Computer wins'):(state.mode==='friend'?'Player '+state.turn+' to move':state.turn===state.human?'Your turn · '+state.human:'Computer thinking…'));
+    controls.replaceChildren();
   }
 
   /* MEMORY MATCH */
@@ -195,7 +271,7 @@
     }
     area.append(board);const status=R.chessStatus(state);setStats([['Turn',side(state.turn)],['Move',Math.floor((state.ply||0)/2)+1],['State',status==='checkmate'?'Mate':status==='stalemate'?'Draw':status==='check'?'Check':'Playing']]);
     showMessage(status==='check'?'Check! '+side(state.turn)+' to move':status==='checkmate'?'Checkmate · '+side(state.turn==='w'?'b':'w')+' wins':status==='stalemate'?'Draw by stalemate':side(state.turn)+' to move');
-    controls.replaceChildren(button('How to play',()=>modal('Chess · rules','White starts. Players take turns on one device. The game prevents moves that leave your king in check. Pawns automatically become queens. Threefold repetition, 50-move and insufficient-material draws are not detected.',[['Got it',()=>{}]],'♞')));
+    controls.replaceChildren();
   }
 
   /* CHECKERS */
@@ -220,7 +296,141 @@
     const count=who=>state.board.flat().filter(piece=>piece&&piece.toLowerCase()===who).length;
     setStats([['Turn',state.winner?'Finished':side(state.turn)],['White',count('w')],['Black',count('b')]]);
     showMessage(state.winner?side(state.winner)+' wins':state.forced?'Jump again · same piece':side(state.turn)+' to move');
-    controls.replaceChildren(button('How to play',()=>modal('Checkers · rules','White moves first. Ordinary pieces move and capture forward diagonally. Captures are required; complete every jump with the same piece. Kings move and capture both ways. Crowning ends that turn.',[['Got it',()=>{}]],'⛀')));
+    controls.replaceChildren();
   }
+  /* CONNECT FOUR: instant local friend play or lightweight device opponent. */
+  const connectMode=()=>get('connect.mode','cpu')==='friend'?'friend':'cpu';
+  function initConnect(){state=get('connect.save',null);
+    if(!state||!Array.isArray(state.board)||state.board.length!==42||state.board.some(v=>!['','R','Y'].includes(v))||!['R','Y'].includes(state.turn))state={...R.newConnect4(),mode:connectMode()};
+    setHelp('Drop a disc by tapping a column. The first player to connect four discs horizontally, vertically or diagonally wins. Red moves first. Choose Computer or Friend; with a friend, take turns on the same phone.');
+    connectOptions();renderConnect();
+    if(state.mode==='cpu'&&state.turn==='Y'&&!state.winner)connectComputer();
+  }
+  function connectOptions(){options.replaceChildren();const row=settingRow('Play');
+    for(const [id,title] of [['cpu','Computer'],['friend','Friend']])row.append(chip(title,()=>{
+      if(state.mode===id)return;
+      modal('Change opponent?','Starting a new match will reset the board.',[['Cancel',()=>{},true],['Change',()=>{
+        set('connect.mode',id);set('connect.save',null);state={...R.newConnect4(),mode:id};connectOptions();renderConnect();
+      }]],'🔴');
+    },state.mode===id));
+  }
+  function connectComputer(){if(active!=='connect'||state.winner||state.mode!=='cpu'||state.turn!=='Y')return;
+    const col=R.c4Cpu(state.board);if(col>=0)dropConnect(col);
+  }
+  function dropConnect(col){if(state.winner)return;
+    const next=R.c4Drop(state.board,col,state.turn);if(!next)return;
+    const played=state.turn;state.board=next;state.turn=played==='R'?'Y':'R';state.moves++;
+    state.winner=R.c4Result(state.board);
+    if(state.winner){
+      if(state.mode==='cpu'&&state.winner==='R')set('connect.wins',safeNumber('connect.wins')+1);
+      else if(state.mode==='cpu'&&state.winner==='Y')set('connect.losses',safeNumber('connect.losses')+1);
+      else if(state.mode==='friend'&&['R','Y'].includes(state.winner))set('connect.friend.'+state.winner,safeNumber('connect.friend.'+state.winner)+1);
+      else if(state.winner==='draw')set('connect.draws',safeNumber('connect.draws')+1);
+    }
+    set('connect.save',state);renderConnect();
+    if(state.winner){const title=state.winner==='draw'?'A draw!':state.mode==='cpu'?(state.winner==='R'?'You win!':'Computer wins'):state.winner==='R'?'Red wins!':'Yellow wins!';
+      modal(title,'Nice match!',[['Play again',()=>resetGame('connect')],['Game library',back,true]],'🏆');
+    }
+  }
+  function tapConnect(col){if(active!=='connect'||state.winner||(state.mode==='cpu'&&state.turn==='Y'))return;
+    dropConnect(col);if(!state.winner&&state.mode==='cpu')connectComputer();
+  }
+  function renderConnect(){area.replaceChildren();const board=make('div','board connect-board');
+    for(let col=0;col<7;col++){
+      const top=button('↓',()=>tapConnect(col),'column-target');
+      top.setAttribute('aria-label','Drop in column '+(col+1));board.append(top);
+    }
+    for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+      const v=state.board[r*7+c];const cell=button('',()=>tapConnect(c),'connect-hole');
+      cell.setAttribute('aria-label','Row '+(r+1)+', column '+(c+1)+(v?' '+(v==='R'?'Red':'Yellow'):''));
+      cell.append(make('span','disc '+(v==='R'?'red':v==='Y'?'yellow':'')));board.append(cell);
+    }
+    area.append(board);
+    if(state.mode==='cpu')setStats([['Your wins',safeNumber('connect.wins')],['Draws',safeNumber('connect.draws')],['CPU wins',safeNumber('connect.losses')]]);
+    else setStats([['Red wins',safeNumber('connect.friend.R')],['Draws',safeNumber('connect.draws')],['Yellow wins',safeNumber('connect.friend.Y')]]);
+    showMessage(state.winner?(state.winner==='draw'?'Match drawn':(state.winner==='R'?'Red':'Yellow')+' connected four!'):(state.mode==='cpu'?(state.turn==='R'?'Your turn · Red':'Computer turn · Yellow'):(state.turn==='R'?'Red':'Yellow')+' to move'));
+    controls.replaceChildren();
+  }
+
+  /* SUDOKU: bundled puzzles, three levels, pencil marks, hints and auto-save. */
+  const sudokuDifficulty=()=>['easy','medium','hard'].includes(get('sudoku.diff','easy'))?get('sudoku.diff','easy'):'easy';
+  let sudokuIndex=null;
+  function newSudoku(){const level=sudokuDifficulty(),puzzles=window.ShortsSudokuPuzzles[level];
+    const index=Math.floor(Math.random()*puzzles.length),puzzle=puzzles[index];
+    return {difficulty:level,puzzle:puzzle.puzzle,solution:puzzle.solution,
+      board:[...puzzle.puzzle].map(Number),givens:[...puzzle.puzzle].map(n=>n!=='0'),
+      notes:Array.from({length:81},()=>[]),seconds:0,hints:0,selected:puzzle.puzzle.indexOf('0'),notesMode:false,done:false};
+  }
+  function validSudoku(s){const bank=window.ShortsSudokuPuzzles[s&&s.difficulty];
+    return !!(s&&bank&&bank.some(x=>x.puzzle===s.puzzle&&x.solution===s.solution)&&
+      Array.isArray(s.board)&&s.board.length===81&&s.board.every(v=>Number.isInteger(v)&&v>=0&&v<=9)&&
+      Array.isArray(s.givens)&&s.givens.length===81&&Array.isArray(s.notes)&&s.notes.length===81);
+  }
+  function initSudoku(){state=get('sudoku.save',null);if(!validSudoku(state)||state.done)state=newSudoku();
+    setHelp('Fill every row, column and 3×3 box with digits 1–9, without repeating a digit. Tap an empty square, then tap a number. Notes adds possible candidates; Erase clears a square. Hint fills one answer. Progress saves on your phone.');
+    sudokuOptions();renderSudoku();startSudokuClock();
+  }
+  function startSudokuClock(){if(clock||active!=='sudoku'||state.done)return;
+    clock=setInterval(()=>{if(active!=='sudoku'||state.done)return;state.seconds=(state.seconds||0)+1;set('sudoku.save',state);renderSudokuStats();},1000);
+  }
+  function sudokuOptions(){options.replaceChildren();const row=settingRow('Difficulty');
+    for(const diff of ['easy','medium','hard'])row.append(chip(diff[0].toUpperCase()+diff.slice(1),()=>{
+      if(state.difficulty===diff)return;
+      modal('Change difficulty?','Your current Sudoku will be replaced.',[['Keep playing',()=>{},true],['Switch',()=>{
+        set('sudoku.diff',diff);set('sudoku.save',null);clearTimers();state=newSudoku();sudokuOptions();renderSudoku();startSudokuClock();
+      }]],'🔢');
+    },state.difficulty===diff));
+  }
+  function sudokuSelect(index){state.selected=index;set('sudoku.save',state);renderSudoku();}
+  function sudokuInput(number){if(state.done||!Number.isInteger(state.selected)||state.selected<0||state.selected>=81||state.givens[state.selected])return;
+    const i=state.selected;
+    if(state.notesMode&&number){const setNotes=new Set(state.notes[i]);if(setNotes.has(number))setNotes.delete(number);else setNotes.add(number);
+      state.notes[i]=[...setNotes].sort((a,b)=>a-b);
+    }else{
+      state.board[i]=number;state.notes[i]=[];
+      if(number){for(let j=0;j<81;j++)if(j!==i)state.notes[j]=state.notes[j].filter(v=>v!==number||(!(Math.floor(j/9)===Math.floor(i/9)||j%9===i%9||Math.floor(j/27)===Math.floor(i/27)&&Math.floor(j%9/3)===Math.floor(i%9/3))));}
+    }
+    set('sudoku.save',state);sudokuCheck();renderSudoku();
+  }
+  function sudokuHint(){if(state.done)return;
+    let i=state.selected;
+    if(!Number.isInteger(i)||i<0||i>80||state.givens[i]||state.board[i]===Number(state.solution[i]))i=state.board.findIndex((v,j)=>!state.givens[j]&&v!==Number(state.solution[j]));
+    if(i<0)return;
+    state.board[i]=Number(state.solution[i]);state.notes[i]=[];state.selected=i;state.hints++;
+    state.notesMode=false;set('sudoku.save',state);sudokuCheck();renderSudoku();
+  }
+  function sudokuCheck(){if(!R.sudokuFinished(state.board,[...state.solution].map(Number)))return;
+    state.done=true;clearTimers();set('sudoku.save',state);
+    const bestKey='sudoku.best.'+state.difficulty,best=safeNumber(bestKey);
+    if(!best||state.seconds<best)set(bestKey,state.seconds);
+    set('sudoku.completed',safeNumber('sudoku.completed')+1);
+    modal('Sudoku completed!','Solved '+state.difficulty+' in '+formatDuration(state.seconds)+'. Hints used: '+state.hints+'.',
+      [['New puzzle',()=>resetGame('sudoku')],['Games library',back,true]],'🏆');
+  }
+  function formatDuration(seconds){const s=Math.max(0,Number(seconds)||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+  function renderSudokuStats(){if(active!=='sudoku')return;setStats([['Time',formatDuration(state.seconds)],['Hints',state.hints],['Best',safeNumber('sudoku.best.'+state.difficulty)?formatDuration(safeNumber('sudoku.best.'+state.difficulty)):'—']]);}
+  function renderSudoku(){area.replaceChildren();const board=make('div','board sudoku-board');
+    for(let i=0;i<81;i++){
+      const value=state.board[i],isGiven=state.givens[i],cell=button('',()=>sudokuSelect(i),'sudoku-cell');
+      cell.setAttribute('aria-label','Row '+(Math.floor(i/9)+1)+' column '+(i%9+1)+(value?' '+value:' empty')+(isGiven?' fixed':''));
+      if(isGiven)cell.classList.add('given');
+      if(i===state.selected)cell.classList.add('active');
+      if(state.selected>=0&&(Math.floor(i/9)===Math.floor(state.selected/9)||i%9===state.selected%9||Math.floor(i/27)===Math.floor(state.selected/27)&&Math.floor(i%9/3)===Math.floor(state.selected%9/3)))cell.classList.add('related');
+      if(state.selected>=0&&value&&state.board[state.selected]===value)cell.classList.add('same-digit');
+      if(i%9===2||i%9===5)cell.classList.add('box-right');
+      if(Math.floor(i/9)===2||Math.floor(i/9)===5)cell.classList.add('box-bottom');
+      if(value){cell.textContent=String(value);if(!R.sudokuAllowed(state.board,i,value))cell.classList.add('conflict');}
+      else if(state.notes[i]&&state.notes[i].length){const notes=make('span','pencil-notes');for(let n=1;n<=9;n++)notes.append(make('span','',state.notes[i].includes(n)?n:''));cell.append(notes);}
+      board.append(cell);
+    }
+    area.append(board);renderSudokuStats();showMessage(state.done?'Solved!':'Every row, column and box needs 1–9');
+    controls.replaceChildren();const tray=make('div','number-tray');for(let n=1;n<=9;n++)tray.append(button(n,()=>sudokuInput(n),'number-button'));controls.append(tray);
+    const tools=make('div','sudoku-tools');
+    tools.append(chip('✎ Notes '+(state.notesMode?'ON':'OFF'),()=>{state.notesMode=!state.notesMode;set('sudoku.save',state);renderSudoku();},state.notesMode));
+    tools.append(button('⌫ Erase',()=>sudokuInput(0)));
+    tools.append(button('✦ Hint',sudokuHint));controls.append(tools);
+  }
+
+
   stats();
 })();
