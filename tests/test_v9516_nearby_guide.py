@@ -16,9 +16,9 @@ TRANSFER = (APP/'NearbyTransferActivity.java').read_text()
 class NearbyGuideTests(unittest.TestCase):
     def test_release_number(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 43',gradle)
-        self.assertIn('versionName "9.5.18"',gradle)
-        self.assertIn('Version 9.5.18', HTML)
+        self.assertIn('versionCode 44',gradle)
+        self.assertIn('versionName "9.5.19"',gradle)
+        self.assertIn('Version 9.5.19', HTML)
     def test_transfer_activity_registered_not_exported(self):
         root=ET.fromstring((SRC/'AndroidManifest.xml').read_text())
         ns='{http://schemas.android.com/apk/res/android}'

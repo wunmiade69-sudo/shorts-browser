@@ -22,6 +22,7 @@ import android.os.Environment;
 import android.os.Message;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -48,6 +49,7 @@ import android.widget.LinearLayout;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ProgressBar;
 
 import androidx.webkit.WebViewAssetLoader;
 
@@ -87,6 +89,7 @@ public class MainActivity extends Activity {
     // Settings lives in a trusted local WebView panel, but is not a browser page.
     private final java.util.WeakHashMap<WebView, Boolean> settingsOpenInTabs = new java.util.WeakHashMap<>();
     private LinearLayout webContainer;
+    private ProgressBar pageLoadingIndicator;
     private EditText addressInput;
     private TextView tabCountBadge;
     private final ArrayList<WebView> webTabs = new ArrayList<>();
@@ -135,6 +138,12 @@ public class MainActivity extends Activity {
         }
         root.addView(browserBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+        // Thin native progress line: visible during network navigation and refresh.
+        pageLoadingIndicator = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        pageLoadingIndicator.setIndeterminate(true);
+        pageLoadingIndicator.setIndeterminateTintList(ColorStateList.valueOf(Color.rgb(221, 176, 83)));
+        pageLoadingIndicator.setVisibility(View.GONE);
+        root.addView(pageLoadingIndicator, new LinearLayout.LayoutParams(-1, dp(3)));
 
         // Always-visible browser navigation, including on narrower phones.
         addBrowserButton(navigationHost, R.drawable.ic_nav_back, "Back", false,
@@ -235,6 +244,47 @@ public class MainActivity extends Activity {
         catch (Exception problem) { toast("Open Android Settings, then Apps → Default apps → Browser."); }
     }
 
+    /** WebView gesture fallback for network errors. No extra SDK dependency. */
+    private void installWebPullToRefresh(WebView page) {
+        final float[] startX = {0f}, startY = {0f};
+        final boolean[] eligible = {false};
+        final long[] lastRefresh = {0L};
+        page.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    startX[0] = event.getX();
+                    startY[0] = event.getY();
+                    Uri target = safeUri(page.getUrl());
+                    eligible[0] = page.getScrollY() <= dp(3) && target != null
+                            && isHttpPage(target) && !isTrustedAppPage(target.toString());
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    eligible[0] = false;
+                    break;
+                case MotionEvent.ACTION_UP:
+                    if (eligible[0] && page == webView && fullScreenView == null) {
+                        float dx = event.getX() - startX[0];
+                        float dy = event.getY() - startY[0];
+                        long now = android.os.SystemClock.elapsedRealtime();
+                        if (dy > dp(105) && Math.abs(dx) < dy * .55f
+                                && page.getScrollY() <= dp(3) && now - lastRefresh[0] > 1200L) {
+                            lastRefresh[0] = now;
+                            page.reload();
+                            toast("Refreshing page…");
+                            return true;
+                        }
+                    }
+                    eligible[0] = false;
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    eligible[0] = false;
+                    break;
+                default: break;
+            }
+            return false;
+        });
+    }
+
     private WebView createConfiguredWebView() {
         WebView view = new WebView(this);
         view.setBackgroundColor(Color.rgb(15, 17, 21));
@@ -286,7 +336,15 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Downward pull at the top of a real web page reloads it. Browser home,
+        // Settings, horizontal gestures, and ordinary page scrolling are untouched.
+        installWebPullToRefresh(view);
         view.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView source, String url, Bitmap favicon) {
+                if (source == webView && pageLoadingIndicator != null)
+                    pageLoadingIndicator.setVisibility(View.VISIBLE);
+            }
+
             @Override public WebResourceResponse shouldInterceptRequest(WebView source, WebResourceRequest request) {
                 return assetLoader.shouldInterceptRequest(request.getUrl());
             }
@@ -333,6 +391,8 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView source, String url) {
                 super.onPageFinished(source, url);
+                if (source == webView && pageLoadingIndicator != null)
+                    pageLoadingIndicator.setVisibility(View.GONE);
                 updateTabLabel(source);
                 saveTabSessions();
                 Uri uri = safeUri(url);
@@ -355,7 +415,11 @@ public class MainActivity extends Activity {
                 }
             }
             @Override public void onReceivedError(WebView source, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) toast("This page couldn't be loaded. Check the connection and try again.");
+                if (request.isForMainFrame()) {
+                    if (source == webView && pageLoadingIndicator != null)
+                        pageLoadingIndicator.setVisibility(View.GONE);
+                    toast("Can't load page. Reconnect, then pull down to retry.");
+                }
             }
         });
 
@@ -805,6 +869,7 @@ public class MainActivity extends Activity {
         activeTabIndex = index;
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
+        if (pageLoadingIndicator != null) pageLoadingIndicator.setVisibility(View.GONE);
         saveTabSessions();
         updateTabCountBadge();
         setBrowserChromeVisible(!Boolean.TRUE.equals(settingsOpenInTabs.get(webView)));

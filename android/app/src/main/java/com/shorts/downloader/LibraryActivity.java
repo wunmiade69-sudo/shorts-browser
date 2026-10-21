@@ -1427,23 +1427,41 @@ public class LibraryActivity extends Activity {
     private void addMediaDateHeading(String day, long dateSeconds) {
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text(day, 12, muted, true);
-        heading.addView(title, new LinearLayout.LayoutParams(0, dp(37), 1f));
+        heading.setPadding(dp(12), 0, dp(8), 0);
+        heading.setBackground(round(card2, line, 12));
+        TextView title = text(day, 12, ink, true);
+        title.setLetterSpacing(0.025f);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        TextView select = text("☐", 19, gold, false);
-        select.setGravity(Gravity.CENTER);
-        select.setContentDescription("Select all files from " + day);
-        select.setOnClickListener(v -> {
-            selectingMedia = true;
-            java.text.SimpleDateFormat format = new java.text.SimpleDateFormat("yyyyMMdd", Locale.ROOT);
-            String pickedDay = format.format(new java.util.Date(dateSeconds * 1000L));
-            for (MediaRow row : displayedMedia)
-                if (row.dateAdded > 0 && pickedDay.equals(format.format(new java.util.Date(row.dateAdded * 1000L))))
-                    selectedMedia.add(row.uri.toString());
-            renderItemsOnly();
-        });
-        heading.addView(select, new LinearLayout.LayoutParams(dp(43), dp(37)));
-        content.addView(heading, new LinearLayout.LayoutParams(-1, dp(42)));
+        heading.addView(title, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        // Date-group checkboxes should only appear after the user chooses Select
+        // or Select all from the menu. The normal library is a clean browse view.
+        if (selectingMedia) {
+            java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyyMMdd", Locale.ROOT);
+            String groupDay = fmt.format(new java.util.Date(dateSeconds * 1000L));
+            ArrayList<MediaRow> group = new ArrayList<>();
+            for (MediaRow row : displayedMedia) {
+                if (row.dateAdded > 0 && groupDay.equals(fmt.format(new java.util.Date(row.dateAdded * 1000L))))
+                    group.add(row);
+            }
+            boolean allChosen = !group.isEmpty();
+            for (MediaRow row : group) if (!selectedMedia.contains(row.uri.toString())) allChosen = false;
+            TextView select = text(allChosen ? "☑" : "☐", 21, gold, true);
+            select.setGravity(Gravity.CENTER);
+            select.setContentDescription((allChosen ? "Deselect" : "Select") + " all files from " + day);
+            select.setOnClickListener(v -> {
+                boolean entireGroupChosen = true;
+                for (MediaRow row : group) if (!selectedMedia.contains(row.uri.toString())) entireGroupChosen = false;
+                for (MediaRow row : group) {
+                    if (entireGroupChosen) selectedMedia.remove(row.uri.toString());
+                    else selectedMedia.add(row.uri.toString());
+                }
+                renderItemsOnly();
+            });
+            heading.addView(select, new LinearLayout.LayoutParams(dp(42), dp(40)));
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(42));
+        lp.setMargins(0, dp(6), 0, dp(9));
+        content.addView(heading, lp);
     }
 
     private void addMediaRow(MediaRow row, String kind) {
@@ -1468,6 +1486,7 @@ public class LibraryActivity extends Activity {
         item.addView(details, detailParams);
         TextView options = text(selectingMedia ? (selectedMedia.contains(row.uri.toString()) ? "☑" : "☐") : "⋮", 24, ink, false);
         options.setGravity(Gravity.CENTER);
+        options.setBackground(round(card2, line, 10));
         options.setContentDescription("File options for " + row.name);
         item.addView(options, new LinearLayout.LayoutParams(dp(38), dp(48)));
         options.setOnClickListener(v -> {

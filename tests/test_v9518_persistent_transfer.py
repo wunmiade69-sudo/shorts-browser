@@ -47,6 +47,13 @@ class PersistentTransferTests(unittest.TestCase):
         self.assertIn('new android.app.AlertDialog.Builder',PRIVATE)
         self.assertIn('"intent".equals(scheme)',BROWSER)
 
+    def test_transfer_dialog_has_no_removed_screen_callback(self):
+        # v9.5.18 removed the former one-shot progress screen. Keep the error
+        # dialog informational; accepting it must not navigate or end a session.
+        self.assertNotIn('showSendReady(', ACTIVITY)
+        self.assertNotIn('"progress".equals(mode)', ACTIVITY)
+        self.assertIn('.setPositiveButton("OK",null).show();', ACTIVITY)
+
     def test_jvm_multiple_and_simultaneous_batches(self):
         with tempfile.TemporaryDirectory() as folder:
             sources=[APP/'TransferWire.java',APP/'TransferSession.java',ROOT/'tests/java/TransferSessionTest.java']
