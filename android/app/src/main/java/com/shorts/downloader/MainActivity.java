@@ -1156,7 +1156,7 @@ public class MainActivity extends Activity {
             ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
             if (found.isEmpty()) {
                 new AlertDialog.Builder(this).setTitle("No direct downloads found")
-                        .setMessage("No direct file link was exposed on this page. Try the website's Download/Save button, or paste a direct file link it provides. Streaming-only and protected media cannot be saved this way.")
+                        .setMessage("This page doesn't expose a direct downloadable file. For a legal video, open its source website and tap its Download/Save button, then check the Videos category. Streaming-only and protected media cannot be saved this way.")
                         .setPositiveButton("Paste file link", (d, w) -> showDirectDownloadPrompt())
                         .setNegativeButton("Close", null).show();
                 return;
@@ -1172,7 +1172,7 @@ public class MainActivity extends Activity {
     private String downloadLinkCategory(PageMediaScanner.Entry entry) {
         String mime = entry.mime == null ? "" : entry.mime.toLowerCase(java.util.Locale.ROOT);
         String path = safeUri(entry.url) == null ? "" : lower(safeUri(entry.url).getPath());
-        if (mime.startsWith("video/") || path.matches(".*\\.(mp4|m4v|webm|mov)$")) return "VIDEO";
+        if (mime.startsWith("video/") || path.matches(".*\\.(mp4|m4v|webm|mov|mkv|avi|3gp)$")) return "VIDEO";
         if (mime.startsWith("audio/") || path.matches(".*\\.(mp3|m4a|aac|ogg|wav|flac)$")) return "AUDIO";
         if (mime.equals("application/pdf") || path.endsWith(".pdf")) return "PDF";
         if (path.endsWith(".zip")) return "ARCHIVE";
@@ -1231,7 +1231,46 @@ public class MainActivity extends Activity {
         selectAll.setTextColor(WHITE);
         selectAll.setButtonTintList(ColorStateList.valueOf(GOLD));
         sheet.addView(selectAll, new LinearLayout.LayoutParams(-1, dp(48)));
-
+        // Filter the website's offered direct links by media type, including videos.
+        LinearLayout typeTabs = new LinearLayout(this);
+        typeTabs.setGravity(Gravity.CENTER_VERTICAL);
+        typeTabs.setPadding(0, 0, 0, dp(10));
+        final TextView noTypeMatches = sheetText("No direct files of this type were found on this page.", 11, MUTED);
+        noTypeMatches.setVisibility(View.GONE);
+        final ArrayList<TextView> typeButtons = new ArrayList<>();
+        final ArrayList<CheckBox> filteredRows = new ArrayList<>();
+        for (String category : new String[]{"All", "Videos", "Music", "Files"}) {
+            TextView tab = sheetText(category, 12, "All".equals(category) ? PANEL : WHITE);
+            tab.setGravity(Gravity.CENTER);
+            tab.setBackground(panelShape("All".equals(category) ? GOLD : Color.rgb(37, 43, 56), 11));
+            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(37), 1f);
+            tabParams.rightMargin = dp(5);
+            typeTabs.addView(tab, tabParams); typeButtons.add(tab);
+            tab.setOnClickListener(v -> {
+                currentType[0] = category;
+                String[] categories = {"All", "Videos", "Music", "Files"};
+                for (int j=0; j<typeButtons.size(); j++) {
+                    TextView button = typeButtons.get(j);
+                    boolean active = categories[j].equals(category);
+                    button.setBackground(panelShape(active ? GOLD : Color.rgb(37, 43, 56), 11));
+                    button.setTextColor(active ? PANEL : WHITE);
+                }
+                int matchCount = 0;
+                for (int j=0; j<filteredRows.size(); j++) {
+                    String kind = downloadLinkCategory(entries.get(j));
+                    boolean shown = "All".equals(category)
+                            || "Videos".equals(category) && "VIDEO".equals(kind)
+                            || "Music".equals(category) && "AUDIO".equals(kind)
+                            || "Files".equals(category) && !"VIDEO".equals(kind) && !"AUDIO".equals(kind);
+                    filteredRows.get(j).setVisibility(shown ? View.VISIBLE : View.GONE);
+                    if (shown) matchCount++;
+                }
+                noTypeMatches.setVisibility(matchCount == 0 ? View.VISIBLE : View.GONE);
+                selectAll.setChecked(false);
+            });
+        }
+        sheet.addView(typeTabs);
+        sheet.addView(noTypeMatches);
         ScrollView scrolling = new ScrollView(this);
         scrolling.setFillViewport(false);
         scrolling.setVerticalScrollBarEnabled(false);
@@ -1271,13 +1310,14 @@ public class MainActivity extends Activity {
             itemParams.setMargins(0, 0, 0, dp(8));
             fileList.addView(checkbox, itemParams);
             checkboxes.add(checkbox);
+            filteredRows.add(checkbox);
             checkbox.setOnCheckedChangeListener((view, isChecked) -> {
                 selected[position] = isChecked;
                 refresh.run();
             });
         }
         selectAll.setOnCheckedChangeListener((view, checked) -> {
-            for (CheckBox checkbox : checkboxes) checkbox.setChecked(checked);
+            for (CheckBox checkbox : checkboxes) if (checkbox.getVisibility() == View.VISIBLE) checkbox.setChecked(checked);
             refresh.run();
         });
         refresh.run();
@@ -1403,12 +1443,6 @@ public class MainActivity extends Activity {
             toast("This isn't a supported direct file link.");
             return false;
         }
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
-                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_STORAGE);
-            toast("Allow storage access, then tap the download link again.");
-            return false;
-        }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
         }
@@ -1416,6 +1450,19 @@ public class MainActivity extends Activity {
             String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
             name = name.replaceAll("[\\\\/\\r\\n\\t]", "_").trim();
             if (name.isEmpty() || ".".equals(name) || "..".equals(name)) name = "download";
+            String directReferer = (pageUrl != null && isHttpPage(safeUri(pageUrl)) && !isTrustedAppPage(pageUrl))
+                    ? pageUrl : "";
+            if (ManagedDownloadService.enqueue(this, name, url, userAgent, mimeType, directReferer)) {
+                toast("Download started. Open Downloads to pause or share files.");
+                return true;
+            }
+            toast("Unable to queue managed download; trying Android downloads.");
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
+                    && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_STORAGE);
+                toast("Allow storage access, then try this file again.");
+                return false;
+            }
             DownloadManager.Request request = new DownloadManager.Request(uri);
             request.setTitle(name);
             request.setDescription("Downloading with Shorts Browser");

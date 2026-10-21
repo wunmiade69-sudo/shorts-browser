@@ -16,7 +16,7 @@ final class PageMediaScanner {
     static final String JS = ""
             + "(function(){"
             + "  var out=[],seen=Object.create(null);"
-            + "  var file=/\\.(mp4|m4v|webm|mov|mp3|m4a|aac|ogg|wav|flac|pdf|epub|zip)(?:$|[?#])/i;"
+            + "  var file=/\\.(mp4|m4v|webm|mov|mkv|avi|3gp|mp3|m4a|aac|ogg|wav|flac|pdf|epub|zip)(?:$|[?#])/i;"
             + "  var playlist=/\\.(m3u8|mpd)(?:$|[?#])/i;"
             + "  function isDownloadAction(el){"
             + "    var text=[el.getAttribute(\"aria-label\"),el.getAttribute(\"title\"),el.textContent,el.getAttribute(\"class\")].join(\" \");"
@@ -79,7 +79,7 @@ final class PageMediaScanner {
                 String normalized = path == null ? "" : path.toLowerCase(Locale.ROOT);
                 // Never treat playlist manifests as directly downloadable video files.
                 if (normalized.matches(".*\\.(m3u8|mpd)$")) continue;
-                boolean directExtension = normalized.matches(".*\\.(mp4|m4v|webm|mov|mp3|m4a|aac|ogg|wav|flac|pdf|epub|zip)$");
+                boolean directExtension = normalized.matches(".*\\.(mp4|m4v|webm|mov|mkv|avi|3gp|mp3|m4a|aac|ogg|wav|flac|pdf|epub|zip)$");
                 String kind = item.optString("kind", "link");
                 boolean explicitFile = "media".equals(kind) || "download".equals(kind) || "typed".equals(kind) || "metadata".equals(kind);
                 if (!directExtension && !explicitFile) continue;

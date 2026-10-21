@@ -37,10 +37,10 @@ class BrowserAndBiometricTests(unittest.TestCase):
     def test_version_and_assets(self):
         gradle = (ROOT/'android/app/build.gradle').read_text()
         html = (SRC/'assets/browser.html').read_text()
-        self.assertIn('versionCode 37', gradle)
-        self.assertIn('versionName "9.5.12"', gradle)
-        self.assertIn('browser.js?v=9.5.12', html)
-        self.assertIn('browser.css?v=9.5.12', html)
+        self.assertIn('versionCode 38', gradle)
+        self.assertIn('versionName "9.5.13"', gradle)
+        self.assertIn('browser.js?v=9.5.13', html)
+        self.assertIn('browser.css?v=9.5.13', html)
 
     def test_fingerprint_strong_keystore_gate_and_previous_data(self):
         b = (JAVA/'VaultBiometrics.java').read_text()

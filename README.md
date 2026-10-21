@@ -1,6 +1,10 @@
-**Current source release: v9.5.12 — Browser selection and fingerprint reliability.** Read [`V9_5_12_DEFAULT_BROWSER_FINGERPRINT.md`](V9_5_12_DEFAULT_BROWSER_FINGERPRINT.md) before upgrading a phone with an existing Private Vault.
+**Current source release: v9.5.13 — Media library file actions and managed downloads.** Read [`V9_5_13_MEDIA_DOWNLOADS.md`](V9_5_13_MEDIA_DOWNLOADS.md) for new controls, limitations and device test steps. Follow the v9.5.12 Private Vault backup guidance before replacing an installed APK.
 
-# Shorts Browser 9.5.12
+# Shorts Browser 9.5.13
+
+## v9.5.13 — Media library and download controls
+
+Videos and Music now have file menus (share, rename, ZIP, details, delete), top-bar list/grid and sorting, and confirmed bulk deletion. Downloads provide visible file actions and a new direct-file transfer engine with manual pause and server-supported byte-range resume; previous Android-managed transfers retain their existing automatic pause/resume behavior. The browser's page-download panel now has a Videos filter for legally downloadable direct video files. **APK build and device checks are pending.** See `V9_5_13_MEDIA_DOWNLOADS.md`.
 
 ## v9.5.12 — Fingerprint and wording update
 
@@ -50,7 +54,7 @@ Standalone, **Node.js-free Android browser** with local video, music, PDF and bo
 
 - **Search:** Use the editable address bar at the top of the browser. Choose its search provider under **Settings → Search engine**.
 - **Browse:** Home shortcuts and recently visited websites.
-- **Library:** The start-page Library button opens the native file library; the six tabs are All, Videos, Music, PDFs & books, Downloads, and Cleaner. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
+- **Library:** The start-page Library button opens the native file library; the tabs are All, Videos, Music, PDFs & books and Cleaner; Downloads has its own screen. Use the single **Open file** button in the library header for Android's file picker. The **Browse a folder** option lets you choose an accessible local directory.
 - **Settings:** Change theme/search provider and manage browsing data. Theme switching is controlled in Settings, not repeated on the home page.
 - **Tabs:** The tabs button opens a visual grid of page previews, with New tab and Close current actions.
 - **Browser menu:** Home, Forward, Reload, Save bookmark, Bookmarks, History, and desktop/mobile site mode. Library is accessed from the persistent bottom navigation, not repeated in the menu.

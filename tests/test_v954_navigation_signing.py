@@ -47,8 +47,8 @@ class NavigationSigningTests(unittest.TestCase):
         self.assertIn('if (webTabs.size() <= 1)', self.main)
 
     def test_versions_increment_without_node(self):
-        self.assertIn('versionCode 37', self.gradle)
-        self.assertIn('versionName "9.5.12"', self.gradle)
+        self.assertIn('versionCode 38', self.gradle)
+        self.assertIn('versionName "9.5.13"', self.gradle)
         self.assertNotIn('node ', self.workflow.lower())
 
     def test_test_key_is_separate_from_release_key(self):
