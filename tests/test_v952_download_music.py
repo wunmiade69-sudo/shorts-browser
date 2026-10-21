@@ -108,8 +108,8 @@ class V952DownloadsAndMusic(unittest.TestCase):
 
     def test_version_and_node_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 40', gradle)
-        self.assertIn('versionName "9.5.15"', gradle)
+        self.assertIn('versionCode 41', gradle)
+        self.assertIn('versionName "9.5.16"', gradle)
         self.assertFalse((ROOT / 'package.json').exists())
 
 

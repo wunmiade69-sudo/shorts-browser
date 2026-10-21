@@ -57,3 +57,30 @@ body.settings-view .app-shell{padding-top:23px}
 
 /* Native Offline Games launcher */
 .tile-icon.games{background:rgba(228,182,89,.16);color:#e4b659}
+
+/* v9.5.16: nearby entry and compact, swipeable animated product guide. */
+.tile-icon.transfer{background:#243d3a;color:#79e7cd}
+.guide-dialog{max-height:min(780px,calc(100dvh - 38px));overflow-y:auto;overscroll-behavior:contain}
+.guide-visual{height:118px;margin:15px 0 11px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 52% 48%,#67522f,#252d35 74%)}
+.guide-visual[data-accent="mint"]{background:radial-gradient(circle at 52% 48%,#235c4f,#25313b 74%)}
+.guide-visual[data-accent="blue"]{background:radial-gradient(circle at 52% 48%,#355678,#252b38 74%)}
+.guide-primary-icon{position:relative;z-index:2;filter:drop-shadow(0 9px 14px #0006)}
+.guide-orbit{position:absolute;width:104px;height:104px;border:1px solid #ffffff29;border-radius:30px;transform:rotate(24deg);pointer-events:none}
+.guide-orbit-b{width:159px;height:159px;border-radius:40px;transform:rotate(-22deg);opacity:.7}
+.guide-progress{align-items:center;margin:0 0 4px;gap:5px}
+.guide-progress span{height:5px;flex:1;min-width:0;width:auto;background:#434854;transition:background .2s,width .2s}
+.guide-progress span.on{width:auto;flex:1.7;background:var(--brand-2)}
+.guide-progress span.past{background:#8c7542}
+.guide-step{color:var(--brand-2)!important;font-size:10px!important;letter-spacing:1.4px;font-weight:800;min-height:0!important;margin:4px 0 8px!important}
+.guide-dialog p#guideDescription{min-height:66px;margin:0}
+.guide-actions{margin-top:14px}
+@media(prefers-reduced-motion:no-preference){
+  .guide-refresh .guide-primary-icon{animation:guide-icon-in .35s cubic-bezier(.2,.8,.3,1) both}
+  .guide-refresh .guide-orbit-a{animation:guide-orbit-pulse 3s ease-in-out infinite alternate}
+  .guide-refresh .guide-orbit-b{animation:guide-orbit-pulse 4.3s ease-in-out infinite alternate-reverse}
+  .action-tile{transition:transform .15s ease,border-color .15s ease}
+  .action-tile:active{transform:scale(.985)}
+  @keyframes guide-icon-in{from{opacity:.35;transform:scale(.8) translateY(7px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  @keyframes guide-orbit-pulse{from{opacity:.24;scale:.85}to{opacity:.7;scale:1.12}}
+}
+@media(max-height:680px){.guide-dialog{padding:18px}.guide-visual{height:83px;margin:9px 0}.guide-dialog h2{font-size:22px}.guide-dialog p#guideDescription{font-size:12px;min-height:0}}

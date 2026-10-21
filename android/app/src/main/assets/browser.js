@@ -5,7 +5,7 @@
   const ENGINE_KEY = 'shorts-browser-search-engine-v1';
   const THEME_KEY = 'shorts-browser-theme-v1';
   const RECENTS_KEY = 'shorts-browser-recent-sites-v1';
-  const GUIDE_KEY = 'shorts-browser-guide-done-v1';
+  const GUIDE_KEY = 'shorts-browser-guide-done-v2';
   let toastTimer = null;
 
   function toast(message) {
@@ -136,6 +136,8 @@
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
   $('#openVault').addEventListener('click', () => { location.href = 'shorts://vault'; });
   $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
+  $('#openFullGuide').addEventListener('click', openGuide);
+  $('#openNearby').addEventListener('click', () => { location.href = 'shorts://nearby'; });
   $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');
@@ -161,9 +163,12 @@
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
-    {title: 'Browse the web', description: 'Search, open websites and switch tabs.', icon: '#icon-search'},
-    {title: 'Your Library', description: 'Open downloads, music, videos and books.', icon: '#icon-book'},
-    {title: 'Privacy and storage', description: 'Review files before deleting and choose your privacy settings.', icon: '#icon-shield'}
+    {title: 'Browse and search', description: 'Search the web, open websites, and switch between tabs from the top bar.', icon: '#icon-search', accent: 'gold'},
+    {title: 'Download with control', description: 'Save supported videos, music, and files. New managed downloads can be paused and resumed when the site allows it.', icon: '#icon-download', accent: 'mint'},
+    {title: 'Manage your library', description: 'Switch between grid and list views. Sort, share, rename, compress, or select multiple files to delete.', icon: '#icon-book', accent: 'blue'},
+    {title: 'Eight offline games', description: 'Swipe in Snake and 2048. Play Tic-Tac-Toe or Connect Four with a friend, then try Chess, Checkers, Memory Match and Sudoku.', icon: '#icon-games', accent: 'gold'},
+    {title: 'Share to another phone', description: 'Open Nearby Transfer, choose your files, then select Android Quick Share. Receiving uses Quick Share on the other device.', icon: '#icon-transfer', accent: 'mint'},
+    {title: 'Keep personal files private', description: 'Use Private Vault with your PIN or fingerprint. Browse privately and manage data in Settings.', icon: '#icon-shield', accent: 'blue'}
   ];
   let guidePage = 0;
   let guideOpen = false;
@@ -172,8 +177,26 @@
     $('#guideTitle').textContent = slide.title;
     $('#guideDescription').textContent = slide.description;
     $('#guideVisual use').setAttribute('href', slide.icon);
-    $$('#guideProgress span').forEach((dot, i) => dot.classList.toggle('on', i === guidePage));
-    $('#guideNext').textContent = guidePage === guideSlides.length - 1 ? 'Start browsing ✓' : 'Next →';
+    const progress = $('#guideProgress');
+    if (progress.children.length !== guideSlides.length) {
+      progress.replaceChildren();
+      for (let i = 0; i < guideSlides.length; i++) {
+        const dot = document.createElement('span'); dot.setAttribute('aria-hidden', 'true');
+        progress.appendChild(dot);
+      }
+    }
+    Array.from(progress.children).forEach((dot, i) => {
+      dot.classList.toggle('on', i === guidePage);
+      dot.classList.toggle('past', i < guidePage);
+    });
+    $('#guideStep').textContent = String(guidePage + 1).padStart(2, '0') + ' / ' + String(guideSlides.length).padStart(2, '0');
+    $('#guideVisual').dataset.accent = slide.accent;
+    // Restart the gentle illustration transition for each page; honor reduced motion in CSS.
+    const graphic = $('#guideVisual');
+    graphic.classList.remove('guide-refresh');
+    void graphic.offsetWidth;
+    graphic.classList.add('guide-refresh');
+    $('#guideNext').textContent = guidePage === guideSlides.length - 1 ? 'Finish ✓' : 'Next →';
     $('#guideSkip').hidden = guidePage === guideSlides.length - 1;
   }
   function openGuide() {
@@ -186,7 +209,8 @@
     guideOpen = false; $('#guideOverlay').hidden = true;
     document.body.classList.remove('guide-open');
     try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
-    $('#helpButton').focus();
+    if (document.body.classList.contains('settings-view')) $('#openFullGuide').focus();
+    else $('#helpButton').focus();
   }
   $('#helpButton').addEventListener('click', openGuide);
   $('#guideClose').addEventListener('click', closeGuide);
@@ -195,6 +219,16 @@
     if (guidePage < guideSlides.length - 1) { guidePage++; renderGuide(); }
     else closeGuide();
   });
+  let guideTouchStart = null;
+  $('#guideVisual').addEventListener('touchstart', e => { if (e.touches.length === 1) guideTouchStart = e.touches[0].clientX; }, {passive:true});
+  $('#guideVisual').addEventListener('touchend', e => {
+    if (guideTouchStart === null || !e.changedTouches.length) return;
+    const distance = e.changedTouches[0].clientX - guideTouchStart;
+    guideTouchStart = null;
+    if (Math.abs(distance) < 45) return;
+    guidePage = Math.max(0, Math.min(guideSlides.length - 1, guidePage + (distance < 0 ? 1 : -1)));
+    renderGuide();
+  }, {passive:true});
   document.addEventListener('keydown', event => {
     if (!guideOpen) return;
     if (event.key === 'Escape') { event.preventDefault(); closeGuide(); return; }

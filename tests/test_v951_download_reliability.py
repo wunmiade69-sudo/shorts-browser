@@ -37,7 +37,7 @@ class Version951DownloadReliability(unittest.TestCase):
         self.assertIn('URLUtil.guessFileName(url, contentDisposition, mimeType)', self.main)
 
     def test_paste_direct_file_link_is_discoverable(self):
-        self.assertIn('case 10: showDirectDownloadPrompt(); break;', self.main)
+        self.assertIn('case 11: showDirectDownloadPrompt(); break;', self.main)
         self.assertIn('setTitle("Download from link")', self.main)
         self.assertIn('setPositiveButton("Paste file link"', self.main)
         self.assertIn('Uri uri = safeUri(link);', self.main)
@@ -61,9 +61,9 @@ class Version951DownloadReliability(unittest.TestCase):
     def test_patch_version(self):
         build = (ROOT/'android/app/build.gradle').read_text()
         html = (ROOT/'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionName "9.5.15"', build)
-        self.assertIn('versionCode 40', build)
-        self.assertIn('Version 9.5.15', html)
+        self.assertIn('versionName "9.5.16"', build)
+        self.assertIn('versionCode 41', build)
+        self.assertIn('Version 9.5.16', html)
 
 if __name__ == '__main__':
     unittest.main()

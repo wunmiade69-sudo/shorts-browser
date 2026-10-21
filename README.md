@@ -1,4 +1,11 @@
-**Current source release: v9.5.15 — Eight offline games and touch-first controls.** This is an upgrade over v9.5.14 with no changes to the browser, downloads, device biometrics or Private Vault. See [`V9_5_15_GAMES_UX.md`](V9_5_15_GAMES_UX.md) for the complete details and installation steps.
+**Current source release: v9.5.16 — Nearby Transfer handoff and updated animated Guide.** Preserves the v9.5.15 eight games, browser, downloads, biometrics, and Private Vault. See [`V9_5_16_NEARBY_AND_GUIDE.md`](V9_5_16_NEARBY_AND_GUIDE.md).
+
+## v9.5.16 — Nearby Transfer and animated Guide (2026-10-21)
+
+- Native Android Quick Share file-picker/share-sheet handoff for selected files, with clear receive instructions.
+- New home and Settings links; six-step animated Guide covers downloads, library, games, sharing and privacy.
+- Does not replace or alter stored games, downloads, passwords, vault data or browser tabs.
+- Read [v9.5.16 release notes](V9_5_16_NEARBY_AND_GUIDE.md) for limits and a phone-testing checklist.
 
 ## v9.5.15 — Games UX and two more games (2026-10-21)
 

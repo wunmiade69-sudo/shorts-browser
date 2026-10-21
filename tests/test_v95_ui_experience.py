@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 40', gradle)
-        self.assertIn('versionName "9.5.15"', gradle)
-        self.assertIn('Version 9.5.15', self.html)
-        self.assertIn('browser.css?v=9.5.15', self.html)
-        self.assertIn('browser.js?v=9.5.15', self.html)
+        self.assertIn('versionCode 41', gradle)
+        self.assertIn('versionName "9.5.16"', gradle)
+        self.assertIn('Version 9.5.16', self.html)
+        self.assertIn('browser.css?v=9.5.16', self.html)
+        self.assertIn('browser.js?v=9.5.16', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',
@@ -75,11 +75,11 @@ class VisualUpgradeTests(unittest.TestCase):
         self.assertIn('intent.putExtra("section", section)', self.main)
         self.assertNotIn('new Intent(this, DownloadActivity.class)', self.main)
 
-    def test_guide_has_three_steps_and_can_be_reopened(self):
+    def test_guide_has_six_steps_and_can_be_reopened(self):
         for element in ('guideOverlay', 'guideTitle', 'guideDescription', 'guideNext',
                         'guideClose', 'guideSkip', 'helpButton'):
             self.assertEqual(self.html.count('id="' + element + '"'), 1)
-        for title in ('Browse the web', 'Your Library', 'Privacy and storage'):
+        for title in ('Browse and search', 'Download with control', 'Manage your library', 'Eight offline games', 'Share to another phone', 'Keep personal files private'):
             self.assertIn(title, self.js)
         self.assertIn('localStorage.setItem(GUIDE_KEY', self.js)
         self.assertIn("$('#helpButton').addEventListener('click', openGuide)", self.js)

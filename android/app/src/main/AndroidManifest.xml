@@ -54,6 +54,7 @@
         <activity android:name=".DownloadOpenActivity" android:exported="false" />
         <activity android:name=".LibraryActivity" android:exported="false" />
         <activity android:name=".GamesActivity" android:exported="false" />
+        <activity android:name=".NearbyTransferActivity" android:exported="false" />
         <activity android:name=".VaultActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".StorageCleanerActivity" android:exported="false" />
         <activity android:name=".UpdateActivity" android:exported="false" />
