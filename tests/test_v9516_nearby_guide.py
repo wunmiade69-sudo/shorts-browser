@@ -16,14 +16,14 @@ TRANSFER = (APP/'NearbyTransferActivity.java').read_text()
 class NearbyGuideTests(unittest.TestCase):
     def test_release_number(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 44',gradle)
-        self.assertIn('versionName "9.5.19"',gradle)
-        self.assertIn('Version 9.5.19', HTML)
+        self.assertIn('versionCode 45',gradle)
+        self.assertIn('versionName "9.5.20"',gradle)
+        self.assertIn('Version 9.5.20', HTML)
     def test_transfer_activity_registered_not_exported(self):
         root=ET.fromstring((SRC/'AndroidManifest.xml').read_text())
         ns='{http://schemas.android.com/apk/res/android}'
         matches=[item for item in root.find('application').findall('activity')
-                 if item.attrib.get(ns+'name')=='.NearbyTransferActivity']
+                 if item.attrib.get(ns+'name')=='.SystemShareActivity']
         self.assertEqual(1,len(matches))
         self.assertEqual('false',matches[0].attrib[ns+'exported'])
     def test_only_user_selected_files_and_no_vault_export(self):
@@ -45,15 +45,16 @@ class NearbyGuideTests(unittest.TestCase):
         self.assertIn('transfer',TRANSFER.lower())
     def test_home_settings_browser_menu_routes(self):
         self.assertIn('href="shorts://nearby"',HTML)
-        self.assertIn('id="openNearby"',HTML)
+        self.assertIn('href="shorts://nearby"',HTML)
         self.assertIn('"nearby".equals(action)',MAIN)
-        self.assertIn('new Intent(this, NearbyTransferActivity.class)',MAIN)
-        self.assertIn('"Nearby Transfer"',MAIN)
-        self.assertIn("location.href = 'shorts://nearby'",JS)
-    def test_six_latest_steps_in_guide(self):
+        self.assertIn('new Intent(this, SystemShareActivity.class)',MAIN)
+        self.assertIn('"File sharing"',MAIN)
+        self.assertIn('choose files, then select Bluetooth or another Android sharing app',JS)
+    def test_eight_latest_steps_in_guide(self):
         titles=re.findall(r"\{title: '([^']+)', description: .*?icon: '#icon-",JS)
-        self.assertEqual(['Browse and search','Download with control','Manage your library',
-                          'Eight offline games','Share to another phone','Keep personal files private'],titles)
+        self.assertEqual(['Browse and search','Download files','Organize your library',
+            'Send and receive','Read the KJV Bible','Read the Quran',
+            'Save notes and bookmarks','Protect your private files'],titles)
         self.assertIn('shorts-browser-guide-done-v2',JS)
         self.assertIn("$('#guideProgress')",JS)
         self.assertIn('id="guideStep"',HTML)

@@ -92,7 +92,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * A real two-phone interoperability/security review remains mandatory before wide release.
  */
 public final class NearbyTransferActivity extends Activity {
-    private static final int PICK_FILES = 6517, WIFI_PERMISSION = 6518;
+    private static final int PICK_FILES = 6517, WIFI_PERMISSION = 6518, SYSTEM_SHARE_PICK = 6521;
     private static final int BG = 0xff0d111b, PANEL = 0xff1b2230, PANEL2 = 0xff252e40;
     private static final int WHITE = 0xfff7f8fc, MUTED = 0xffa5b3c8, GOLD = 0xffe4b45a;
     private static final int MINT = 0xff57d5b2, STROKE = 0xff354052;
@@ -138,7 +138,7 @@ public final class NearbyTransferActivity extends Activity {
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         ActivityManager memory = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         lowMemoryDevice = memory != null && (memory.isLowRamDevice() || memory.getMemoryClass() <= 128);
-        showHome();
+        showSystemHome();
     }
     private int d(float x) { return Math.round(x * getResources().getDisplayMetrics().density); }
     private GradientDrawable shape(int fill, int stroke, int radius) {
@@ -215,6 +215,80 @@ public final class NearbyTransferActivity extends Activity {
         mark.setContentDescription("Local Wi-Fi pairing");
         return mark;
     }
+    /**
+     * System share mode: the Android provider (Bluetooth / Quick Share / other
+     * installed targets) owns device discovery, connection and file transfer.
+     * Avoids the app's custom QR transport on Android Go devices.
+     */
+    private void showSystemHome() {
+        mode="system-home";
+        layout("File sharing", "Android sharing · No account needed");
+        LinearLayout hero=card(PANEL);
+        label(hero,"Share with another phone",24,WHITE,true,0);
+        label(hero,"Choose your files, then pick Bluetooth or another sharing service available on this phone.",14,MUTED,false,11);
+        addButton(hero,"Send files",true,v->pickForSystemShare());
+        LinearLayout receive=card(PANEL);
+        label(receive,"Receive files",20,WHITE,true,0);
+        label(receive,"Use Bluetooth or Quick Share on the receiving phone. Android manages the connection and asks before accepting files.",13,MUTED,false,8);
+        addButton(receive,"Receive instructions",false,v->showSystemReceive());
+        LinearLayout links=card(PANEL);
+        option(links,"▦","Open Downloads",()->openSystemDownloads());
+        label(body,"Available sharing options depend on your Android device. No QR pairing is required.",12,MUTED,false,7);
+    }
+    private void pickForSystemShare() {
+        Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        picker.addCategory(Intent.CATEGORY_OPENABLE);
+        picker.setType("*/*");
+        picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        try {startActivityForResult(picker,SYSTEM_SHARE_PICK);}
+        catch(ActivityNotFoundException e){error("Files unavailable","This phone needs an Android file picker.");}
+    }
+    private void sendUsingAndroid(Intent data) {
+        java.util.LinkedHashSet<Uri> uris=new java.util.LinkedHashSet<>();
+        if(data.getData()!=null)uris.add(data.getData());
+        ClipData clip=data.getClipData();
+        if(clip!=null)for(int i=0;i<clip.getItemCount();i++)uris.add(clip.getItemAt(i).getUri());
+        if(uris.isEmpty()){message("No files selected");return;}
+        try {
+            ArrayList<Uri> items=new ArrayList<>(uris);
+            Intent share=new Intent(items.size()==1?Intent.ACTION_SEND:Intent.ACTION_SEND_MULTIPLE);
+            share.setType("*/*");
+            if(items.size()==1)share.putExtra(Intent.EXTRA_STREAM,items.get(0));
+            else share.putParcelableArrayListExtra(Intent.EXTRA_STREAM,items);
+            ClipData grants=ClipData.newUri(getContentResolver(),"Files to share",items.get(0));
+            for(int i=1;i<items.size();i++)grants.addItem(new ClipData.Item(items.get(i)));
+            share.setClipData(grants);
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(share,"Send with"));
+        } catch(Exception e){
+            Log.e(TAG,"Android share chooser unavailable",e);
+            error("Sharing unavailable","Choose Bluetooth or another service installed on your phone.");
+        }
+    }
+    private void showSystemReceive() {
+        mode="system-receive";
+        layout("Receive files","Use your phone's sharing controls");
+        LinearLayout c=card(PANEL);
+        label(c,"1. Enable Bluetooth",18,WHITE,true,0);
+        label(c,"Open Bluetooth settings. Turn it on and pair with the sending device if needed.",13,MUTED,false,8);
+        addButton(c,"Bluetooth settings",true,v->{
+            try { startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); }
+            catch(Exception e){message("Open Bluetooth in Android Settings");}
+        });
+        LinearLayout quick=card(PANEL);
+        label(quick,"2. Accept the incoming file",18,WHITE,true,0);
+        label(quick,"For Bluetooth, confirm the incoming transfer on this phone. If Quick Share is installed, enable its Receive mode in Android's Quick Settings.",13,MUTED,false,8);
+        addButton(quick,"Open Downloads",false,v->openSystemDownloads());
+        addButton(quick,"Back to file sharing",false,v->showSystemHome());
+        label(body,"Received files are saved by Android's sharing service, usually in Downloads. Shorts Browser does not control that destination.",12,MUTED,false,3);
+    }
+    private void openSystemDownloads() {
+        try {startActivity(new Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS));}
+        catch(Exception e){
+            try {startActivity(new Intent(Intent.ACTION_GET_CONTENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE));}
+            catch(Exception ignored){message("Open your phone's Files app to see downloads");}
+        }
+    }
     private void showHome() {
         mode="home"; layout("Shorts Transfer","Private · Local Wi-Fi · No mobile data");
         LinearLayout hero=card(PANEL);
@@ -273,6 +347,10 @@ public final class NearbyTransferActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if(request==SYSTEM_SHARE_PICK){
+            if(result==RESULT_OK && data!=null)sendUsingAndroid(data);
+            return;
+        }
         IntentResult scanned;
         try { scanned=IntentIntegrator.parseActivityResult(request,result,data); }
         catch (RuntimeException problem) {
@@ -928,7 +1006,9 @@ public final class NearbyTransferActivity extends Activity {
                 .setPositiveButton("Disconnect",(dialog,which)->{closeSession();showDisconnected();}).show();
             return;
         }
-        closeSession();if("home".equals(mode))super.onBackPressed();else showHome();
+        if("system-home".equals(mode)) {super.onBackPressed();return;}
+        if("system-receive".equals(mode)){showSystemHome();return;}
+        closeSession();if("home".equals(mode))super.onBackPressed();else showSystemHome();
     }
     @Override protected void onStop(){
         super.onStop();

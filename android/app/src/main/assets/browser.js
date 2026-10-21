@@ -137,7 +137,6 @@
   $('#openVault').addEventListener('click', () => { location.href = 'shorts://vault'; });
   $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
   $('#openFullGuide').addEventListener('click', openGuide);
-  $('#openNearby').addEventListener('click', () => { location.href = 'shorts://nearby'; });
   $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a[href]');
@@ -163,12 +162,14 @@
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
-    {title: 'Browse and search', description: 'Search the web, open websites, and switch between tabs from the top bar.', icon: '#icon-search', accent: 'gold'},
-    {title: 'Download with control', description: 'Save supported videos, music, and files. New managed downloads can be paused and resumed when the site allows it.', icon: '#icon-download', accent: 'mint'},
-    {title: 'Manage your library', description: 'Switch between grid and list views. Sort, share, rename, compress, or select multiple files to delete.', icon: '#icon-book', accent: 'blue'},
-    {title: 'Eight offline games', description: 'Swipe in Snake and 2048. Play Tic-Tac-Toe or Connect Four with a friend, then try Chess, Checkers, Memory Match and Sudoku.', icon: '#icon-games', accent: 'gold'},
-    {title: 'Share to another phone', description: 'Shorts Transfer connects two phones over local Wi-Fi. Tap Receive on one phone and Send on the other. Scan the QR in the portrait scanner, then both phones can send selected files until they disconnect. No cloud account or mobile data is needed.', icon: '#icon-transfer', accent: 'mint'},
-    {title: 'Keep personal files private', description: 'Use Private Vault with your PIN or fingerprint. Browse privately and manage data in Settings.', icon: '#icon-shield', accent: 'blue'}
+    {title: 'Browse and search', description: 'Use the address bar for websites and searches. Switch tabs and manage history from the browser controls.', icon: '#icon-search', accent: 'gold'},
+    {title: 'Download files', description: 'Save supported files and check their progress in Downloads. Some websites restrict downloads; only save files you have permission to use.', icon: '#icon-download', accent: 'mint'},
+    {title: 'Organize your library', description: 'Open the Library to sort, share, rename or remove downloaded files. Use the cleaner carefully; review what will be deleted.', icon: '#icon-book', accent: 'blue'},
+    {title: 'Send and receive', description: 'Select Send & Receive, choose files, then select Bluetooth or another Android sharing app. On the receiving phone, enable the service and accept the transfer. QR pairing is no longer required.', icon: '#icon-transfer', accent: 'mint'},
+    {title: 'Read the KJV Bible', description: 'Open Reading Library for Genesis through Revelation. The offline KJV requires a complete verified build; use book and chapter selection to move quickly.', icon: '#icon-book', accent: 'gold'},
+    {title: 'Read the Quran', description: 'Reading Library includes the 114 Arabic Quran surahs for offline reading. Open a surah to read and bookmark it; translation is not included.', icon: '#icon-book', accent: 'mint'},
+    {title: 'Save notes and bookmarks', description: 'In Notepad, write or edit notes. Use Export backup before changing phones or clearing data, and Import backup to restore. Backup files are not encrypted.', icon: '#icon-book', accent: 'blue'},
+    {title: 'Protect your private files', description: 'Use Private Vault for protected files, with your PIN or fingerprint where supported. Do not uninstall or clear app data before checking backups and signing.', icon: '#icon-shield', accent: 'gold'}
   ];
   let guidePage = 0;
   let guideOpen = false;

@@ -1,6 +1,13 @@
 package com.shorts.downloader;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ContentResolver;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
@@ -14,10 +21,12 @@ import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
 
-/** Offline Bible reading is isolated from the browser and the encrypted Private Vault. */
+/** Offline reading library is isolated from the browser and the encrypted Private Vault. */
 public final class BibleActivity extends Activity {
     private WebView reader;
-    private static final String HOME = "https://appassets.androidplatform.net/assets/bible/index.html";
+    private static final int EXPORT_NOTES = 5010, IMPORT_NOTES = 5011;
+    private static final int MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+    private static final String HOME = "https://appassets.androidplatform.net/assets/reading/index.html";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -40,6 +49,13 @@ public final class BibleActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                // Local navigation actions are accepted only from the bundled reading library.
+                if ("shorts".equals(url.getScheme()) && "backup".equals(url.getHost())) {
+                    String action=url.getPath();
+                    if ("/export".equals(action))runOnUiThread(BibleActivity.this::startExport);
+                    else if ("/import".equals(action))runOnUiThread(BibleActivity.this::confirmImport);
+                    return true;
+                }
                 // Explicit return to the browser from both Bible home and reading detail.
                 if ("shorts".equals(url.getScheme()) && "home".equals(url.getHost())) {
                     runOnUiThread(BibleActivity.this::finish);
@@ -47,7 +63,9 @@ public final class BibleActivity extends Activity {
                 }
                 if ("appassets.androidplatform.net".equals(url.getHost()) &&
                         "https".equals(url.getScheme()) && url.getPath() != null &&
-                        url.getPath().startsWith("/assets/bible/")) return false;
+                        (url.getPath().startsWith("/assets/reading/") ||
+                         url.getPath().startsWith("/assets/scripture/") ||
+                         url.getPath().startsWith("/assets/quran/"))) return false;
                 if (!"https".equals(url.getScheme())) return true;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
                 catch (ActivityNotFoundException ignored) { }
@@ -55,7 +73,86 @@ public final class BibleActivity extends Activity {
             }
         });
         setContentView(reader);
-        reader.loadUrl(HOME);
+        String section = getIntent().getStringExtra("section");
+        if (!"quran".equals(section) && !"notes".equals(section) && !"saved".equals(section)) section = "bible";
+        reader.loadUrl(HOME + "#" + section);
+    }
+    private void startExport() {
+        new AlertDialog.Builder(this).setTitle("Export reading notes")
+                .setMessage("Your notes and bookmarks will be saved as an unencrypted JSON file. Choose a private storage location and do not share the file publicly.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Continue",(d,w)->{
+                    Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE,"shorts-reading-backup.json");
+                    try{startActivityForResult(intent,EXPORT_NOTES);}
+                    catch(ActivityNotFoundException e){showError("No document storage provider available.");}
+                }).show();
+    }
+    private void confirmImport() {
+        new AlertDialog.Builder(this).setTitle("Restore reading notes")
+                .setMessage("Select a backup created by Shorts Browser. Existing notes will be kept; newer copies from the backup will replace matching notes. Import only files you trust.")
+                .setNegativeButton("Cancel",null).setPositiveButton("Choose backup",(d,w)->{
+                    Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    try{startActivityForResult(intent,IMPORT_NOTES);}
+                    catch(ActivityNotFoundException e){showError("No document picker available.");}
+                }).show();
+    }
+    private void showError(String message) {
+        if(isFinishing())return;
+        new AlertDialog.Builder(this).setTitle("Reading backup")
+          .setMessage(message).setPositiveButton("OK",null).show();
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        if(result!=RESULT_OK || data==null || data.getData()==null)return;
+        Uri uri=data.getData();
+        if(request==EXPORT_NOTES){
+            reader.evaluateJavascript("window.ReaderBackup && JSON.stringify(window.ReaderBackup.exportData())", value->{
+                try {
+                    Object resultValue=new org.json.JSONTokener(value).nextValue();
+                    if(!(resultValue instanceof String))throw new IllegalArgumentException("No notes to export");
+                    byte[] bytes=((String)resultValue).getBytes(StandardCharsets.UTF_8);
+                    if(bytes.length>MAX_BACKUP_BYTES)throw new IllegalArgumentException("Backup exceeds 2 MB");
+                    new Thread(()->{
+                        String error=null;
+                        try(OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){
+                            if(stream==null)throw new IllegalArgumentException("Unable to write backup");
+                            stream.write(bytes);stream.flush();
+                        }catch(Exception exception){error="Couldn't save backup: "+exception.getMessage();}
+                        final String result=error;
+                        runOnUiThread(()->showError(result==null?"Backup saved. Keep the file private.":result));
+                    },"shorts-notes-export").start();
+                }catch(Exception exception){showError("Backup failed: "+exception.getMessage());}
+            });
+        } else if(request==IMPORT_NOTES){
+            new Thread(()->{
+                String error=null, payload=null;
+                try(InputStream stream=getContentResolver().openInputStream(uri)){
+                    if(stream==null)throw new IllegalArgumentException("Cannot read this document");
+                    ByteArrayOutputStream buffer=new ByteArrayOutputStream();byte[] part=new byte[8192];int count;
+                    while((count=stream.read(part))!=-1){
+                        if(buffer.size()+count>MAX_BACKUP_BYTES)throw new IllegalArgumentException("Backup exceeds 2 MB");
+                        buffer.write(part,0,count);
+                    }
+                    payload=new String(buffer.toByteArray(),StandardCharsets.UTF_8);
+                    JSONObject envelope=new JSONObject(payload);
+                    if(envelope.optInt("format")!=1)throw new IllegalArgumentException("Unrecognized backup format");
+                }catch(Exception exception){error="Import failed: "+exception.getMessage();}
+                final String contents=payload, problem=error;
+                runOnUiThread(()->{
+                    if(problem!=null){showError(problem);return;}
+                    if(reader!=null){
+                        reader.evaluateJavascript("window.ReaderBackup.restoreData("+JSONObject.quote(contents)+")",value->{
+                            if("true".equals(value))showError("Reading notes and bookmarks restored.");
+                            else showError("Import failed. Existing notes were kept.");
+                        });
+                    }
+                });
+            },"shorts-notes-import").start();
+        }
     }
     @Override public void onBackPressed() {
         // This local reader uses JS views, not browser history. Android Back exits

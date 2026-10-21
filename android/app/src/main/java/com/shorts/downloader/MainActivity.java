@@ -698,8 +698,12 @@ public class MainActivity extends Activity {
             return;
         }
         if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
-        if ("bible".equals(action)) { startActivity(new Intent(this, BibleActivity.class)); return; }
-        if ("nearby".equals(action)) { startActivity(new Intent(this, NearbyTransferActivity.class)); return; }
+        if ("bible".equals(action) || "reading".equals(action) || "quran".equals(action) || "notes".equals(action)) {
+            Intent reader = new Intent(this, BibleActivity.class);
+            reader.putExtra("section", "quran".equals(action) ? "quran" : "notes".equals(action) ? "notes" : "bible");
+            startActivity(reader); return;
+        }
+        if ("nearby".equals(action)) { startActivity(new Intent(this, SystemShareActivity.class)); return; }
         if ("vault".equals(action)) { startActivity(new Intent(this, VaultActivity.class)); return; }
         if ("backup".equals(action)) { startActivity(new Intent(this, BackupActivity.class)); return; }
         if ("private".equals(action)) { openPrivateBrowsing(); return; }
@@ -1061,9 +1065,9 @@ public class MainActivity extends Activity {
 
     private void showBrowserMenu() {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
-                "Offline Games", "Nearby Transfer", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
+                "Offline Games", "File sharing", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Eight games that work without mobile data", "Direct encrypted Wi-Fi transfer to another Shorts Browser phone", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
+                "Save the current website", "Eight games that work without mobile data", "Send by Bluetooth or another Android sharing service", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -1101,7 +1105,7 @@ public class MainActivity extends Activity {
                     case 2: if (webView != null) webView.reload(); break;
                     case 3: addBookmark(); break;
                     case 4: startActivity(new Intent(this, GamesActivity.class)); break;
-                    case 5: startActivity(new Intent(this, NearbyTransferActivity.class)); break;
+                    case 5: startActivity(new Intent(this, SystemShareActivity.class)); break;
                     case 6: showSavedPagesDialog(KEY_BOOKMARKS, "Bookmarks", false); break;
                     case 7: showSavedPagesDialog(KEY_HISTORY, "History", true); break;
                     case 8: toggleDesktopMode(); break;
@@ -1141,11 +1145,19 @@ public class MainActivity extends Activity {
 
     private void showClearDataDialog() {
         new AlertDialog.Builder(this).setTitle("Clear website data?")
-                .setMessage("This clears saved cookies, website storage and page cache. It can sign you out of websites. Bookmarks and local files are kept.")
+                .setMessage("This clears website cookies, external website storage and page cache. It may sign you out of websites. Reading Library notes and bookmarks are kept.")
                 .setPositiveButton("Clear data", (dialog, which) -> {
                     CookieManager.getInstance().removeAllCookies(null);
                     CookieManager.getInstance().flush();
-                    WebStorage.getInstance().deleteAllData();
+                    // Preserve private reading notes and notepad content stored on
+                    // the appassets origin. Only clear web origins, not local app UI.
+                    WebStorage.getInstance().getOrigins(origins -> {
+                        if (origins == null) return;
+                        for (String origin : origins.keySet()) {
+                            if (origin == null || origin.startsWith("https://appassets.androidplatform.net")) continue;
+                            WebStorage.getInstance().deleteOrigin(origin);
+                        }
+                    });
                     for (WebView view : webTabs) { view.clearCache(true); view.clearFormData(); }
                     toast("Website data cleared.");
                 }).setNegativeButton("Cancel", null).show();

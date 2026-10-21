@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0F1115" />
   <title>Shorts Browser</title>
-  <link rel="stylesheet" href="browser.css?v=9.5.19" />
+  <link rel="stylesheet" href="browser.css?v=9.5.20" />
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -50,8 +50,8 @@
           <a href="shorts://library?section=music" class="action-tile"><span class="tile-icon music"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></span><span><b>My music</b><small>Play music</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://library?section=videos" class="action-tile"><span class="tile-icon video"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-film"/></svg></span><span><b>My videos</b><small>Play videos</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://games" class="action-tile"><span class="tile-icon games"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-games"/></svg></span><span><b>Offline Games</b><small>Eight games · No data</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://bible" class="action-tile"><span class="tile-icon" style="background:#302b44;color:#dbcbff"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-book"/></svg></span><span><b>Bible</b><small>Offline readings · Bookmarks</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://nearby" class="action-tile"><span class="tile-icon transfer"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-transfer"/></svg></span><span><b>Nearby Transfer</b><small>Direct Wi-Fi · Scan to pair</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://reading" class="action-tile"><span class="tile-icon" style="background:#302b44;color:#dbcbff"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-book"/></svg></span><span><b>Reading Library</b><small>KJV · Quran · Notes</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://nearby" class="action-tile"><span class="tile-icon transfer"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-transfer"/></svg></span><span><b>Send &amp; Receive</b><small>Android sharing · Bluetooth</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://library?section=cleaner" class="action-tile"><span class="tile-icon cleaner"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-folder"/></svg></span><span><b>Storage Cleaner</b><small>Find duplicates</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
         </div>
       </section>
@@ -81,14 +81,14 @@
       <section class="settings-card"><h2>Privacy</h2><button id="clearHistoryButton" class="settings-link" type="button"><span>Clear browsing history</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><button id="clearBrowserDataButton" class="settings-link danger" type="button"><span>Clear cookies and website data</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button><p class="small-note">Clearing website data may sign you out of websites.</p></section>
       <section class="settings-card"><h2>Downloads</h2><p>Control how Shorts Browser saves new files. Existing downloads keep their original network setting.</p><label class="setting-row" for="wifiOnlyDownloads"><span>Wi-Fi only for new downloads</span><input id="wifiOnlyDownloads" type="checkbox" aria-label="Wi-Fi only for new downloads" /></label><p class="small-note">Turn this off to also download over mobile data.</p></section>
       <section class="settings-card"><h2>Website cookies</h2><p>Block cookies from other sites. Some sign-in pages may need them enabled.</p><label class="setting-row" for="blockThirdPartyCookies"><span>Block third-party cookies</span><input id="blockThirdPartyCookies" type="checkbox" checked aria-label="Block third-party cookies" /></label></section>
-      <section class="settings-card"><h2>Help &amp; what's new</h2><p>Explore offline games, downloads, and secure phone-to-phone transfers.</p><button id="openFullGuide" class="settings-link" type="button"><span>View the app guide</span><span>›</span></button><a class="settings-link" href="shorts://bible"><span>Bible reader</span><span>›</span></a><button id="openNearby" class="settings-link" type="button"><span>Nearby Transfer</span><span>›</span></button></section>
+      <section class="settings-card"><h2>Help &amp; what's new</h2><p>Instructions for sharing files, offline reading, notes, backups, and Private Vault.</p><button id="openFullGuide" class="settings-link" type="button"><span>View the app guide</span><span>›</span></button></section>
       <section class="settings-card"><h2>App diagnostics</h2><p>Check Android compatibility and copy a report without browsing history or filenames.</p><button id="openDiagnostics" class="settings-link" type="button"><span>View diagnostics</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Site permissions</h2><p>Camera, microphone and location requests are blocked by default.</p><button id="openSiteSettings" class="settings-link" type="button"><span>View site settings</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Private Vault</h2><p>Keep photos and videos private with a PIN or fingerprint.</p><button id="openVault" class="settings-link" type="button"><span>Open Private Vault</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Private browsing</h2><p>Open a separate tab that keeps browsing data apart from normal tabs on Android 9 and newer.</p><button id="openPrivateBrowsing" class="settings-link" type="button"><span>Open private tab</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Backup &amp; restore</h2><p>Save bookmarks, playlists and preferences as a file, or restore a saved backup.</p><button id="openBackup" class="settings-link" type="button"><span>Manage backup</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>App updates</h2><p>Check for new versions and install them without clearing your files.</p><button id="openUpdates" class="settings-link" type="button"><span>Check for updates</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
-      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.19</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.20</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
     </section>
   </main>
 
@@ -103,13 +103,13 @@
       <div class="guide-top"><span class="guide-brand"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"/></svg> GET STARTED</span><button id="guideClose" type="button" class="guide-close" aria-label="Close guide">✕</button></div>
       <div id="guideVisual" class="guide-visual" aria-hidden="true"><div class="guide-orbit guide-orbit-a"></div><div class="guide-orbit guide-orbit-b"></div><svg class="ui-icon guide-primary-icon" viewBox="0 0 24 24"><use href="#icon-search"/></svg></div>
       <div id="guideProgress" class="guide-progress" aria-label="Guide progress"></div>
-      <p class="guide-step" id="guideStep">01 / 06</p>
+      <p class="guide-step" id="guideStep">01 / 08</p>
       <h2 id="guideTitle">Browse freely</h2>
       <p id="guideDescription">Use the address bar to search, visit your favourite websites and manage your tabs.</p>
       <div class="guide-actions"><button id="guideSkip" class="guide-skip" type="button">Skip</button><button id="guideNext" class="guide-next" type="button">Next <span aria-hidden="true">→</span></button></div>
     </div>
   </div>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>
-  <script src="browser.js?v=9.5.19" defer></script>
+  <script src="browser.js?v=9.5.20" defer></script>
 </body>
 </html>

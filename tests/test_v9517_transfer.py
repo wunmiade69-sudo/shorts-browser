@@ -17,8 +17,8 @@ GRADLE = (ROOT / 'android/app/build.gradle').read_text()
 
 class NativeTransferTests(unittest.TestCase):
     def test_product_version_and_android_permissions(self):
-        self.assertIn('versionCode 44', GRADLE)
-        self.assertIn('versionName "9.5.19"', GRADLE)
+        self.assertIn('versionCode 45', GRADLE)
+        self.assertIn('versionName "9.5.20"', GRADLE)
         root=ET.fromstring(MANIFEST)
         android='{http://schemas.android.com/apk/res/android}'
         permissions={e.attrib.get(android+'name') for e in root.findall('uses-permission')}
@@ -36,7 +36,7 @@ class NativeTransferTests(unittest.TestCase):
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT',ACTIVITY)
         self.assertIn('Intent.EXTRA_ALLOW_MULTIPLE,true',ACTIVITY)
         self.assertNotIn('VaultStorage.',ACTIVITY)
-        self.assertNotIn('ACTION_SEND_MULTIPLE',ACTIVITY) # No Quick Share handoff
+        self.assertIn('Intent.ACTION_SEND_MULTIPLE',ACTIVITY) # Android native sharing
         self.assertIn('getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)',ACTIVITY)
 
     def test_direct_wifi_camera_hotspot_pairing(self):

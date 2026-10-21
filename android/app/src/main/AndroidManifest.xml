@@ -61,7 +61,8 @@
         <activity android:name=".LibraryActivity" android:exported="false" />
         <activity android:name=".GamesActivity" android:exported="false" />
         <activity android:name=".BibleActivity" android:exported="false" />
-        <activity android:name=".NearbyTransferActivity" android:exported="false" />
+        <!-- System share is the only user-facing file transfer route. Legacy QR receiver is not exported or registered. -->
+        <activity android:name=".SystemShareActivity" android:exported="false" />
         <!-- Force portrait irrespective of camera sensor or parent browser orientation. -->
         <activity android:name=".ShortsQrCaptureActivity" android:screenOrientation="portrait" android:exported="false" />
         <activity android:name=".VaultActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

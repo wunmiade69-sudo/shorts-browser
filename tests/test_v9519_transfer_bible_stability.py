@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT/'android/app/src/main'
 JAVA = SRC/'java/com/shorts/downloader'
-BIBLE = SRC/'assets/bible'
+BIBLE = SRC/'assets/reading'
 
 class IDParser(HTMLParser):
     def __init__(self):
@@ -51,7 +51,7 @@ class TransferAndBibleTests(unittest.TestCase):
         self.assertEqual(1,len(bible))
         self.assertEqual('false',bible[0].get(ns+'exported'))
         self.assertIn('"bible".equals(action)',(JAVA/'MainActivity.java').read_text())
-        self.assertIn('href="shorts://bible"',(SRC/'assets/browser.html').read_text())
+        self.assertIn('href="shorts://reading"',(SRC/'assets/browser.html').read_text())
 
     def test_bible_webview_uses_offline_assets_and_no_bridge(self):
         code=(JAVA/'BibleActivity.java').read_text()
@@ -68,12 +68,13 @@ class TransferAndBibleTests(unittest.TestCase):
         parser=IDParser();parser.feed(html)
         referenced=set(re.findall(r"\$\(['\"]([A-Za-z][\w-]*)['\"]\)",js))
         self.assertFalse(referenced-parser.ids,'Unmatched Bible element IDs')
-        for feature in ('bookmarkButton','search','reflection','saveNote','planBar','passageCards','backButton'):
+        for feature in ('bookmark','search','readerNote','saveReaderNote','items','chapterBack','noteSave'):
             self.assertIn(feature,parser.ids)
         self.assertIn('localStorage.setItem',js)
-        self.assertIn('selected passages',html.lower())
+        self.assertIn('66-book',html.lower())
         self.assertIn('King James Version',html)
-        self.assertIn('7-day plan',html)
+        self.assertIn('Quran',html)
+        self.assertIn('Notepad',html)
 
     def test_previous_private_vault_code_remains_unmodified(self):
         self.assertNotIn('VaultStorage.',(JAVA/'BibleActivity.java').read_text())

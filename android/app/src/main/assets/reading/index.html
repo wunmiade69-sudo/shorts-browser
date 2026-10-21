@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101a23"><title>Reading Library · Shorts Browser</title><link rel="stylesheet" href="reading.css"></head>
+<body>
+<header class="topbar"><a href="shorts://home" class="back-home" aria-label="Return to browser home">← <span>Home</span></a><div class="app-brand"><span class="brand-symbol">✦</span><div><strong>Reading Library</strong><small>Bible · Quran · Notes</small></div></div></header>
+<main>
+<section class="hero"><span class="eyebrow">PERSONAL LIBRARY</span><h1>Books, chapters and notes.</h1><p>Read KJV Bible chapters, Arabic Quran surahs and your saved notes offline.</p><div class="hero-pills"><span>Bookmarked readings</span><span>Offline Quran</span></div></section>
+<nav class="tabs" aria-label="Reading sections"><button type="button" data-tab="bible" class="selected">KJV Bible</button><button type="button" data-tab="quran">Quran</button><button type="button" data-tab="notes">Notepad</button><button type="button" data-tab="saved">Saved</button></nav>
+<div id="status" class="status" role="status" aria-live="polite" hidden></div>
+<section id="library" class="library">
+ <div class="section-line"><div><span class="eyebrow" id="collectionTag">KING JAMES VERSION</span><h2 id="libraryTitle">Bible books</h2></div><span class="count" id="libraryCount">66 books</span></div>
+ <p id="libraryHelp" class="helper">Genesis to Revelation · 39 Old Testament books and 27 New Testament books.</p>
+ <input id="search" class="search" type="search" placeholder="Search books" autocomplete="off" aria-label="Search books or surahs">
+ <div id="testamentFilters" class="filters"><button class="active" data-group="all">All books</button><button data-group="Old Testament">Old Testament</button><button data-group="New Testament">New Testament</button></div>
+ <div id="items" class="book-grid"></div>
+</section>
+<section id="chapter" hidden>
+ <button id="chapterBack" class="text-back">← All books</button><div class="reader-head"><span id="chapterLabel" class="eyebrow">KING JAMES VERSION</span><h2 id="chapterTitle"></h2><p class="helper" id="chapterMeta"></p></div>
+ <div class="reader-tools"><label for="chapterChoice" id="chapterChoiceLabel">Chapter</label><select id="chapterChoice" aria-label="Select Bible chapter"></select><button class="tool" id="smaller" title="Smaller text">A−</button><button class="tool" id="larger" title="Larger text">A+</button><button class="tool" id="bookmark" title="Save this reading">☆ Save</button></div>
+ <article id="verses" class="verses"></article>
+ <div class="reader-navigation"><button class="tool" id="previous">← Previous</button><button class="tool" id="next">Next →</button></div>
+ <div class="note-context"><h3>Reading note</h3><p class="helper">Keep a note for this chapter or surah.</p><textarea id="readerNote" rows="4" maxlength="10000" placeholder="Write your note…"></textarea><button id="saveReaderNote" class="action">Save note</button></div>
+</section>
+<section id="notes" hidden><div class="backup-toolbar" aria-label="Notes backup">
+ <div><strong>Notes backup</strong><p class="helper">Export notes and bookmarks before moving phones or reinstalling. Backups are not encrypted.</p></div>
+ <div class="backup-actions"><button type="button" id="exportBackup" class="tool">Export backup</button><button type="button" id="importBackup" class="tool">Import backup</button></div>
+ </div><div class="section-line"><div><span class="eyebrow">MY NOTEPAD</span><h2>Notes</h2></div><button class="action" id="newNote">+ New</button></div><p class="helper">Save study notes, lists or reminders privately on this phone.</p><input id="noteSearch" class="search" type="search" placeholder="Search notes" aria-label="Search notes"><div id="noteList" class="book-grid"></div>
+ <div id="noteEditor" class="note-editor" hidden><button id="noteBack" class="text-back">← All notes</button><label for="noteTitle">Title</label><input id="noteTitle" maxlength="120" placeholder="Note title"><label for="noteBody">Note</label><textarea id="noteBody" rows="12" maxlength="50000" placeholder="Start writing…"></textarea><div class="row"><button id="noteSave" class="action">Save note</button><button id="noteDelete" class="tool danger">Delete</button></div></div>
+</section>
+<section id="saved" hidden><div class="section-line"><div><span class="eyebrow">BOOKMARKS</span><h2>Saved readings</h2></div></div><p class="helper">Your reading list stays on this device. Export it from Notepad before resetting or changing phones.</p><div id="savedList" class="book-grid"></div></section>
+<footer><p>Reading Library · Shorts Browser</p><details><summary>Text sources &amp; notices</summary><p>King James Version (KJV), 66-book Protestant canon. KJV text supplied from aruljohn/Bible-kjv, MIT repository, with public-domain KJV text in the United States.</p><p>Arabic Quran text: quran LaTeX package (Seiied-Mohammad-Javad Razavian, LPPL 1.3c); Quran text source and surah metadata credit: <a href="https://tanzil.net">Tanzil Project</a>. Text preserved in Arabic Uthmani script. No English translation is included.</p></details><p>Notes and bookmarks are stored locally. Clearing app data removes them.</p></footer>
+</main><script src="reader.js"></script></body></html>

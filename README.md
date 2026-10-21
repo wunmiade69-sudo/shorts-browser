@@ -1,3 +1,11 @@
+# Current update: Shorts Browser v9.5.20
+
+The current source routes Send & Receive to Android's system file sharing, adds secure-by-default selection of local documents, a full revised eight-step Guide, and export/import of Reading Library notes and bookmarks. See [v9.5.20 release checks](V9_5_20_STABILITY_READING_RELEASE.md) and [Termux instructions](TERMUX_V9520_RELEASE_GUIDE.md).
+
+**Release status:** Source regression tests and Java syntax audit can be run locally; full Android APK compilation and device testing are pending. The complete KJV text is fetched and validated in GitHub Actions, and is not included in the source ZIP. Notes exported to JSON are unencrypted. The original Private Vault and signing logic have not been changed.
+
+---
+
 ## v9.5.19 — Transfer stability and Bible reading room
 
 Shorts Transfer now performs graceful socket shutdown on a background worker, prevents abandoned radar animations, and shows a clear disconnected state instead of an unexpected return to the home screen. A new separate Bible reading room offers selected offline King James Version readings, saved verses, personal notes and a seven-day plan. The full Bible remains available by opening the public-domain eBible.org edition online. See `V9_5_19_TRANSFER_STABILITY_BIBLE.md` and `TERMUX_V9519_TRANSFER_BIBLE.md`. APK compilation and real Android two-device tests are still required.

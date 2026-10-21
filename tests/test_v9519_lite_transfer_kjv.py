@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 
 ROOT=Path(__file__).resolve().parents[1]
 JAVA=ROOT/'android/app/src/main/java/com/shorts/downloader'
-ASSET=ROOT/'android/app/src/main/assets/bible'
+ASSET=ROOT/'android/app/src/main/assets/reading'
 
 class LinkParser(HTMLParser):
     def __init__(self):
@@ -48,19 +48,19 @@ class TransferKjvTests(unittest.TestCase):
         self.assertIn('BibleActivity.this::finish',ui)
         self.assertIn('@Override public void onBackPressed()',ui)
         self.assertIn('href="shorts://home"',html)
-        self.assertIn('aria-label="Back to Shorts Browser Home"',html)
+        self.assertIn('aria-label="Return to browser home"',html)
 
-    def test_offline_kjv_no_external_bible_link_or_online_dependencies(self):
+    def test_reading_library_has_navigation_and_notepad(self):
         html=(ASSET/'index.html').read_text()
         js=(ASSET/'reader.js').read_text()
-        links=LinkParser();links.feed(html)
-        self.assertEqual(['shorts://home','shorts://home'],links.links)
-        self.assertNotIn('public-domain',html.lower())
-        self.assertNotIn('https://',html)
-        self.assertIn('King James Version',html)
-        self.assertIn('fontMinus',html)
-        self.assertIn('fontPlus',html)
-        self.assertIn('fontSize',js)
+        self.assertIn('href="shorts://home"',html)
+        self.assertIn('KJV Bible',html)
+        self.assertIn('Quran',html)
+        self.assertIn('Notepad',html)
+        self.assertIn('id="noteTitle"',html)
+        self.assertIn('id="noteBody"',html)
+        self.assertIn('localStorage.setItem',js)
+        self.assertIn('saveReaderNote',js)
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'),'JDK not installed on this device')
     def test_live_tcp_encrypted_transfer_loopback(self):

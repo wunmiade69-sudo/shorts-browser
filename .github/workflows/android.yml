@@ -39,6 +39,10 @@ jobs:
           javac -d "$RUNNER_TEMP/shorts-java-syntax" tests/java/JavaSyntaxAudit.java
           java -cp "$RUNNER_TEMP/shorts-java-syntax" JavaSyntaxAudit android/app/src/main/java
           bash -n scripts/install_android_sdk.sh
+      - name: Bundle and validate complete offline KJV Bible
+        run: |
+          python scripts/prepare_kjv.py
+          python scripts/check_scripture_assets.py --complete-kjv
       - name: Install Android SDK platform and build tools
         run: bash scripts/install_android_sdk.sh
       - uses: gradle/actions/setup-gradle@v4
