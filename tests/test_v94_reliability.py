@@ -110,11 +110,11 @@ class Reliability94Tests(unittest.TestCase):
     def test_release_version_incremented(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 41', gradle)
-        self.assertIn('versionName "9.5.16"', gradle)
-        self.assertIn('Version 9.5.16', html)
-        self.assertIn('browser.css?v=9.5.16', html)
-        self.assertIn('browser.js?v=9.5.16', html)
+        self.assertIn('versionCode 42', gradle)
+        self.assertIn('versionName "9.5.17"', gradle)
+        self.assertIn('Version 9.5.17', html)
+        self.assertIn('browser.css?v=9.5.17', html)
+        self.assertIn('browser.js?v=9.5.17', html)
 
 
 if __name__ == '__main__':

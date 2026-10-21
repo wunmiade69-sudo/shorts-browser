@@ -103,10 +103,10 @@ class MediaPreviewTests(unittest.TestCase):
     def test_release_version_and_nodejs_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 41', gradle)
-        self.assertIn('versionName "9.5.16"', gradle)
-        self.assertIn('browser.js?v=9.5.16', html)
-        self.assertIn('browser.css?v=9.5.16', html)
+        self.assertIn('versionCode 42', gradle)
+        self.assertIn('versionName "9.5.17"', gradle)
+        self.assertIn('browser.js?v=9.5.17', html)
+        self.assertIn('browser.css?v=9.5.17', html)
         self.assertFalse((ROOT / 'package.json').exists())
 
     def test_java_syntax_all_sources(self):
@@ -116,7 +116,7 @@ class MediaPreviewTests(unittest.TestCase):
             result = subprocess.run(['java', '-cp', temp, 'JavaSyntaxAudit', str(SRC)],
                                     check=True, capture_output=True, text=True)
             self.assertIn('errors: 0', result.stdout)
-            self.assertIn('36 files', result.stdout)
+            self.assertIn('37 files', result.stdout)
 
 
 if __name__ == '__main__':

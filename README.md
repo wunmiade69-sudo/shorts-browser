@@ -1,3 +1,14 @@
+**Current source release: v9.5.17 — Shorts Transfer (Android-to-Android local Wi-Fi prototype).**
+
+The experimental Xender-style transfer flow replaces the v9.5.16 Quick Share handoff. It offers
+QR pairing, optional local-only hotspot, encrypted streams, user approval, progress, received
+files and history. The existing browser, eight offline games, managed downloads, biometric
+unlock and Private Vault remain in place.
+
+**Status:** 240 source/JVM regression tests passing; full Android APK build and two-device
+interoperability/security tests not yet completed. This is a prototype, **not** certified for
+production transfers. See [v9.5.17 release/testing notes](V9_5_17_LOCAL_TRANSFER.md).
+
 **Current source release: v9.5.16 — Nearby Transfer handoff and updated animated Guide.** Preserves the v9.5.15 eight games, browser, downloads, biometrics, and Private Vault. See [`V9_5_16_NEARBY_AND_GUIDE.md`](V9_5_16_NEARBY_AND_GUIDE.md).
 
 ## v9.5.16 — Nearby Transfer and animated Guide (2026-10-21)

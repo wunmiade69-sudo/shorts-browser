@@ -886,7 +886,7 @@ public class MainActivity extends Activity {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
                 "Offline Games", "Nearby Transfer", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Eight games that work without mobile data", "Share selected files using Android Quick Share", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
+                "Save the current website", "Eight games that work without mobile data", "Direct encrypted Wi-Fi transfer to another Shorts Browser phone", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);

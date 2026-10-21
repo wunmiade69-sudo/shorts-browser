@@ -1,240 +1,805 @@
 package com.shorts.downloader;
 
+import android.Manifest;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
+import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
+import android.net.RouteInfo;
 import android.net.Uri;
+import android.net.wifi.WifiConfiguration;
+import android.net.wifi.WifiManager;
+import android.net.wifi.WifiNetworkSpecifier;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.StatFs;
+import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.core.content.FileProvider;
+
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+import com.journeyapps.barcodescanner.IntentIntegrator;
+import com.journeyapps.barcodescanner.IntentResult;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.EOFException;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * User-initiated Android/Quick Share handoff. No bespoke LAN server, auto-discovery,
- * background listener, file upload, or access to Private Vault files is created.
- * Android's share provider supplies transport security, pairing consent and progress.
+ * v9.5.17 first-party Shorts Transfer. Files travel over the local Wi-Fi socket, not Quick Share.
+ * QR delivers a single-session authentication secret. Both devices need this version installed.
+ * Receiving is explicitly user initiated and automatically stops when the Activity closes.
+ * Initial implementation: QR pairing; same-Wi-Fi and user-approved local-only hotspot.
+ * A real two-phone interoperability/security review remains mandatory before wide release.
  */
 public final class NearbyTransferActivity extends Activity {
-    private static final int PICK_FILES = 6516;
-    private static final int BG = Color.rgb(12, 15, 22);
-    private static final int PANEL = Color.rgb(29, 34, 46);
-    private static final int BORDER = Color.rgb(49, 57, 72);
-    private static final int TEXT = Color.rgb(245, 246, 251);
-    private static final int MUTED = Color.rgb(168, 178, 194);
-    private static final int GOLD = Color.rgb(229, 181, 81);
-    private LinearLayout content;
+    private static final int PICK_FILES = 6517, WIFI_PERMISSION = 6518;
+    private static final int BG = 0xff0d111b, PANEL = 0xff1b2230, PANEL2 = 0xff252e40;
+    private static final int WHITE = 0xfff7f8fc, MUTED = 0xffa5b3c8, GOLD = 0xffe4b45a;
+    private static final int MINT = 0xff57d5b2, STROKE = 0xff354052;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ArrayList<SelectedFile> selected = new ArrayList<>();
+    private volatile boolean active, cancelled;
+    private volatile Socket socket;
+    private volatile long lastProgressMs;
+    private volatile ServerSocket listener;
+    private volatile Thread worker;
+    private volatile Network attachedNetwork;
+    private ConnectivityManager.NetworkCallback wifiCallback;
+    private WifiManager.LocalOnlyHotspotReservation hotspot;
+    private byte[] receiveSecret;
+    private TransferWire.Ticket pendingWifiTicket;
+    private int listenPort;
+    private String hotspotSsid = "", hotspotPassword = "";
+    private String mode = "home";
+    private LinearLayout root, body;
+    private TextView statusLabel, progressLabel;
+    private RadarView radar;
+    private LinearLayout pairingCard;
+    private LinearLayout receiveControls;
+    private AlertDialog approvalDialog;
+    private final AtomicBoolean waitingApproval = new AtomicBoolean(false);
+    private volatile boolean approvalGranted;
+    private volatile CountDownLatch approvalLatch;
+
+    private static final class SelectedFile {
+        final Uri uri;
+        final TransferWire.Item metadata;
+        SelectedFile(Uri uri, TransferWire.Item metadata) { this.uri = uri; this.metadata = metadata; }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        render();
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        showHome();
     }
-
-    private int dp(float dip) { return Math.round(dip * getResources().getDisplayMetrics().density); }
-
-    private GradientDrawable background(int fill, int stroke, int radius) {
-        GradientDrawable result = new GradientDrawable();
-        result.setColor(fill);
-        result.setCornerRadius(dp(radius));
-        if (stroke != 0) result.setStroke(dp(1), stroke);
-        return result;
+    private int d(float x) { return Math.round(x * getResources().getDisplayMetrics().density); }
+    private GradientDrawable shape(int fill, int stroke, int radius) {
+        GradientDrawable g = new GradientDrawable(); g.setColor(fill); g.setCornerRadius(d(radius));
+        if (stroke != 0) g.setStroke(d(1), stroke); return g;
     }
-
-    private TextView text(String value, int size, int color, boolean bold) {
-        TextView view = new TextView(this);
-        view.setText(value);
-        view.setTextColor(color);
-        view.setTextSize(size);
-        view.setLineSpacing(dp(2), 1.07f);
-        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return view;
+    private GradientDrawable gradient(int start, int end, int radius) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {start, end});
+        g.setCornerRadius(d(radius)); return g;
     }
-
-    private void addText(LinearLayout parent, String value, int size, int color,
-                         boolean bold, int marginTop, int marginBottom) {
-        TextView line = text(value, size, color, bold);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.topMargin = dp(marginTop);
-        params.bottomMargin = dp(marginBottom);
-        parent.addView(line, params);
+    private TextView t(String value, int size, int color, boolean bold) {
+        TextView v = new TextView(this); v.setText(value); v.setTextColor(color); v.setTextSize(size);
+        if (bold) v.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        v.setGravity(Gravity.CENTER_VERTICAL); v.setLineSpacing(d(2), 1.05f); return v;
     }
-
-    private Button button(String label, boolean primary, View.OnClickListener callback) {
-        Button btn = new Button(this);
-        btn.setText(label);
-        btn.setTextSize(14);
-        btn.setAllCaps(false);
-        btn.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        btn.setTextColor(primary ? BG : TEXT);
-        btn.setBackground(background(primary ? GOLD : Color.rgb(45, 52, 67),
-                primary ? 0 : BORDER, 15));
-        btn.setMinHeight(dp(52));
-        btn.setPadding(dp(12), dp(8), dp(12), dp(8));
-        btn.setOnClickListener(callback);
-        return btn;
+    private void label(LinearLayout to, String text, int size, int color, boolean bold, int top) {
+        TextView line = t(text, size, color, bold);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = d(top);
+        to.addView(line, lp);
     }
-
-    private void addButton(LinearLayout parent, String label, boolean primary, View.OnClickListener action) {
-        Button btn = button(label, primary, action);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(54));
-        p.topMargin = dp(14);
-        parent.addView(btn, p);
+    private Button button(String name, boolean accent, View.OnClickListener action) {
+        Button b = new Button(this); b.setText(name); b.setAllCaps(false); b.setTextSize(15);
+        b.setTextColor(accent ? BG : WHITE); b.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        b.setBackground(shape(accent ? GOLD : PANEL2, accent ? 0 : STROKE, 17));
+        b.setPadding(d(12), d(8), d(12), d(8)); b.setOnClickListener(action); b.setMinHeight(d(54));
+        return b;
     }
-
-    private LinearLayout card() {
-        LinearLayout block = new LinearLayout(this);
-        block.setOrientation(LinearLayout.VERTICAL);
-        block.setPadding(dp(20), dp(20), dp(20), dp(20));
-        block.setBackground(background(PANEL, BORDER, 23));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = dp(14);
-        content.addView(block, params);
-        return block;
+    private void addButton(LinearLayout to, String text, boolean primary, View.OnClickListener action) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(56)); p.topMargin = d(15);
+        to.addView(button(text, primary, action), p);
     }
-
-    private void render() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
+    private LinearLayout card(int fill) {
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(d(19),d(19),d(19),d(19)); c.setBackground(shape(fill, STROKE, 24));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1,-2); p.bottomMargin=d(15);
+        body.addView(c,p); return c;
+    }
+    private void layout(String title, String subtitle) {
+        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
         setContentView(root);
-        TextView toolbar = text("‹     Nearby Transfer", 20, TEXT, true);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(20), 0, dp(16), 0);
-        toolbar.setMinHeight(dp(62));
-        toolbar.setOnClickListener(v -> finish());
-        toolbar.setContentDescription("Back to browser");
-        root.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(62)));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(18), dp(18), dp(32));
-        scroll.addView(content);
-
-        LinearLayout header = card();
-        header.setBackground(background(Color.rgb(43, 39, 32), Color.rgb(96, 77, 48), 23));
-        TextView picture = text("▣    • • •    ▣", 38, GOLD, true);
-        picture.setGravity(Gravity.CENTER);
-        picture.setPadding(0, dp(8), 0, dp(13));
-        header.addView(picture);
-        // A short entrance animation enhances the screen without continuous motion.
-        header.setAlpha(0f);
-        header.setTranslationY(dp(10));
-        header.animate().alpha(1f).translationY(0f).setDuration(230).start();
-        addText(header, "Share files nearby", 23, TEXT, true, 5, 8);
-        addText(header, "Use Android Quick Share to send files between compatible nearby devices. No mobile data is needed for a nearby connection.",
-                13, MUTED, false, 0, 2);
-
-        LinearLayout send = card();
-        addText(send, "Send to another phone", 18, TEXT, true, 0, 8);
-        addText(send, "Choose photos, videos, music, documents or other files. In Android's sharing panel, select Quick Share and approve the receiving device.",
-                13, MUTED, false, 0, 4);
-        addButton(send, "Choose files to send  →", true, v -> pickFiles());
-
-        LinearLayout receive = card();
-        addText(receive, "Receive on this phone", 18, TEXT, true, 0, 8);
-        addText(receive, "Swipe down to Quick Settings, open Quick Share and make this phone discoverable. Accept only files and devices you recognize.",
-                13, MUTED, false, 0, 4);
-        addButton(receive, "Receiving instructions", false, v -> showReceiveInstructions());
-
-        LinearLayout safety = card();
-        addText(safety, "Private by design", 17, TEXT, true, 0, 8);
-        addText(safety, "You choose which files leave your phone. Shorts Browser never opens your Private Vault or runs a background file server. Android manages device verification, transfer progress and received files.",
-                12, MUTED, false, 0, 0);
-        addText(content, "Availability and interface depend on Android and Google Play services. The receiver may use Quick Share on Android, or an alternate app supported by the Android sharing panel.",
-                11, MUTED, false, 4, 0);
+        LinearLayout toolbar = new LinearLayout(this); toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(d(15),d(6),d(15),d(6));
+        TextView back = t("‹", 38, WHITE, false); back.setGravity(Gravity.CENTER);
+        toolbar.addView(back,new LinearLayout.LayoutParams(d(45),d(56))); back.setOnClickListener(v->onBackPressed());
+        LinearLayout titleCol = new LinearLayout(this); titleCol.setOrientation(LinearLayout.VERTICAL);
+        label(titleCol,title,20,WHITE,true,0); label(titleCol,subtitle,12,MUTED,false,1);
+        toolbar.addView(titleCol,new LinearLayout.LayoutParams(0,-2,1f));
+        TextView help = t("ⓘ", 26, GOLD,true); help.setGravity(Gravity.CENTER);
+        toolbar.addView(help,new LinearLayout.LayoutParams(d(46),d(56)));
+        help.setContentDescription("Nearby Transfer Guide"); help.setOnClickListener(v->showGuide());
+        root.addView(toolbar,new LinearLayout.LayoutParams(-1,d(75)));
+        ScrollView scroll = new ScrollView(this); scroll.setClipToPadding(false); scroll.setFillViewport(true);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
+        body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(d(19),d(14),d(19),d(36)); scroll.addView(body);
     }
-
-    private void pickFiles() {
-        Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        pick.addCategory(Intent.CATEGORY_OPENABLE);
-        pick.setType("*/*");
-        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-        try { startActivityForResult(pick, PICK_FILES); }
-        catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "No file picker is available on this phone.", Toast.LENGTH_LONG).show();
-        }
+    private void animate(View v, int delay) {
+        if (Build.VERSION.SDK_INT >= 26 && !ValueAnimator.areAnimatorsEnabled()) return;
+        v.setAlpha(0f); v.setTranslationY(d(18));
+        v.animate().alpha(1f).translationY(0).setStartDelay(delay).setDuration(360).start();
     }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent result) {
-        super.onActivityResult(requestCode, resultCode, result);
-        if (requestCode != PICK_FILES || resultCode != RESULT_OK || result == null) return;
-        LinkedHashSet<Uri> files = new LinkedHashSet<>();
-        if (result.getData() != null) files.add(result.getData());
-        ClipData clip = result.getClipData();
-        if (clip != null) for (int i = 0; i < clip.getItemCount(); i++) {
-            Uri uri = clip.getItemAt(i).getUri();
-            if (uri != null) files.add(uri);
-        }
-        if (files.isEmpty()) { Toast.makeText(this, "No files selected.", Toast.LENGTH_SHORT).show(); return; }
-        if (files.size() > 100) {
-            Toast.makeText(this, "Select up to 100 files at a time.", Toast.LENGTH_LONG).show();
+    private void showHome() {
+        mode="home"; layout("Shorts Transfer","Private · Local Wi-Fi · No mobile data");
+        LinearLayout hero=card(PANEL);
+        hero.setBackground(gradient(0xff253029,0xff252232,27));
+        radar = new RadarView(this); hero.addView(radar,new LinearLayout.LayoutParams(-1,d(180)));
+        TextView heading=t("Share freely, stay in control",22,WHITE,true); heading.setGravity(Gravity.CENTER);
+        hero.addView(heading);
+        TextView sub=t("Send and receive between Shorts Browser devices",12,MUTED,false);
+        sub.setGravity(Gravity.CENTER); sub.setPadding(0,d(7),0,d(5));hero.addView(sub);
+        animate(hero,0);
+        LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,d(133)); rp.bottomMargin=d(16); body.addView(row,rp);
+        LinearLayout send=actionTile("↗","Send",true,()->chooseFiles());
+        LinearLayout recv=actionTile("↙","Receive",false,()->startReceiving());
+        LinearLayout.LayoutParams a=new LinearLayout.LayoutParams(0,-1,1f);a.rightMargin=d(9);
+        row.addView(send,a); row.addView(recv,new LinearLayout.LayoutParams(0,-1,1f));
+        animate(row,60);
+        LinearLayout options=card(PANEL);
+        option(options,"▦","Received files",()->showReceivedFiles());
+        option(options,"◷","Transfer history",()->showHistory());
+        option(options,"?","How to connect",()->showGuide());
+        animate(options,110);
+        TextView foot=t("Both phones need Shorts Browser v9.5.17 or newer.",11,MUTED,false);
+        foot.setGravity(Gravity.CENTER); body.addView(foot);
+    }
+    private LinearLayout actionTile(String icon,String title,boolean primary,Runnable click) {
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER); c.setBackground(gradient(primary ? 0xffeac36a : 0xff222d3e,
+                primary ? 0xffd49c42 : 0xff1a2433,23));
+        TextView symbol=t(icon,37,primary ? BG : MINT,true); symbol.setGravity(Gravity.CENTER);
+        c.addView(symbol); TextView line=t(title,19,primary?BG:WHITE,true);line.setGravity(Gravity.CENTER);
+        c.addView(line); c.setOnClickListener(v->click.run()); c.setContentDescription(title+" files"); return c;
+    }
+    private void option(LinearLayout c,String icon,String title,Runnable click) {
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,d(8),0,d(8));
+        TextView glyph=t(icon,24,GOLD,true);glyph.setGravity(Gravity.CENTER);
+        row.addView(glyph,new LinearLayout.LayoutParams(d(42),d(45)));
+        TextView name=t(title,15,WHITE,true); row.addView(name,new LinearLayout.LayoutParams(0,d(47),1f));
+        TextView chevron=t("›",29,MUTED,false); row.addView(chevron);
+        c.addView(row,new LinearLayout.LayoutParams(-1,d(59))); row.setOnClickListener(v->click.run());
+    }
+    private void chooseFiles() {
+        if (active) { message("End the current transfer first"); return; }
+        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT); pick.addCategory(Intent.CATEGORY_OPENABLE);
+        pick.setType("*/*"); pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
+        try { startActivityForResult(pick,PICK_FILES); }
+        catch(ActivityNotFoundException e) { message("Android's file picker is not available"); }
+    }
+    @Override protected void onActivityResult(int request,int result,Intent data) {
+        super.onActivityResult(request,result,data);
+        IntentResult scanned=IntentIntegrator.parseActivityResult(request,result,data);
+        if (scanned != null) {
+            if (scanned.getContents()!=null) {
+                try { connectTicket(TransferWire.parseTicket(scanned.getContents())); }
+                catch(IOException e) { error("Pairing unsuccessful",e.getMessage()); }
+            } else if (!selected.isEmpty()) showSendReady();
             return;
         }
-        shareSelectedFiles(new ArrayList<>(files));
-    }
-
-    private void shareSelectedFiles(ArrayList<Uri> files) {
-        // Never open or read selected content; the Android file-provider sends the chosen URIs.
-        String type = null;
-        for (Uri uri : files) {
-            if (!"content".equals(uri.getScheme())) {
-                Toast.makeText(this, "Select files using Android Files.", Toast.LENGTH_LONG).show();
-                return;
-            }
-            String candidate = getContentResolver().getType(uri);
-            if (candidate == null || candidate.isEmpty()) candidate = "*/*";
-            if (type == null) type = candidate;
-            else if (!type.equals(candidate)) type = "*/*";
-        }
-        boolean multiple = files.size() > 1;
-        Intent send = new Intent(multiple ? Intent.ACTION_SEND_MULTIPLE : Intent.ACTION_SEND);
-        send.setType(type == null ? "*/*" : type);
-        if (multiple) send.putParcelableArrayListExtra(Intent.EXTRA_STREAM, files);
-        else send.putExtra(Intent.EXTRA_STREAM, files.get(0));
-        ClipData grants = ClipData.newUri(getContentResolver(), "Selected files", files.get(0));
-        for (int i = 1; i < files.size(); i++) grants.addItem(new ClipData.Item(files.get(i)));
-        send.setClipData(grants);
-        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if(request!=PICK_FILES || result!=RESULT_OK || data==null) return;
+        selected.clear(); java.util.LinkedHashSet<Uri> docs=new java.util.LinkedHashSet<>();
+        if(data.getData()!=null) docs.add(data.getData());
+        ClipData clip=data.getClipData();
+        if(clip!=null)for(int i=0;i<clip.getItemCount();i++) docs.add(clip.getItemAt(i).getUri());
+        if(docs.isEmpty()||docs.size()>TransferWire.MAX_FILES){message("Choose between 1 and 100 files");return;}
         try {
-            Intent chooser = Intent.createChooser(send, "Send using Quick Share or another app");
-            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(chooser);
-        } catch (ActivityNotFoundException error) {
-            Toast.makeText(this, "No compatible sharing app is available.", Toast.LENGTH_LONG).show();
-        } catch (SecurityException error) {
-            Toast.makeText(this, "File permission expired. Choose the files again.", Toast.LENGTH_LONG).show();
+            for(Uri uri:docs) {
+                if(uri==null||!"content".equals(uri.getScheme()))throw new IOException("Choose files through Android Files");
+                String name="Shared_file", sizeError="Cannot read this file"; long size=-1;
+                try(Cursor cursor=getContentResolver().query(uri,new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE},null,null,null)) {
+                    if(cursor!=null&&cursor.moveToFirst()) {
+                        int n=cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME),s=cursor.getColumnIndex(OpenableColumns.SIZE);
+                        if(n>=0&&!cursor.isNull(n))name=cursor.getString(n);
+                        if(s>=0&&!cursor.isNull(s))size=cursor.getLong(s);
+                    }
+                }
+                if(size<0)throw new IOException("File size unavailable: "+name);
+                selected.add(new SelectedFile(uri,new TransferWire.Item(TransferWire.safeFilename(name),size)));
+            }
+            ArrayList<TransferWire.Item> items=new ArrayList<>();for(SelectedFile f:selected)items.add(f.metadata);
+            TransferWire.manifest(items); showSendReady();
+        } catch(Exception e) { selected.clear(); error("Can't prepare files",e.getMessage()); }
+    }
+    private void showSendReady(){
+        mode="send"; layout("Send files","Step 1 of 2 · Pair another phone");
+        LinearLayout c=card(PANEL);
+        label(c,selected.size()+" selected file"+(selected.size()==1?"":"s"),21,WHITE,true,0);
+        long size=0;for(SelectedFile f:selected)size+=f.metadata.size;
+        label(c,readable(size)+" ready to share",13,MUTED,false,8);
+        addButton(c,"Scan receiver's QR code",true,v->scanCode());
+        LinearLayout instructions=card(PANEL);
+        label(instructions,"On the other phone",16,WHITE,true,0);
+        label(instructions,"Open Shorts Transfer → Receive. Show the QR code, then scan it here.",13,MUTED,false,10);
+        addButton(instructions,"Choose different files",false,v->chooseFiles());
+        animate(c,0);animate(instructions,90);
+    }
+    private void scanCode() {
+        if(Build.VERSION.SDK_INT<26){message("Nearby Transfer requires Android 8 or newer");return;}
+        new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE_TYPES)
+                .setPrompt("Scan the receiver's Shorts Transfer QR")
+                .setBeepEnabled(false).setOrientationLocked(false).initiateScan();
+    }
+    private String ipAddress() {
+        try {
+            Enumeration<NetworkInterface> interfaces=NetworkInterface.getNetworkInterfaces();
+            String backup=null;
+            while(interfaces.hasMoreElements()) {
+                NetworkInterface n=interfaces.nextElement();
+                if(!n.isUp() || n.isLoopback())continue;
+                String interfaceName=n.getName().toLowerCase(Locale.US);
+                // VPN and mobile interfaces are not reachable from a neighbouring Wi-Fi phone.
+                if(interfaceName.startsWith("tun") || interfaceName.startsWith("rmnet")
+                        || interfaceName.startsWith("ccmni") || interfaceName.startsWith("pdp"))continue;
+                Enumeration<InetAddress> addresses=n.getInetAddresses();
+                while(addresses.hasMoreElements()) {
+                    InetAddress ip=addresses.nextElement();
+                    if(ip instanceof Inet4Address && TransferWire.isLanIpv4(ip.getHostAddress())) {
+                        if(interfaceName.startsWith("wlan")||interfaceName.startsWith("wifi")
+                                ||interfaceName.startsWith("ap"))return ip.getHostAddress();
+                        if(backup==null)backup=ip.getHostAddress();
+                    }
+                }
+            }
+            return backup;
+        }catch(Exception ignored){}
+        return null;
+    }
+    private void startReceiving() {
+        if(Build.VERSION.SDK_INT<26){error("Unsupported Android version","Transfer requires Android 8 or later.");return;}
+        closeSession(); active=true;cancelled=false;receiveSecret=TransferWire.newSecret();
+        mode="receive"; layout("Receive files","Waiting for your other phone"); pairingCard=null;
+        LinearLayout c=card(PANEL);c.setBackground(gradient(0xff222f31,0xff272436,25));
+        radar=new RadarView(this);c.addView(radar,new LinearLayout.LayoutParams(-1,d(135)));
+        statusLabel=t("Preparing secure connection…",17,WHITE,true);statusLabel.setGravity(Gravity.CENTER);
+        c.addView(statusLabel); label(c,"Show this QR code to the sender",12,MUTED,false,10);
+        LinearLayout link=card(PANEL); receiveControls=link;
+        addButton(link,"Create temporary Wi-Fi hotspot",false,v->requestHotspot());
+        addButton(link,"Stop receiving",false,v->{closeSession();showHome();});
+        worker=new Thread(this::serve,"shorts-transfer-receiver");worker.start();
+        animate(c,0);animate(link,100);
+    }
+    private void serve() {
+        try(ServerSocket server=new ServerSocket(0)) {
+            listener=server;server.setSoTimeout(1600);listenPort=server.getLocalPort();
+            runOnUiThread(this::refreshQr);
+            while(active&&!cancelled) {
+                try {
+                    Socket peer=server.accept(); socket=peer;peer.setSoTimeout(90000);
+                    receiveFromPeer(peer);
+                }catch(java.net.SocketTimeoutException ignored){} 
+                catch(IOException e) { if(active&&!cancelled)postStatus("Connection ended. Waiting for another phone…"); }
+                finally {Socket peer=socket; socket=null;quietClose(peer);}
+            }
+        }catch(IOException e){if(active&&!cancelled)runOnUiThread(()->error("Can't start receiving",e.getMessage()));}
+        finally{listener=null;}
+    }
+    private void refreshQr() {
+        if(!active||!"receive".equals(mode)||listenPort==0)return;
+        String ip=hotspot!=null?"gateway":ipAddress();
+        if(ip==null){postStatus("Connect to Wi-Fi or create a hotspot to receive");return;}
+        if(pairingCard!=null && pairingCard.getParent()==body) body.removeView(pairingCard);
+        LinearLayout holder=card(PANEL); pairingCard=holder;
+        if(receiveControls!=null&&receiveControls.getParent()==body){
+            LinearLayout.LayoutParams cardParams=(LinearLayout.LayoutParams)holder.getLayoutParams();
+            body.removeView(holder);
+            body.addView(holder,body.indexOfChild(receiveControls),cardParams);
+        }
+        label(holder,hotspot!=null?"Hotspot pairing":"Connect on the same Wi-Fi",18,WHITE,true,0);
+        label(holder,"Scan this QR on the sending phone",12,MUTED,false,7);
+        String code=TransferWire.ticket(ip,listenPort,receiveSecret,hotspotSsid,hotspotPassword);
+        try {
+            ImageView qr=new ImageView(this);qr.setImageBitmap(createQr(code));
+            qr.setBackground(shape(Color.WHITE,0,20));qr.setPadding(d(11),d(11),d(11),d(11));
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(d(240),d(240));p.gravity=Gravity.CENTER;
+            p.topMargin=d(15);holder.addView(qr,p);
+        }catch(Exception e){label(holder,"QR unavailable on this device",13,MUTED,false,8);}
+        if(hotspot!=null) {
+            label(holder,"Wi-Fi: "+hotspotSsid,12,WHITE,true,8);
+            label(holder,"The sender will be asked to join this temporary network.",12,MUTED,false,3);
+        }
+        statusLabel.setText("Ready to receive · Scan QR");
+    }
+    private Bitmap createQr(String text) throws WriterException {
+        java.util.Map<EncodeHintType,Object> hints=new java.util.HashMap<>();
+        hints.put(EncodeHintType.MARGIN,1);
+        BitMatrix bits=new QRCodeWriter().encode(text,BarcodeFormat.QR_CODE,450,450,hints);
+        Bitmap b=Bitmap.createBitmap(bits.getWidth(),bits.getHeight(),Bitmap.Config.RGB_565);
+        for(int y=0;y<bits.getHeight();y++)for(int x=0;x<bits.getWidth();x++)
+            b.setPixel(x,y,bits.get(x,y)?Color.BLACK:Color.WHITE);
+        return b;
+    }
+    private void requestHotspot() {
+        if(Build.VERSION.SDK_INT<26){message("Android 8+ is needed for temporary hotspots");return;}
+        if(hotspot!=null){message("Temporary hotspot is already on");return;}
+        String permission=Build.VERSION.SDK_INT>=33?Manifest.permission.NEARBY_WIFI_DEVICES:Manifest.permission.ACCESS_FINE_LOCATION;
+        if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{permission},WIFI_PERMISSION);return;}
+        createHotspot();
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants) {
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==WIFI_PERMISSION) {
+            if(pendingWifiTicket!=null) {
+                TransferWire.Ticket ticket=pendingWifiTicket;pendingWifiTicket=null;
+                if(grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED)connectWifi(ticket);
+                else showManualJoin(ticket);
+            } else if(grants.length>0 && grants[0]==PackageManager.PERMISSION_GRANTED)createHotspot();
+            else message("Nearby Wi-Fi permission is needed to create a hotspot");
         }
     }
+    @SuppressWarnings("deprecation") private void createHotspot() {
+        if(!active)return;
+        WifiManager wifi=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
+        if(wifi==null){message("Wi-Fi not available");return;}
+        try {
+            wifi.startLocalOnlyHotspot(new WifiManager.LocalOnlyHotspotCallback(){
+                @Override public void onStarted(WifiManager.LocalOnlyHotspotReservation reservation){
+                    if(!active){reservation.close();return;}
+                    hotspot=reservation;
+                    if(Build.VERSION.SDK_INT>=30){
+                        android.net.wifi.SoftApConfiguration cfg=reservation.getSoftApConfiguration();
+                        hotspotSsid=cfg.getSsid();hotspotPassword=cfg.getPassphrase();
+                    }else{
+                        WifiConfiguration cfg=reservation.getWifiConfiguration();
+                        hotspotSsid=cfg.SSID;hotspotPassword=cfg.preSharedKey;
+                    }
+                    if(hotspotSsid==null)hotspotSsid="";
+                    if(hotspotPassword==null)hotspotPassword="";
+                    if(hotspotSsid.length()<1||hotspotPassword.length()<8){
+                        message("This phone's hotspot uses an unsupported Wi-Fi configuration");
+                        reservation.close();hotspot=null;return;
+                    }
+                    refreshQr();
+                }
+                @Override public void onFailed(int reason){message("Couldn't start hotspot ("+reason+"). Use the same Wi-Fi network instead.");}
+                @Override public void onStopped(){hotspot=null;hotspotSsid="";hotspotPassword="";if(active)refreshQr();}
+            },main);
+        }catch(SecurityException e){message("Nearby Wi-Fi permission denied");}
+        catch(IllegalStateException e){message("Hotspot unavailable. Try connecting both phones to the same Wi-Fi.");}
+    }
+    private void connectTicket(TransferWire.Ticket ticket) {
+        if(selected.isEmpty()){message("Choose files before scanning");return;}
+        if(!ticket.ssid.isEmpty()&&Build.VERSION.SDK_INT>=29) {
+            new AlertDialog.Builder(this).setTitle("Join receiver's Wi-Fi?")
+              .setMessage("Android will ask you to approve joining a temporary local Wi-Fi network. No mobile data is needed.")
+              .setPositiveButton("Join & connect",(a,b)->connectWifi(ticket))
+              .setNegativeButton("Already connected",(a,b)->beginSending(ticket,null)).show();
+        }else if(!ticket.ssid.isEmpty())showManualJoin(ticket);
+        else beginSending(ticket,null);
+    }
+    private void showManualJoin(TransferWire.Ticket ticket) {
+        new AlertDialog.Builder(this).setTitle("Join temporary Wi-Fi")
+          .setMessage("Network: "+ticket.ssid+"\nPassword: "+ticket.wifiPassword+
+            "\n\nConnect to this network in Android Settings, then return and select 'Connected'.")
+          .setPositiveButton("Connected",(a,b)->beginSending(ticket,null))
+          .setNegativeButton("Wi-Fi Settings",(a,b)->{
+              startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+              // Scan the same QR again after returning and choose Already connected.
+          }).show();
+    }
+    private void connectWifi(TransferWire.Ticket ticket) {
+        if(Build.VERSION.SDK_INT<29){beginSending(ticket,null);return;}
+        String permission=Build.VERSION.SDK_INT>=33?Manifest.permission.NEARBY_WIFI_DEVICES:Manifest.permission.ACCESS_FINE_LOCATION;
+        if(checkSelfPermission(permission)!=PackageManager.PERMISSION_GRANTED){
+            pendingWifiTicket=ticket;
+            requestPermissions(new String[]{permission},WIFI_PERMISSION);return;
+        }
+        try{
+            WifiNetworkSpecifier specifier=new WifiNetworkSpecifier.Builder().setSsid(ticket.ssid)
+                    .setWpa2Passphrase(ticket.wifiPassword).build();
+            NetworkRequest req=new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .setNetworkSpecifier(specifier).build();
+            ConnectivityManager connectivity=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            if(connectivity==null)throw new IOException("Wi-Fi service unavailable");
+            if(wifiCallback!=null)connectivity.unregisterNetworkCallback(wifiCallback);
+            wifiCallback=new ConnectivityManager.NetworkCallback(){
+                @Override public void onAvailable(Network network){attachedNetwork=network; runOnUiThread(()->beginSending(ticket,network));}
+                @Override public void onUnavailable(){runOnUiThread(()->showManualJoin(ticket));}
+            };
+            connectivity.requestNetwork(req,wifiCallback,25000);
+            message("Approve the Wi-Fi connection on your phone");
+        }catch(Exception e){showManualJoin(ticket);}
+    }
+    private String resolveGateway(Network network) {
+        try {
+            ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            if(cm!=null&&network!=null){
+                LinkProperties links=cm.getLinkProperties(network);
+                if(links!=null)for(RouteInfo route:links.getRoutes()){
+                    InetAddress address=route.getGateway();
+                    if(route.isDefaultRoute()&&address instanceof Inet4Address && TransferWire.isLanIpv4(address.getHostAddress()))
+                        return address.getHostAddress();
+                }
+            }
+            WifiManager wifi=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
+            if(wifi!=null && wifi.getDhcpInfo()!=null){
+                int value=wifi.getDhcpInfo().gateway;
+                String ip=(value&255)+"."+((value>>>8)&255)+"."+((value>>>16)&255)+"."+((value>>>24)&255);
+                if(TransferWire.isLanIpv4(ip))return ip;
+            }
+        }catch(Exception ignored){}
+        return null;
+    }
+    private void beginSending(TransferWire.Ticket ticket,Network network) {
+        if(active){message("A transfer is already in progress");return;}
+        if(!"send".equals(mode)){message("Choose files before connecting");return;}
+        active=true;cancelled=false;mode="progress";showProgress("Connecting securely…");
+        worker=new Thread(()->sendFiles(ticket,network),"shorts-transfer-sender");worker.start();
+    }
+    private void showProgress(String caption){
+        layout("Transferring","Keep Shorts Browser open on both phones");
+        LinearLayout c=card(PANEL);radar=new RadarView(this);
+        c.addView(radar,new LinearLayout.LayoutParams(-1,d(165)));
+        progressLabel=t(caption,19,WHITE,true);progressLabel.setGravity(Gravity.CENTER);
+        c.addView(progressLabel);
+        statusLabel=t("Establishing connection",13,MUTED,false);statusLabel.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=d(10);c.addView(statusLabel,p);
+        addButton(c,"Cancel transfer",false,v->{closeSession();showHome();});animate(c,0);
+    }
+    private void sendFiles(TransferWire.Ticket ticket,Network network){
+        try{
+            String host="gateway".equals(ticket.host)?resolveGateway(network):ticket.host;
+            if(host==null)throw new IOException("Receiver address not found. Reconnect to the hotspot or shared Wi-Fi.");
+            Socket peer=network==null?new Socket():network.getSocketFactory().createSocket();
+            socket=peer;
+            peer.connect(new java.net.InetSocketAddress(host,ticket.port),12000);
+            peer.setSoTimeout(90000);
+            TransferWire.Channel channel=new TransferWire.Channel(new BufferedInputStream(peer.getInputStream()),
+                    new BufferedOutputStream(peer.getOutputStream()),ticket.secret,true);
+            channel.sendText("HELLO1");
+            if(!"READY1".equals(channel.receiveText()))throw new IOException("Pairing failed");
+            ArrayList<TransferWire.Item> items=new ArrayList<>();for(SelectedFile f:selected)items.add(f.metadata);
+            channel.send(TransferWire.manifest(items));
+            postStatus("Waiting for the receiver to approve…");
+            if(!"ACCEPT1".equals(channel.receiveText()))throw new IOException("Receiver declined the transfer");
+            long total=0,done=0;for(SelectedFile f:selected)total+=f.metadata.size;
+            for(int idx=0;idx<selected.size();idx++){
+                SelectedFile selectedFile=selected.get(idx);
+                MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                long remaining=selectedFile.metadata.size;
+                postStatus("Sending "+(idx+1)+" of "+selected.size()+": "+selectedFile.metadata.name);
+                try(InputStream source=new BufferedInputStream(getContentResolver().openInputStream(selectedFile.uri))){
+                    if(source==null)throw new IOException("Could not open selected file");
+                    byte[] bytes=new byte[TransferWire.CHUNK];
+                    while(remaining>0){
+                        if(cancelled)throw new IOException("Transfer cancelled");
+                        int n=source.read(bytes,0,(int)Math.min(bytes.length,remaining));
+                        if(n<0)throw new EOFException("Selected file became shorter during sending");
+                        if(n==0)continue;
+                        digest.update(bytes,0,n);channel.send(TransferWire.chunk(bytes,n));
+                        done+=n;remaining-=n; postProgress(done,total);
+                    }
+                    if(source.read()!=-1)throw new IOException("Selected file changed during transfer");
+                }
+                channel.send(TransferWire.hashFinish(digest));
+                if(!"OK1".equals(channel.receiveText()))throw new IOException("Receiver couldn't verify "+selectedFile.metadata.name);
+            }
+            channel.sendText("DONE1");
+            onTransferComplete("Sent "+selected.size()+" file"+(selected.size()==1?"":"s"),true);
+        }catch(Exception e){ if(!cancelled)failed(e); }
+        finally{quietClose(socket);socket=null;active=false;}
+    }
+    private void receiveFromPeer(Socket peer) throws IOException {
+        if(!active||receiveSecret==null)return;
+        try{
+            TransferWire.Channel channel=new TransferWire.Channel(new BufferedInputStream(peer.getInputStream()),
+                    new BufferedOutputStream(peer.getOutputStream()),receiveSecret,false);
+            if(!"HELLO1".equals(channel.receiveText()))throw new IOException("Invalid pairing request");
+            channel.sendText("READY1");
+            ArrayList<TransferWire.Item> items=TransferWire.readManifest(channel.receive());
+            if(!approveRequest(items)){channel.sendText("DECLINE1");return;}
+            File directory=receivedDirectory();
+            long requested=0;for(TransferWire.Item f:items)requested+=f.size;
+            StatFs fs=new StatFs(directory.getAbsolutePath());
+            if(fs.getAvailableBytes()<requested+(16L<<20)) {
+                channel.sendText("NO_SPACE1");throw new IOException("Not enough storage to receive files");
+            }
+            channel.sendText("ACCEPT1");
+            runOnUiThread(()->showProgress("Receiving files…"));
+            long total=requested,done=0;
+            for(int i=0;i<items.size();i++){
+                TransferWire.Item item=items.get(i);
+                File output=uniqueFile(directory,item.name);
+                File partial=new File(directory,output.getName()+".part"+Long.toUnsignedString(System.nanoTime()));
+                MessageDigest digest=MessageDigest.getInstance("SHA-256");
+                long remaining=item.size;
+                postStatus("Receiving "+(i+1)+" of "+items.size()+": "+item.name);
+                try {
+                    try(OutputStream out=new BufferedOutputStream(new FileOutputStream(partial))){
+                        while(remaining>0){
+                            if(cancelled)throw new IOException("Transfer cancelled");
+                            int received=TransferWire.readChunk(channel.receive(),out,digest,remaining);
+                            remaining-=received;done+=received;postProgress(done,total);
+                        }
+                    }
+                    if(!TransferWire.verifyHash(channel.receive(),digest))throw new IOException("File integrity check failed");
+                    if(!partial.renameTo(output))throw new IOException("Unable to save the received file");
+                    channel.sendText("OK1");
+                }catch(Exception failure){partial.delete();throw failure;}
+            }
+            if(!"DONE1".equals(channel.receiveText()))throw new IOException("Transfer ended unexpectedly");
+            runOnUiThread(this::closeSession);
+            onTransferComplete("Received "+items.size()+" file"+(items.size()==1?"":"s"),false);
+        }catch(NoSuchAlgorithmException e){throw new IOException("SHA-256 unavailable",e);}
+    }
+    private boolean approveRequest(ArrayList<TransferWire.Item> files){
+        approvalGranted=false;waitingApproval.set(true);
+        CountDownLatch latch=new CountDownLatch(1);approvalLatch=latch;
+        StringBuilder names=new StringBuilder();long bytes=0;
+        for(TransferWire.Item item:files){bytes+=item.size;if(names.length()<600)names.append("\n• ").append(item.name);}
+        final String message=files.size()+" file(s) · "+readable(bytes)+names;
+        runOnUiThread(()->{
+            if(!active){latch.countDown();return;}
+            approvalDialog=new AlertDialog.Builder(this).setTitle("Accept incoming files?")
+                    .setMessage(message).setCancelable(false)
+                    .setPositiveButton("Accept",(a,b)->{approvalGranted=true;latch.countDown();})
+                    .setNegativeButton("Decline",(a,b)->latch.countDown())
+                    .show();
+        });
+        try{if(!latch.await(60,TimeUnit.SECONDS))return false;}
+        catch(InterruptedException e){Thread.currentThread().interrupt();return false;}
+        finally{waitingApproval.set(false);approvalLatch=null;runOnUiThread(()->{if(approvalDialog!=null){approvalDialog.dismiss();approvalDialog=null;}});}
+        return !cancelled&&active&&approvalGranted;
+    }
+    private File receivedDirectory() throws IOException{
+        File external=getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        File base=external!=null?external:new File(getFilesDir(),"downloads");
+        File directory=new File(base,"ShortsReceived");
+        if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("Can't prepare receiving folder");
+        File[] previous=directory.listFiles();
+        if(previous!=null)for(File file:previous){
+            if(file.isFile() && file.getName().matches(".*\\.part[0-9]+")
+                   && System.currentTimeMillis()-file.lastModified()>86400000L)file.delete();
+        }
+        return directory;
+    }
+    private File uniqueFile(File dir,String raw) throws IOException{
+        String name=TransferWire.safeFilename(raw);
+        int last=name.lastIndexOf('.');String stem=last>0?name.substring(0,last):name;
+        String ext=last>0?name.substring(last):"";
+        for(int index=0;index<10000;index++){
+            File target=new File(dir,index==0?name:stem+" ("+index+")"+ext);
+            if(!target.exists())return target;
+        }
+        throw new IOException("Too many files share the same name");
+    }
+    private void postStatus(String text){runOnUiThread(()->{
+        if(statusLabel!=null&&active)statusLabel.setText(text);
+    });}
+    private void postProgress(long done,long total){
+        long now=android.os.SystemClock.uptimeMillis();
+        if(done < total && now-lastProgressMs < 150) return;
+        lastProgressMs=now;
+        final String info=(total==0?"100":String.valueOf(Math.min(100,(done*100)/total)))+"% · "+readable(done)+" / "+readable(total);
+        runOnUiThread(()->{if(progressLabel!=null&&active)progressLabel.setText(info);});
+    }
+    private void onTransferComplete(String info,boolean sending){
+        String entry=System.currentTimeMillis()+"|"+info+"\n";
+        String history=entry+getPreferences(MODE_PRIVATE).getString("history", "");
+        getPreferences(MODE_PRIVATE).edit().putString("history",
+                history.substring(0,Math.min(history.length(),5000))).apply();
+        runOnUiThread(()->{
+            if(isFinishing())return;
+            mode="finished";layout("Transfer complete","Files verified successfully");
+            LinearLayout c=card(PANEL);label(c,"✓",52,MINT,true,0);
+            label(c,info,23,WHITE,true,10);
+            label(c,sending?"Your files were delivered securely.":"Saved in Shorts Transfer → Received files.",13,MUTED,false,9);
+            addButton(c,sending?"Done":"View received files",true,v->{closeSession();if(sending)showHome();else showReceivedFiles();});
+            addButton(c,"Back to transfer",false,v->{closeSession();showHome();});
+        });
+    }
+    private void failed(Exception e){
+        runOnUiThread(()->error("Transfer didn't finish",e.getMessage()==null?"The connection was interrupted":e.getMessage()));
+    }
+    private void error(String title,String message){
+        if(isFinishing())return;
+        new AlertDialog.Builder(this).setTitle(title).setMessage(message==null?"Please try again":message)
+            .setPositiveButton("OK",(a,b)->{if(!active && "progress".equals(mode))showSendReady();}).show();
+    }
+    private void message(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
+    private static String readable(long bytes){
+        if(bytes<1024)return bytes+" B";
+        final String[] units={"KB","MB","GB","TB"};double n=bytes;
+        int pos=-1;do{n/=1024;pos++;}while(n>=1024&&pos<3);
+        return String.format(Locale.US,"%.1f %s",n,units[pos]);
+    }
+    private void showReceivedFiles(){
+        mode="received";layout("Received files","Stored locally on this phone");
+        try{
+            File[] items=receivedDirectory().listFiles(f->f.isFile()&&!f.getName().matches(".*\\.part[0-9]+"));
+            if(items==null||items.length==0){LinearLayout c=card(PANEL);label(c,"No received files yet",18,WHITE,true,0);return;}
+            java.util.Arrays.sort(items,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
+            for(int i=0;i<Math.min(items.length,200);i++){
+                File item=items[i];LinearLayout c=card(PANEL);
+                label(c,item.getName(),15,WHITE,true,0);
+                label(c,readable(item.length()),12,MUTED,false,4);
+                addButton(c,"File actions  ···",false,v->new AlertDialog.Builder(this)
+                    .setTitle(item.getName())
+                    .setItems(new String[]{"Open","Share","Delete"},(dialog,action)->{
+                        if(action==0)openReceived(item);
+                        else if(action==1)shareReceived(item);
+                        else new AlertDialog.Builder(this)
+                            .setTitle("Delete received file?").setMessage(item.getName())
+                            .setNegativeButton("Cancel",null)
+                            .setPositiveButton("Delete",(a,b)->{
+                                if(item.delete()){message("File deleted");showReceivedFiles();}
+                                else message("Couldn't delete file");
+                            }).show();
+                    }).show());
+            }
+        }catch(IOException e){error("Couldn't show files",e.getMessage());}
+    }
+    private void openReceived(File file){
+        try{
+            Uri uri=FileProvider.getUriForFile(this,getPackageName()+".downloads",file);
+            Intent intent=new Intent(Intent.ACTION_VIEW);
+            String type=getContentResolver().getType(uri);
+            if(type==null||type.isEmpty())type="*/*";
+            intent.setDataAndType(uri,type);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(intent,"Open received file"));
+        }catch(Exception e){error("No compatible viewer",e.getMessage());}
+    }
+    private void shareReceived(File file){
+        try{
+            Uri uri=FileProvider.getUriForFile(this,getPackageName()+".downloads",file);
+            String type=getContentResolver().getType(uri);
+            if(type==null||type.isEmpty())type="*/*";
+            Intent share=new Intent(Intent.ACTION_SEND);
+            share.setType(type);share.putExtra(Intent.EXTRA_STREAM,uri);
+            share.setClipData(ClipData.newUri(getContentResolver(),"Shorts received file",uri));
+            share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(share,"Share received file"));
+        }catch(Exception e){error("Couldn't share file",e.getMessage());}
+    }
+    private void showHistory(){
+        mode="history";layout("Transfer history","Recent local transfers");
+        String history=getPreferences(MODE_PRIVATE).getString("history", "");
+        if(history.trim().isEmpty()){LinearLayout c=card(PANEL);label(c,"No transfers yet",17,MUTED,true,0);return;}
+        String[] entries=history.split("\n");
+        for(String entry:entries){String[] fields=entry.split("\\|",2);if(fields.length!=2)continue;
+            LinearLayout c=card(PANEL);label(c,fields[1],16,WHITE,true,0);
+            try{label(c,java.text.DateFormat.getDateTimeInstance().format(new java.util.Date(Long.parseLong(fields[0]))),12,MUTED,false,5);}catch(Exception ignored){}
+        }
+        addButton(body,"Clear transfer history",false,v->new AlertDialog.Builder(this)
+           .setTitle("Clear transfer history?").setMessage("Your received files will not be deleted.")
+           .setNegativeButton("Cancel",null).setPositiveButton("Clear",(a,b)->{
+               getPreferences(MODE_PRIVATE).edit().remove("history").apply();showHistory();}).show());
+    }
+    private void showGuide(){
+        new AlertDialog.Builder(this).setTitle("Nearby Transfer Guide")
+         .setMessage("SEND\n1. Choose files.\n2. Scan the receiver's QR code.\n3. Approve joining Wi-Fi if prompted.\n4. Wait for the receiver to accept.\n\nRECEIVE\n1. Tap Receive on the second phone.\n2. Both phones can share the same Wi-Fi, or the receiver can create a temporary hotspot.\n3. Show your QR code, review the file list, then Accept.\n\nTransfers use local Wi-Fi with encrypted data and file verification. Keep both apps open. Files aren't shared from Private Vault. QR codes contain a temporary secret—only show them to trusted people.")
+         .setPositiveButton("Got it",null).show();
+    }
+    private void closeSession(){
+        cancelled=true;active=false;
+        CountDownLatch latch=approvalLatch;if(latch!=null)latch.countDown();
+        quietClose(socket);quietClose(listener);socket=null;listener=null;
+        if(hotspot!=null){hotspot.close();hotspot=null;}
+        hotspotSsid="";hotspotPassword="";attachedNetwork=null;receiveSecret=null;pairingCard=null;receiveControls=null;
+        if(wifiCallback!=null){
+            ConnectivityManager cm=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+            try{if(cm!=null)cm.unregisterNetworkCallback(wifiCallback);}catch(Exception ignored){}
+            wifiCallback=null;
+        }
+        if(approvalDialog!=null){approvalDialog.dismiss();approvalDialog=null;}
+        if(radar!=null){radar.stop();radar=null;}
+        pendingWifiTicket=null;
+    }
+    private static void quietClose(java.io.Closeable c){if(c!=null)try{c.close();}catch(IOException ignored){}}
+    @Override public void onBackPressed(){closeSession();if("home".equals(mode))super.onBackPressed();else showHome();}
+    @Override protected void onStop(){
+        super.onStop();
+        // Do not leave an unpaired receiver socket running after leaving Receive.
+        // Approved transfers may finish if briefly backgrounded, but no reliability is promised.
+        if(active && "receive".equals(mode)){
+            closeSession();
+            if(!isFinishing())main.post(this::showHome);
+        }
+    }
+    @Override protected void onDestroy(){closeSession();super.onDestroy();}
 
-    private void showReceiveInstructions() {
-        new AlertDialog.Builder(this)
-                .setTitle("Receive with Quick Share")
-                .setMessage("1. Enable Bluetooth and Wi-Fi on both phones.\n\n"
-                        + "2. Swipe down twice to open Quick Settings. Find Quick Share, or add the tile if it is hidden.\n\n"
-                        + "3. Set the device's visibility as you prefer and keep the receive screen open.\n\n"
-                        + "4. On the other phone, choose files, tap Share, and select Quick Share.\n\n"
-                        + "5. Check the sender/device details before accepting. Received files appear in your phone's Files or Downloads app.\n\n"
-                        + "Android controls pairing and transfer progress; availability varies by device.")
-                .setPositiveButton("Got it", null)
-                .show();
+    /** Small, native animated radar: cosmetic only, not an assertion that a device was detected. */
+    private static final class RadarView extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private ValueAnimator motion;
+        private float phase;
+        RadarView(Context context){
+            super(context);
+            if(Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled()){
+                motion=ValueAnimator.ofFloat(0,1);
+                motion.setDuration(2500); motion.setRepeatCount(ValueAnimator.INFINITE);
+                motion.addUpdateListener(a->{phase=(float)a.getAnimatedValue();invalidate();});
+                motion.start();
+            }
+        }
+        @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.41f;
+            for(int i=3;i>=1;i--){
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);
+                paint.setColor(Color.argb(32+14*i,87,213,178));canvas.drawCircle(cx,cy,r*i/3f,paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.argb(60,87,213,178));canvas.drawCircle(cx,cy,r*(.20f+.80f*phase),paint);
+            paint.setColor(0xffe4b45a);canvas.drawCircle(cx,cy,dot(12),paint);
+            paint.setColor(WHITE);paint.setTextSize(dot(26));paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("⌁",cx,cy+dot(8),paint);
+        }
+        private float dot(float dp){return dp*getResources().getDisplayMetrics().density;}
+        void stop(){if(motion!=null)motion.cancel();}
+        @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
     }
 }

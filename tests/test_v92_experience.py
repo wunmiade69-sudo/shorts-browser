@@ -121,13 +121,13 @@ class Experience92Tests(unittest.TestCase):
     def test_version_and_permissions(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('versionCode 41', gradle)
-        self.assertIn('versionName "9.5.16"', gradle)
+        self.assertIn('versionCode 42', gradle)
+        self.assertIn('versionName "9.5.17"', gradle)
         self.assertIn('minSdk 24', gradle)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', manifest)
-        self.assertNotIn('android.permission.CAMERA', manifest)
+        self.assertIn('android.permission.CAMERA', manifest)  # QR scanner only
         self.assertNotIn('android.permission.RECORD_AUDIO', manifest)
-        self.assertNotIn('android.permission.ACCESS_FINE_LOCATION', manifest)
+        self.assertIn('android.permission.ACCESS_FINE_LOCATION', manifest)  # Android <=12 hotspot
 
     def test_java_regex_escape_safety(self):
         for file in JAVA.glob('*.java'):
