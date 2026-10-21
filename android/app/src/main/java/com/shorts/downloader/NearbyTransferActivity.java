@@ -722,7 +722,7 @@ public final class NearbyTransferActivity extends Activity {
     private void error(String title,String message){
         if(isFinishing())return;
         new AlertDialog.Builder(this).setTitle(title).setMessage(message==null?"Please try again":message)
-            .setPositiveButton("OK",(a,b)->{if(!active && "progress".equals(mode))showSendReady();}).show();
+            .setPositiveButton("OK",null).show();
     }
     private void message(String message){Toast.makeText(this,message,Toast.LENGTH_LONG).show();}
     private static String readable(long bytes){
