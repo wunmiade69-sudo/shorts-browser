@@ -1247,7 +1247,6 @@ public class MainActivity extends Activity {
             tabParams.rightMargin = dp(5);
             typeTabs.addView(tab, tabParams); typeButtons.add(tab);
             tab.setOnClickListener(v -> {
-                currentType[0] = category;
                 String[] categories = {"All", "Videos", "Music", "Files"};
                 for (int j=0; j<typeButtons.size(); j++) {
                     TextView button = typeButtons.get(j);
@@ -1266,6 +1265,9 @@ public class MainActivity extends Activity {
                     if (shown) matchCount++;
                 }
                 noTypeMatches.setVisibility(matchCount == 0 ? View.VISIBLE : View.GONE);
+                // Reset ALL selections when changing categories. Previously hidden rows
+                // could remain checked and be downloaded without appearing on screen.
+                for (CheckBox row : filteredRows) row.setChecked(false);
                 selectAll.setChecked(false);
             });
         }

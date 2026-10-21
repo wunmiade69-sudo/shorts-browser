@@ -1,6 +1,10 @@
-**Current source release: v9.5.13 — Media library file actions and managed downloads.** Read [`V9_5_13_MEDIA_DOWNLOADS.md`](V9_5_13_MEDIA_DOWNLOADS.md) for new controls, limitations and device test steps. Follow the v9.5.12 Private Vault backup guidance before replacing an installed APK.
+**Current source release: v9.5.13 build hotfix — Media library file actions and managed downloads.** Read [`V9_5_13_MEDIA_DOWNLOADS.md`](V9_5_13_MEDIA_DOWNLOADS.md) for new controls, limitations and device test steps. Follow the v9.5.12 Private Vault backup guidance before replacing an installed APK.
 
-# Shorts Browser 9.5.13
+# Shorts Browser 9.5.13 — Build hotfix
+
+## v9.5.13 build hotfix (2026-10-21)
+
+Corrects an undeclared Java `currentType` reference introduced in the video/music download selector. Category switching also clears hidden file selections so another type cannot be accidentally downloaded. Version code stays at **38** because the v9.5.13 APK never successfully built. See `V9_5_13_BUILD_HOTFIX.md`.
 
 ## v9.5.13 — Media library and download controls
 
