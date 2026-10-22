@@ -1,60 +1,83 @@
-# Termux release guide — Shorts Browser v9.5.20
+# Termux release guide — Shorts Browser v9.5.20 (consolidated compile-fix package)
 
-## Install source on top of your checked-out project
+This guide matches `shorts_browser_v9_5_20_complete_updates_compile_fixed.zip`.
 
-Download `shorts_browser_v9_5_20_stability_reading_source.zip` to Downloads. Then:
+## 1. Extract and copy the consolidated source
+
+Download the ZIP to Android Downloads, then run:
 
 ```sh
 termux-setup-storage
-pkg install -y git python unzip
-mkdir -p ~/shorts-v9520-stage
-unzip -o ~/storage/downloads/shorts_browser_v9_5_20_stability_reading_source.zip -d ~/shorts-v9520-stage
-cd ~/shorts-project/shorts_upgraded
-# Confirm this is your existing project/repository before copying anything:
-git status
-git remote -v
-# Back up local uncommitted changes before copying (do not delete app data):
-git diff > ~/shorts-before-v9520.patch
-cp -a ~/shorts-v9520-stage/shorts_upgraded/. .
-python -m unittest discover -s tests -q
-python scripts/check_browser_only.py
-python scripts/check_scripture_assets.py
+pkg install -y git python unzip gh
+mkdir -p ~/shorts-v9520-complete
+unzip -o ~/storage/downloads/shorts_browser_v9_5_20_complete_updates_compile_fixed.zip -d ~/shorts-v9520-complete
 ```
 
-The last command will print `KJV: 0/66` until GitHub's full-content bundle step runs. **This is normal for the source archive; it is not a finished offline-KJV APK.**
-
-## Push safely
+Before copying, verify the intended checkout:
 
 ```sh
 cd ~/shorts-project/shorts_upgraded
 git status
 git remote -v
 git branch --show-current
-git add -A
-git commit -m "Ship v9.5.20 Android sharing, reader backup and updated guide"
-git push -u origin "$(git branch --show-current)"
-gh run list --limit 5
 ```
 
-If `git status` says "not a git repository", **stop** rather than run `git init`. Copy the update into your actual GitHub checkout. If push is rejected, first inspect the remote branch; do not use `--force`.
+Confirm that `git remote -v` points to the correct Shorts Browser repository. Back up local edits if needed, then copy the complete update:
 
-## GitHub APK validation
+```sh
+git diff > ~/shorts-before-v9520.patch
+cp -a ~/shorts-v9520-complete/shorts_upgraded/. .
+```
 
-GitHub workflow downloads all 66 KJV books, validates the verse count, assembles debug APK and optionally builds a release-signed APK when required signing secrets are present. The offline-KJV source fetch requires GitHub network access; network failures are surfaced as failed builds rather than producing an incomplete APK.
+Do not run `git init`, do not use `git push --force`, and do not uninstall the installed app to bypass a signing mismatch.
+
+## 2. Run validation
+
+```sh
+python -m unittest discover -s tests -q
+python scripts/check_browser_only.py
+python scripts/check_scripture_assets.py
+git diff --check
+```
+
+The source now includes the fixes for the two compiler errors previously reported:
+- `MainActivity.java`: iterate the raw WebStorage origin keys as `Object` and explicitly convert to `String`.
+- `BibleActivity.java`: rename the conflicting backup-export local variable to `exportError`.
+
+These source checks do not replace the actual Gradle build. GitHub Actions must still confirm APK compilation.
+
+The complete KJV bundle is downloaded and validated in CI. `KJV: 0/66` in the local source archive means the complete verse files have not been included in that archive; do not treat it as a completed offline KJV APK. The Quran bundle has 114 surahs and 6,236 ayahs.
+
+## 3. Commit and push
+
+```sh
+git status
+git add -A
+git commit -m "Fix v9.5.20 Java compilation and consolidate updates"
+git push -u origin "$(git branch --show-current)"
+```
+
+If Git says there is nothing to commit, inspect `git status` and the Java diff. Do not assume a push changed the remote when the working tree was clean. If push is rejected, inspect the remote branch; never force-push to resolve it blindly.
+
+## 4. Confirm GitHub build
 
 ```sh
 gh run list --limit 5
 gh run view --log-failed
 ```
 
-**Before you install**: if the new APK is signed with a different key, Android will refuse an in-place upgrade. **Do not uninstall the old APK or clear app data to get around that**, because Private Vault contents and unsaved notes may be lost.
+Check that the complete KJV bundling step and `Assemble debug APK (no Node.js)` both pass. The release-signed APK is only produced when the required signing secrets/certificate configuration are available.
 
-## On-device smoke test
+## 5. Protect app data
 
-- Launch `Send & Receive` → `Choose files to send`. Confirm the **Android file picker** opens and you can choose Bluetooth or another installed service. No QR pairing page should appear.
-- On another phone, enable Bluetooth, accept the transfer, and open the received file from Downloads.
-- Open Reading Library → KJV → Genesis 1 and Revelation 22 with Wi-Fi and mobile data switched off. Open Quran → Al-Fatihah and An-Nas offline.
-- Create a notepad entry, export JSON to a private folder, edit the note, then import the backup. Confirm existing data is preserved.
-- Verify browser Back, Settings → Guide, Vault unlock, fingerprint (if supported), and saved downloads after the in-place update.
+If Android refuses an in-place update because the APK signature differs, do not uninstall the existing app or clear app data. Obtain an APK signed with the same certificate as the installed version to protect Private Vault data and local reading notes.
 
-If the Send screen still crashes, capture the log with USB debugging and `adb logcat -d -v time -t 500` and remove private information before sharing it; a screenshot of the generic Android crash dialog is insufficient to pinpoint the exception.
+## 6. Device smoke test after a successful build
+
+- Open Send & Receive and confirm the Android picker/chooser opens without the old QR pairing screen.
+- Test sharing a file between two real phones, including Bluetooth where supported.
+- With Wi-Fi and mobile data disabled, open Genesis 1 and Revelation 22 in KJV, and Al-Fatihah and An-Nas in the Quran.
+- Create a note, export a backup, modify the note, and import the backup.
+- Check Back navigation, Settings → Guide, downloads, and Private Vault.
+
+If the app still crashes, capture relevant `adb logcat` output around the crash with private information removed; the generic Android crash dialog alone cannot identify the exception.

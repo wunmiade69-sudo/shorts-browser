@@ -1153,7 +1153,8 @@ public class MainActivity extends Activity {
                     // the appassets origin. Only clear web origins, not local app UI.
                     WebStorage.getInstance().getOrigins(origins -> {
                         if (origins == null) return;
-                        for (String origin : origins.keySet()) {
+                        for (Object originKey : origins.keySet()) {
+                            String origin = originKey == null ? null : String.valueOf(originKey);
                             if (origin == null || origin.startsWith("https://appassets.androidplatform.net")) continue;
                             WebStorage.getInstance().deleteOrigin(origin);
                         }

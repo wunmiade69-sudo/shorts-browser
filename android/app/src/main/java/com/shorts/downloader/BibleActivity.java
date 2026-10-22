@@ -122,8 +122,8 @@ public final class BibleActivity extends Activity {
                             if(stream==null)throw new IllegalArgumentException("Unable to write backup");
                             stream.write(bytes);stream.flush();
                         }catch(Exception exception){error="Couldn't save backup: "+exception.getMessage();}
-                        final String result=error;
-                        runOnUiThread(()->showError(result==null?"Backup saved. Keep the file private.":result));
+                        final String exportError=error;
+                        runOnUiThread(()->showError(exportError==null?"Backup saved. Keep the file private.":exportError));
                     },"shorts-notes-export").start();
                 }catch(Exception exception){showError("Backup failed: "+exception.getMessage());}
             });
