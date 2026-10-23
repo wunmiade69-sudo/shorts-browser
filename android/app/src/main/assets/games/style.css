@@ -66,7 +66,7 @@
 @media(max-width:390px){main{padding:12px 15px 45px}.masthead{padding:13px 15px}.play-heading{gap:6px}.back-button{width:39px;height:42px;flex:none}.reset-button{font-size:12px;padding:10px}.play-title .eyebrow{font-size:9px}.play-title h1{font-size:22px}.score-strip{gap:8px}.score-card{padding:10px 4px}.setting-title{min-width:69px}.option-chip{padding:8px 10px}.game-options{gap:6px}}
 @media(prefers-reduced-motion:reduce){.puzzle-board .cell,.option-chip{transition:none}}
 
-/* v9.5.25: game options live behind a consistent SVG settings button. */
+/* v9.5.26: game options live behind a consistent SVG settings button. */
 .settings-button{display:grid;place-items:center;width:43px;height:43px;flex:none;background:#252d3b;border:1px solid #394151;border-radius:13px;color:#f0c47c}
 .settings-button svg,.settings-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .settings-button:active{transform:scale(.96)}
@@ -90,3 +90,18 @@
 
 .game-help[hidden]{display:none!important}
 .player-name-setting{display:flex;align-items:center;gap:8px;width:100%;min-height:39px}.player-name-setting .setting-title{flex:0 0 74px}.player-name-input{flex:1;min-width:0;background:#151b25;color:var(--ink);border:1px solid #414b5c;border-radius:10px;padding:10px 11px;font:inherit;font-size:13px;outline:none}.player-name-input:focus{border-color:var(--gold);box-shadow:0 0 0 2px #e4b65928}
+
+/* v9.5.26: quick, low-cost game motion for touch feedback and board updates. */
+@media(prefers-reduced-motion:no-preference){
+ .game-tile{animation:game-tile-rise .28s ease-out both;animation-delay:0ms}
+ .game-grid .game-tile:nth-child(1){animation-delay:15ms}.game-grid .game-tile:nth-child(2){animation-delay:35ms}.game-grid .game-tile:nth-child(3){animation-delay:55ms}.game-grid .game-tile:nth-child(4){animation-delay:75ms}.game-grid .game-tile:nth-child(5){animation-delay:95ms}.game-grid .game-tile:nth-child(6){animation-delay:115ms}.game-grid .game-tile:nth-child(7){animation-delay:135ms}.game-grid .game-tile:nth-child(8){animation-delay:155ms}
+ .ttt-board button{transition:background .14s ease,transform .14s ease,color .14s ease}
+ .ttt-board button:not(:disabled):active{transform:scale(.94)}
+ .ttt-board button.x,.ttt-board button.o{animation:ttt-mark-in .18s cubic-bezier(.2,.8,.3,1) both}
+ .ttt-board button.win-cell{animation:ttt-win-pulse .65s ease-in-out 2 alternate}
+ .game-message{transition:color .18s ease,opacity .18s ease}
+ @keyframes game-tile-rise{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes ttt-mark-in{from{opacity:.25;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+ @keyframes ttt-win-pulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
+}
+@media(prefers-reduced-motion:reduce){.game-tile,.ttt-board button,.game-message{animation:none!important;transition:none!important}}

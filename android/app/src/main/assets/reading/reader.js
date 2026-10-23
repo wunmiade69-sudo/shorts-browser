@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 const keys = {
  books:'shorts-reading-v2-books', saved:'shorts-reading-v2-saved',
  readings:'shorts-reading-v2-notes', notes:'shorts-reading-v2-notepad', size:'shorts-reading-v2-size',
- csHymns:'shorts-reading-v1-cs-offline-hymns', customEnglish:'shorts-reading-v1-custom-english-hymns', customYoruba:'shorts-reading-v1-custom-yoruba-hymns'
+ csHymns:'shorts-reading-v1-cs-offline-hymns', customEnglish:'shorts-reading-v1-custom-english-hymns', customYoruba:'shorts-reading-v1-custom-yoruba-hymns',
+ lastRead:'shorts-reading-v1-last-read', highlights:'shorts-reading-v1-verse-highlights', theme:'shorts-reading-v1-theme'
 };
 const read = (key, fallback) => { try { const data = JSON.parse(localStorage.getItem(key)); return data === null ? fallback : data; } catch (e) { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { notice('Not enough space to save. Free some phone storage and try again.'); return false; } };
@@ -14,6 +15,41 @@ let section='home', faithGroup='', filter='all', current=null, currentBook=null,
 let size=Math.max(16,Math.min(30,Number(read(keys.size,20))||20));
 function notice(message){const el=$('status');el.hidden=false;el.textContent=message;}
 function clearNotice(){$('status').hidden=true;$('status').textContent='';}
+function applyReaderTheme(theme, persist=true){
+ const chosen=theme==='light'?'light':'dark';document.documentElement.dataset.theme=chosen;
+ const button=$('readingThemeToggle');if(button){button.textContent=chosen==='dark'?'☼ Day mode':'☾ Night mode';button.setAttribute('aria-pressed',chosen==='light'?'true':'false');button.setAttribute('aria-label',chosen==='dark'?'Switch to light reader theme':'Switch to dark reader theme');}
+ if(persist){try{localStorage.setItem(keys.theme,chosen);}catch(_){}}
+}
+function saveLastRead(){
+ if(!current)return;const key=readingKey();if(!key)return;
+ let title='';if(current.kind==='bible')title=current.item.name+' '+current.chapter+' · KJV';
+ else if(current.kind==='quran')title='Surah '+current.item.number+' · '+current.item.name;
+ else title=itemTitle(current.item)+' · '+(current.kind==='hymns-en'?'English hymn':current.kind==='hymns-yo'?'Yoruba hymn':'C&S hymn');
+ try{localStorage.setItem(keys.lastRead,JSON.stringify({key,title,updated:Date.now()}));}catch(_){}
+ syncContinueCard();
+}
+function syncContinueCard(){
+ const card=$('continueCard');if(!card)return;
+ const last=read(keys.lastRead,null);if(!last||typeof last.key!=='string'||!last.key){card.hidden=true;return;}
+ $('continueTitle').textContent=last.title||readingName(last.key);$('continueMeta').textContent='Saved on this phone · no account needed';card.hidden=false;
+}
+function clearLastRead(){try{localStorage.removeItem(keys.lastRead);}catch(_){}syncContinueCard();notice('Last-reading shortcut cleared. Your bookmarks and notes are unchanged.');}
+function applyVerseSearch(){
+ const input=$('verseSearch');if(!input)return;const query=input.value.trim().toLocaleLowerCase();const verses=Array.from($('verses').querySelectorAll('.verse'));let matches=0;
+ verses.forEach(p=>{const match=!query||p.textContent.toLocaleLowerCase().includes(query);p.hidden=!match;if(match)matches++;});
+ $('verseSearchCount').textContent=query?(matches?matches+' match'+(matches===1?'':'es'):'No matches in this reading'):'Tap a verse to highlight it';
+}
+function toggleVerseHighlight(p){
+ if(!current||!p.dataset.verseIndex)return;const index=Number(p.dataset.verseIndex);if(!Number.isInteger(index)||index<1)return;
+ const all=read(keys.highlights,{});const key=readingKey();const currentHighlights=Array.isArray(all[key])?all[key]:[];const at=currentHighlights.indexOf(index);
+ if(at>=0)currentHighlights.splice(at,1);else currentHighlights.push(index);
+ if(currentHighlights.length)all[key]=currentHighlights;else delete all[key];
+ if(write(keys.highlights,all)){const active=currentHighlights.includes(index);p.classList.toggle('verse-highlighted',active);p.setAttribute('aria-pressed',active?'true':'false');}
+}
+function restoreVerseHighlights(){
+ const all=read(keys.highlights,{}),saved=Array.isArray(all[readingKey()])?all[readingKey()]:[];
+ $('verses').querySelectorAll('.verse[data-verse-index]').forEach(p=>{const active=saved.includes(Number(p.dataset.verseIndex));p.classList.toggle('verse-highlighted',active);p.setAttribute('aria-pressed',active?'true':'false');});
+}
 function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=String(text);return el;}
 function clear(element){while(element.firstChild)element.removeChild(element.firstChild);}
 function btn(label,action,css){const b=node('button',css,label);b.type='button';b.addEventListener('click',action);return b;}
@@ -24,7 +60,7 @@ function hideReaderViews(){
  $('library').hidden=true;$('chapter').hidden=true;$('notes').hidden=true;$('saved').hidden=true;$('csHymns').hidden=true;
 }
 function showFaithHome(){
- section='home';faithGroup='';current=null;clearNotice();$('faithHome').hidden=false;$('faithBar').hidden=true;$('tabs').hidden=true;hideReaderViews();window.scrollTo(0,0);
+ section='home';faithGroup='';current=null;clearNotice();syncContinueCard();$('faithHome').hidden=false;$('faithBar').hidden=true;$('tabs').hidden=true;hideReaderViews();window.scrollTo(0,0);
 }
 function openFaith(group,target){
  faithGroup=group==='muslim'?'muslim':'christian';
@@ -99,7 +135,7 @@ function readingName(key){
 }
 async function openItem(item,chapter){
  clearNotice();const kind=section,isBible=kind==='bible',isQuran=kind==='quran',isHymn=kind==='hymns-en'||kind==='hymns-yo'||kind==='hymns-cs';
- current={kind,item,chapter:isBible?(chapter||1):1};
+ current={kind,item,chapter:isBible?(chapter||1):1};saveLastRead();$('verseSearch').value='';$('verseSearchCount').textContent='Tap a verse to highlight it';
  $('chapter').hidden=false;$('library').hidden=true;$('notes').hidden=true;$('saved').hidden=true;$('csHymns').hidden=true;$('hymnPackToolbar').hidden=true;
  $('chapterTitle').textContent=isBible?item.name+' '+current.chapter:itemTitle(item);
  $('chapterLabel').textContent=isBible?'KING JAMES VERSION':isQuran?'QURAN · ARABIC':kind==='hymns-en'?'ENGLISH HYMNBOOK':kind==='hymns-cs'?'C&S HYMNBOOK':'YORUBA HYMNBOOK';
@@ -117,9 +153,9 @@ async function openItem(item,chapter){
   if(!Array.isArray(verseLines)||verseLines.length===0)throw new Error('Empty reading');
   clear($('verses'));
   if(isQuran&&item.number!==1&&item.number!==9){const basmala=node('p','verse','بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ');basmala.style.textAlign='center';$('verses').appendChild(basmala);}
-  verseLines.forEach((line,i)=>{const p=node('p','verse');const sup=node('sup','',String(i+1));p.appendChild(sup);p.appendChild(document.createTextNode(line));$('verses').appendChild(p);});
+  verseLines.forEach((line,i)=>{const p=node('p','verse');const sup=node('sup','',String(i+1));p.appendChild(sup);p.appendChild(document.createTextNode(line));p.dataset.verseIndex=String(i+1);p.tabIndex=0;p.setAttribute('role','button');p.setAttribute('aria-pressed','false');p.setAttribute('aria-label','Verse '+(i+1)+'. Tap to highlight or unhighlight.');p.title='Tap to highlight this verse';p.style.animationDelay=(Math.min(i,18)*12)+'ms';p.addEventListener('click',()=>toggleVerseHighlight(p));p.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleVerseHighlight(p);}});$('verses').appendChild(p);});
   const bookmarks=read(keys.saved,[]);$('bookmark').textContent=bookmarks.indexOf(readingKey())>=0?'★ Saved':'☆ Save';
-  $('verses').style.setProperty('--script',size+'px');
+  $('verses').style.setProperty('--script',size+'px');restoreVerseHighlights();applyVerseSearch();
   const rnotes=read(keys.readings,{});$('readerNote').value=rnotes[readingKey()]||'';
   const rows=collectionItems(kind);const index=rows.indexOf(item);
   const isFirst=isBible?(index===0&&current.chapter===1):index===0;
@@ -214,6 +250,10 @@ $('exportCsHymns').addEventListener('click',()=>{location.href='shorts://hymns/e
 $('exportHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/export?collection='+(section==='hymns-yo'?'yoruba':'english');});
 $('importHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/import';});
 $('search').addEventListener('input',renderLibrary);
+$('verseSearch').addEventListener('input',applyVerseSearch);
+$('readingThemeToggle').addEventListener('click',()=>applyReaderTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+$('continueReading').addEventListener('click',()=>{const last=read(keys.lastRead,null);if(last&&last.key)openSavedReading(last.key);else syncContinueCard();});
+$('clearContinueReading').addEventListener('click',clearLastRead);
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.group;document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('active',x===b));renderLibrary();}));
 $('chapterBack').addEventListener('click',()=>show(section));
 $('chapterChoice').addEventListener('change',()=>{if(current)openItem(current.item,Number($('chapterChoice').value));});
@@ -316,6 +356,6 @@ Promise.all([
  json('hymns-en.json'),json('hymns-yo.json')
 ]).then(data=>{
  books=data[0];surahs=data[1];englishHymns=data[2].hymns;yorubaHymns=data[3].hymns;csOfflineHymns=customHymns(keys.csHymns);
- migrateSelectedBibleNotes();const target=location.hash.replace('#','');if(sections.includes(target))openFaith(target==='quran'?'muslim':'christian',target);else showFaithHome();syncHymnPackToolbar();
+ migrateSelectedBibleNotes();syncContinueCard();const target=location.hash.replace('#','');if(sections.includes(target))openFaith(target==='quran'?'muslim':'christian',target);else showFaithHome();syncHymnPackToolbar();
 }).catch(e=>{notice('The reading library could not load. Reinstall the current app update.');});
 })();
