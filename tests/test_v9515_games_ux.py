@@ -69,7 +69,7 @@ class GameUxTests(unittest.TestCase):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         self.assertIn('8 games · no data needed',activity)
         self.assertIn('Eight games · No data',browser)
-        self.assertIn('versionCode 45',gradle)
-        self.assertIn('versionName "9.5.20"',gradle)
+        self.assertIn('versionCode 47',gradle)
+        self.assertIn('versionName "9.5.22"',gradle)
 
 if __name__=='__main__':unittest.main()

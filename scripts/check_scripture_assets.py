@@ -28,7 +28,24 @@ def validate(complete=False):
     if complete:
         assert found==66,(found,'of 66 KJV files')
         assert verses==31102,(verses,'KJV verses')
-    print(f'Quran: 114 surahs, {total} ayahs. KJV: {found}/66 full book files, {verses} verses; 66-book index present.')
+    reading=ROOT/'reading'
+    hymn_counts={}
+    for filename,language in [('hymns-en.json','English'),('hymns-yo.json','Yoruba')]:
+        corpus=json.loads((reading/filename).read_text(encoding='utf-8'))
+        hymns=corpus.get('hymns')
+        assert corpus.get('language')==language and isinstance(hymns,list) and len(hymns)>=8
+        ids=[];titles=[]
+        for item in hymns:
+            assert isinstance(item.get('id'),int) and item['id']>0
+            assert isinstance(item.get('title'),str) and item['title'].strip()
+            assert isinstance(item.get('author'),str) and item['author'].strip()
+            stanzas=item.get('stanzas')
+            assert isinstance(stanzas,list) and len(stanzas)>=2
+            assert all(isinstance(line,str) and len(line.strip())>4 for line in stanzas)
+            ids.append(item['id']);titles.append(item['title'])
+        assert len(set(ids))==len(ids) and len(set(titles))==len(titles)
+        hymn_counts[language]=len(hymns)
+    print(f'Quran: 114 surahs, {total} ayahs. KJV: {found}/66 full book files, {verses} verses; 66-book index present. Hymns: {hymn_counts["English"]} English, {hymn_counts["Yoruba"]} Yoruba.')
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--complete-kjv',action='store_true');args=parser.parse_args()
     validate(args.complete_kjv)

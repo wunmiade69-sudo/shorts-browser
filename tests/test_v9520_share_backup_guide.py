@@ -1,4 +1,4 @@
-"""v9.5.20 release guards for active Android share routing and notes backup."""
+"""v9.5.22 release guards for active Android share routing and notes backup."""
 import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -27,19 +27,24 @@ class ReleaseShareGuideTests(unittest.TestCase):
         self.assertEqual('false',names['.SystemShareActivity'].get(ns+'exported'))
         self.assertNotIn('.NearbyTransferActivity',names)
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT',share)
-        self.assertIn('Intent.ACTION_SEND_MULTIPLE',share)
+        self.assertIn('ServerSocket',share)
+        self.assertIn('Socket',share)
+        self.assertIn('DataInputStream',share)
+        self.assertIn('DataOutputStream',share)
         self.assertIn('Intent.createChooser(send',share)
-        self.assertIn('Intent.FLAG_GRANT_READ_URI_PERMISSION',share)
-        self.assertIn('ClipData.newUri',share)
-        self.assertNotIn('ServerSocket(',share)
+        self.assertIn('Intent.ACTION_SEND_MULTIPLE',share)
+        self.assertIn('FLAG_GRANT_READ_URI_PERMISSION',share)
+        self.assertIn('Downloads/Shorts Browser',share)
+        self.assertIn('awaitUserApproval',share)
+        self.assertIn('copyExactly',share)
+        self.assertIn('MAX_FILES = 30',share)
         self.assertNotIn('QRCodeWriter(',share)
         self.assertNotIn('WifiNetworkSpecifier(',share)
 
     def test_receive_fallback_and_back_navigation(self):
         share=(JAVA/'SystemShareActivity.java').read_text()
-        for keyword in ('Settings.ACTION_BLUETOOTH_SETTINGS','Bluetooth settings',
-                        'Open Downloads','finish();','setContentDescription("Back to browser")',
-                        'chosen.size()>30','"content".equals(uri.getScheme())'):
+        for keyword in ('Settings.ACTION_WIFI_SETTINGS','Open Downloads','finish();','setContentDescription("Back to browser")',
+                        'chosen.size() > MAX_FILES','"content".equals(uri.getScheme())','Start receiving','Stop receiving'):
             self.assertIn(keyword,share)
 
     def test_notes_export_import_require_user_picker(self):
@@ -68,17 +73,17 @@ class ReleaseShareGuideTests(unittest.TestCase):
     def test_guide_covers_every_new_feature(self):
         code=(ASSETS/'browser.js').read_text()
         expected=['Send and receive','Read the KJV Bible','Read the Quran',
-                  'Save notes and bookmarks','Protect your private files']
+                  'Keep church and study notes','Protect your private files']
         for title in expected: self.assertIn("title: '"+title+"'",code)
         self.assertEqual(8,code.count("{title: '"))
         self.assertIn('shorts-browser-guide-done-v2',code)
-        self.assertIn('Version 9.5.20',(ASSETS/'browser.html').read_text())
+        self.assertIn('Version 9.5.22',(ASSETS/'browser.html').read_text())
 
     def test_version_increment_and_content_gate_preserved(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         ci=(ROOT/'.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 45',gradle)
-        self.assertIn('versionName "9.5.20"',gradle)
+        self.assertIn('versionCode 47',gradle)
+        self.assertIn('versionName "9.5.22"',gradle)
         self.assertIn('python scripts/prepare_kjv.py',ci)
         self.assertIn('python scripts/check_scripture_assets.py --complete-kjv',ci)
         self.assertIn('SHORTS_RELEASE_CERT_SHA256',ci)

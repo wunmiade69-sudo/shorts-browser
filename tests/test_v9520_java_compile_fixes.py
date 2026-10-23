@@ -1,4 +1,4 @@
-"""Regression checks for Java compiler fixes in the consolidated v9.5.20 source."""
+"""Regression checks for Java compiler fixes in the consolidated v9.5.22 source."""
 import unittest
 from pathlib import Path
 

@@ -16,9 +16,9 @@ TRANSFER = (APP/'NearbyTransferActivity.java').read_text()
 class NearbyGuideTests(unittest.TestCase):
     def test_release_number(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 45',gradle)
-        self.assertIn('versionName "9.5.20"',gradle)
-        self.assertIn('Version 9.5.20', HTML)
+        self.assertIn('versionCode 47',gradle)
+        self.assertIn('versionName "9.5.22"',gradle)
+        self.assertIn('Version 9.5.22', HTML)
     def test_transfer_activity_registered_not_exported(self):
         root=ET.fromstring((SRC/'AndroidManifest.xml').read_text())
         ns='{http://schemas.android.com/apk/res/android}'
@@ -49,12 +49,12 @@ class NearbyGuideTests(unittest.TestCase):
         self.assertIn('"nearby".equals(action)',MAIN)
         self.assertIn('new Intent(this, SystemShareActivity.class)',MAIN)
         self.assertIn('"File sharing"',MAIN)
-        self.assertIn('choose files, then select Bluetooth or another Android sharing app',JS)
+        self.assertIn('Send files directly over local Wi-Fi',JS)
     def test_eight_latest_steps_in_guide(self):
         titles=re.findall(r"\{title: '([^']+)', description: .*?icon: '#icon-",JS)
         self.assertEqual(['Browse and search','Download files','Organize your library',
             'Send and receive','Read the KJV Bible','Read the Quran',
-            'Save notes and bookmarks','Protect your private files'],titles)
+            'Keep church and study notes','Protect your private files'],titles)
         self.assertIn('shorts-browser-guide-done-v2',JS)
         self.assertIn("$('#guideProgress')",JS)
         self.assertIn('id="guideStep"',HTML)

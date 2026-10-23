@@ -1,8 +1,10 @@
-# Current update: Shorts Browser v9.5.20
+# Current update: Shorts Browser v9.5.22 — Wi-Fi transfer and Reading Library
 
-The current source routes Send & Receive to Android's system file sharing, adds secure-by-default selection of local documents, a full revised eight-step Guide, and export/import of Reading Library notes and bookmarks. See [v9.5.20 release checks](V9_5_20_STABILITY_READING_RELEASE.md) and [Termux instructions](TERMUX_V9520_RELEASE_GUIDE.md).
+The current source adds a real local Wi-Fi send/receive path instead of opening only the Android share chooser. The receiving phone shows its address, port and one-time code; the sender can paste copied connection details; the receiver approves each file batch. Android sharing remains available as a fallback. **This local TCP transfer is not encrypted in transit**, so use only a trusted Wi-Fi network or hotspot.
 
-**Release status:** Source regression tests and Java syntax audit can be run locally; full Android APK compilation and device testing are pending. The complete KJV text is fetched and validated in GitHub Actions, and is not included in the source ZIP. Notes exported to JSON are unencrypted. The original Private Vault and signing logic have not been changed.
+The Reading Library separates the KJV Bible, English hymns, Yoruba hymns, Quran, church notes and saved readings. Church notes capture date, time, church, location, service, speaker, Bible passage, topic and tags, and can be backed up locally. Notes and exported backups are not encrypted. The Quran bundle contains 114 surahs and 6,236 Arabic ayahs; 10 English hymn selections and 10 original Yoruba-language texts are included. The complete KJV verse files are downloaded and checked by GitHub Actions before APK compilation; they are not all embedded in this source ZIP.
+
+**Release status:** 288 source regression tests, browser consistency checks, asset checks, JavaScript syntax checks and the Java source syntax audit pass in this workspace. That does not replace a successful Gradle APK build and a two-phone transfer test. See [`V9_5_22_WIFI_TRANSFER_CHURCH_NOTES_HYMNS.md`](V9_5_22_WIFI_TRANSFER_CHURCH_NOTES_HYMNS.md) and [`TERMUX_V9522_RELEASE_GUIDE.md`](TERMUX_V9522_RELEASE_GUIDE.md).
 
 ---
 

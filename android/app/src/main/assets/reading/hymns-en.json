@@ -1,0 +1,131 @@
+{
+  "language": "English",
+  "title": "English Hymns",
+  "hymns": [
+    {
+      "id": 1,
+      "title": "Amazing Grace",
+      "author": "John Newton · 1779",
+      "stanzas": [
+        "Amazing grace! how sweet the sound,\nThat saved a wretch like me!\nI once was lost, but now am found,\nWas blind, but now I see.",
+        "’Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed.",
+        "Through many dangers, toils and snares,\nI have already come;\n’Tis grace hath brought me safe thus far,\nAnd grace will lead me home.",
+        "The Lord has promised good to me,\nHis word my hope secures;\nHe will my shield and portion be,\nAs long as life endures."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 2,
+      "title": "Holy, Holy, Holy! Lord God Almighty",
+      "author": "Reginald Heber · 1826",
+      "stanzas": [
+        "Holy, holy, holy! Lord God Almighty!\nEarly in the morning our song shall rise to Thee;\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity!",
+        "Holy, holy, holy! all the saints adore Thee,\nCasting down their golden crowns around the glassy sea;\nCherubim and seraphim falling down before Thee,\nWhich wert, and art, and evermore shalt be.",
+        "Holy, holy, holy! though the darkness hide Thee,\nThough the eye of sinful man Thy glory may not see;\nOnly Thou art holy; there is none beside Thee,\nPerfect in power, in love, and purity.",
+        "Holy, holy, holy! Lord God Almighty!\nAll Thy works shall praise Thy Name, in earth, and sky, and sea;\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity!"
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 3,
+      "title": "When I Survey the Wondrous Cross",
+      "author": "Isaac Watts · 1707",
+      "stanzas": [
+        "When I survey the wondrous cross\nOn which the Prince of glory died,\nMy richest gain I count but loss,\nAnd pour contempt on all my pride.",
+        "Forbid it, Lord, that I should boast,\nSave in the death of Christ my God;\nAll the vain things that charm me most,\nI sacrifice them to His blood.",
+        "See from His head, His hands, His feet,\nSorrow and love flow mingled down;\nDid e’er such love and sorrow meet,\nOr thorns compose so rich a crown?",
+        "Were the whole realm of nature mine,\nThat were a present far too small;\nLove so amazing, so divine,\nDemands my soul, my life, my all."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 4,
+      "title": "Abide with Me",
+      "author": "Henry Francis Lyte · 1847",
+      "stanzas": [
+        "Abide with me; fast falls the eventide;\nThe darkness deepens; Lord, with me abide.\nWhen other helpers fail and comforts flee,\nHelp of the helpless, O abide with me.",
+        "Swift to its close ebbs out life’s little day;\nEarth’s joys grow dim, its glories pass away;\nChange and decay in all around I see;\nO Thou who changest not, abide with me.",
+        "I need Thy presence every passing hour;\nWhat but Thy grace can foil the tempter’s power?\nWho, like Thyself, my guide and stay can be?\nThrough cloud and sunshine, O abide with me.",
+        "Hold Thou Thy cross before my closing eyes;\nShine through the gloom, and point me to the skies.\nHeaven’s morning breaks, and earth’s vain shadows flee;\nIn life, in death, O Lord, abide with me."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 5,
+      "title": "Guide Me, O Thou Great Jehovah",
+      "author": "William Williams · 1745",
+      "stanzas": [
+        "Guide me, O Thou great Jehovah,\nPilgrim through this barren land;\nI am weak, but Thou art mighty;\nHold me with Thy powerful hand.\nBread of heaven, bread of heaven,\nFeed me till I want no more.",
+        "Open now the crystal fountain,\nWhence the healing stream doth flow;\nLet the fiery, cloudy pillar\nLead me all my journey through.\nStrong Deliverer, strong Deliverer,\nBe Thou still my strength and shield.",
+        "When I tread the verge of Jordan,\nBid my anxious fears subside;\nDeath of death, and hell’s destruction,\nLand me safe on Canaan’s side.\nSongs of praises, songs of praises,\nI will ever give to Thee."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 6,
+      "title": "What a Friend We Have in Jesus",
+      "author": "Joseph M. Scriven · 1855",
+      "stanzas": [
+        "What a Friend we have in Jesus,\nAll our sins and griefs to bear!\nWhat a privilege to carry\nEverything to God in prayer!\nO what peace we often forfeit,\nO what needless pain we bear,\nAll because we do not carry\nEverything to God in prayer.",
+        "Have we trials and temptations?\nIs there trouble anywhere?\nWe should never be discouraged;\nTake it to the Lord in prayer.\nCan we find a friend so faithful,\nWho will all our sorrows share?\nJesus knows our every weakness;\nTake it to the Lord in prayer.",
+        "Are we weak and heavy-laden,\nCumbered with a load of care?\nPrecious Savior, still our refuge—\nTake it to the Lord in prayer.\nDo thy friends despise, forsake thee?\nTake it to the Lord in prayer;\nIn His arms He’ll take and shield thee,\nThou wilt find a solace there."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 7,
+      "title": "Rock of Ages, Cleft for Me",
+      "author": "Augustus M. Toplady · 1776",
+      "stanzas": [
+        "Rock of Ages, cleft for me,\nLet me hide myself in Thee;\nLet the water and the blood,\nFrom Thy wounded side which flowed,\nBe of sin the double cure,\nSave from wrath and make me pure.",
+        "Not the labors of my hands\nCan fulfill Thy law’s demands;\nCould my zeal no respite know,\nCould my tears forever flow,\nAll for sin could not atone;\nThou must save, and Thou alone.",
+        "Nothing in my hand I bring,\nSimply to Thy cross I cling;\nNaked, come to Thee for dress;\nHelpless, look to Thee for grace;\nFoul, I to the fountain fly;\nWash me, Savior, or I die."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 8,
+      "title": "All Things Bright and Beautiful",
+      "author": "Cecil Frances Alexander · 1848",
+      "stanzas": [
+        "All things bright and beautiful,\nAll creatures great and small,\nAll things wise and wonderful,\nThe Lord God made them all.",
+        "Each little flower that opens,\nEach little bird that sings,\nHe made their glowing colors,\nHe made their tiny wings.",
+        "The purple-headed mountain,\nThe river running by,\nThe sunset, and the morning\nThat brightens up the sky.",
+        "He gave us eyes to see them,\nAnd lips that we might tell\nHow great is God Almighty,\nWho has made all things well."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 9,
+      "title": "Nearer, My God, to Thee",
+      "author": "Sarah Flower Adams · 1841",
+      "stanzas": [
+        "Nearer, my God, to Thee, nearer to Thee!\nE’en though it be a cross that raiseth me;\nStill all my song shall be, nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee.",
+        "Though like a wanderer, the sun gone down,\nDarkness be over me, my rest a stone;\nYet in my dreams I’d be nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee.",
+        "There let the way appear, steps unto heaven;\nAll that Thou sendest me, in mercy given;\nAngels to beckon me nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    },
+    {
+      "id": 10,
+      "title": "Praise to the Lord, the Almighty",
+      "author": "Joachim Neander · 1680",
+      "stanzas": [
+        "Praise to the Lord, the Almighty, the King of creation!\nO my soul, praise Him, for He is thy health and salvation!\nAll ye who hear, now to His temple draw near;\nJoin me in glad adoration.",
+        "Praise to the Lord, who o’er all things so wondrously reigneth,\nShelters thee under His wings, yea, so gently sustaineth!\nHast thou not seen how thy desires e’er have been\nGranted in what He ordaineth?",
+        "Praise to the Lord, who doth prosper thy work and defend thee;\nSurely His goodness and mercy here daily attend thee.\nPonder anew what the Almighty can do,\nIf with His love He befriend thee."
+      ],
+      "language": "English",
+      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+    }
+  ]
+}

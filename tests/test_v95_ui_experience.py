@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 45', gradle)
-        self.assertIn('versionName "9.5.20"', gradle)
-        self.assertIn('Version 9.5.20', self.html)
-        self.assertIn('browser.css?v=9.5.20', self.html)
-        self.assertIn('browser.js?v=9.5.20', self.html)
+        self.assertIn('versionCode 47', gradle)
+        self.assertIn('versionName "9.5.22"', gradle)
+        self.assertIn('Version 9.5.22', self.html)
+        self.assertIn('browser.css?v=9.5.22', self.html)
+        self.assertIn('browser.js?v=9.5.22', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',
@@ -79,7 +79,7 @@ class VisualUpgradeTests(unittest.TestCase):
         for element in ('guideOverlay', 'guideTitle', 'guideDescription', 'guideNext',
                         'guideClose', 'guideSkip', 'helpButton'):
             self.assertEqual(self.html.count('id="' + element + '"'), 1)
-        for title in ('Browse and search', 'Download files', 'Organize your library', 'Send and receive', 'Read the KJV Bible', 'Read the Quran', 'Save notes and bookmarks', 'Protect your private files'):
+        for title in ('Browse and search', 'Download files', 'Organize your library', 'Send and receive', 'Read the KJV Bible', 'Read the Quran', 'Keep church and study notes', 'Protect your private files'):
             self.assertIn(title, self.js)
         self.assertIn('localStorage.setItem(GUIDE_KEY', self.js)
         self.assertIn("$('#helpButton').addEventListener('click', openGuide)", self.js)
