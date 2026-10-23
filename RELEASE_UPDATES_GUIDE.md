@@ -4,7 +4,7 @@ This project remains **Node.js-free**. Android builds use Java 17, Gradle and th
 
 ## What appears in the app
 
-Go to **Settings → Check for updates**. The native Updates screen checks the latest stable GitHub Release for `wunmiade69-sudo/shorts-browser-updates`. It compares the version with the installed APK. If a newer release includes an `.apk` file, the user can choose to download it. Android's package installer then asks for explicit approval before installation. Neither download nor installation is automatic. The release feed must exist and be public; a private code repository cannot be queried anonymously from a mobile app.
+Go to **Settings → App updates → Check & update**. The native Updates screen checks the latest stable GitHub Release for `wunmiade69-sudo/shorts-browser-updates`. In v9.5.27, tap **Check & update** once: if a newer compatible signed APK exists, the app downloads it and opens Android's installer. Android still asks for approval; silent sideload installation is not allowed. The release feed must exist and be public; a private code repository cannot be queried anonymously from a mobile app.
 
 ## One-time signing setup
 
@@ -54,7 +54,7 @@ Create a separate **public** repository named `shorts-browser-updates` under the
 2. In the public `shorts-browser-updates` repository, make a GitHub Release with the tag `v9.5.6` (or the exact newer `versionName`).
 3. Attach `app-release.apk` to that Release. Mark it as the latest **stable** release (not draft/prerelease).
 4. Subsequent versions must increase `versionCode` and `versionName`, use the same app ID (`com.shorts.downloader`) and be signed with the **same** release key.
-5. In Shorts Browser, open **Settings → Check for updates**. A newer public release can then be downloaded and installed with Android approval.
+5. In Shorts Browser, open **Settings → App updates → Check & update**. A newer public release can then be downloaded and installed with Android approval.
 
 To create a Release from Termux after downloading the signed artifact and extracting it to `~/shorts-apk`:
 

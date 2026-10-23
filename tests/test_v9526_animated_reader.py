@@ -1,4 +1,4 @@
-"""Regression checks for v9.5.26 animated reader usability and release metadata."""
+"""Regression checks for animated reader usability and release metadata."""
 from html.parser import HTMLParser
 from pathlib import Path
 import re
@@ -61,8 +61,8 @@ class AnimatedReaderTests(unittest.TestCase):
         self.assertIn('@keyframes game-tile-rise', self.games_css)
 
     def test_version_is_bumped_and_node_is_not_added(self):
-        self.assertIn('versionCode 51', self.gradle)
-        self.assertIn('versionName "9.5.26"', self.gradle)
+        self.assertIn('versionCode 52', self.gradle)
+        self.assertIn('versionName "9.5.27"', self.gradle)
         self.assertNotIn('package.json', [p.name for p in ROOT.rglob('package.json')])
 
 if __name__ == '__main__':

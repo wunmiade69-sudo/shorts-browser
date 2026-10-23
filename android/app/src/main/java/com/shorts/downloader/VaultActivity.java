@@ -665,6 +665,7 @@ public class VaultActivity extends Activity {
         spacer(12);
         infoPanel("Fingerprint", store.hasBiometricKey()?"On":"Off",
                 "Unlock using the fingerprint saved on your phone.");
+        button(root,"Check fingerprint compatibility",false,this::showFingerprintDiagnostics);
         button(root,store.hasBiometricKey()?"Disable fingerprint":"Enable fingerprint",false,() -> {
             if (store.hasBiometricKey()) {
                 new AlertDialog.Builder(this)
@@ -683,6 +684,11 @@ public class VaultActivity extends Activity {
         button(root,"Back to vault",false,()-> {securityScreen=false;showVault();});
     }
 
+    private void showFingerprintDiagnostics() {
+        String details = VaultBiometrics.diagnosticSummary(this, store.hasBiometricKey());
+        styledNotice("Fingerprint compatibility check", details, "OK");
+    }
+
     private void showBiometricHelp() {
         String problem = VaultBiometrics.availabilityIssue(this);
         styledNotice("Fingerprint unavailable",
@@ -692,8 +698,10 @@ public class VaultActivity extends Activity {
     }
 
     private void showBiometricFailure(String step, Exception cause) {
-        styledNotice("Fingerprint setup failed",
-                VaultBiometrics.failureExplanation(step, cause), "Use PIN");
+        String detail = VaultBiometrics.failureExplanation(step, cause)
+                + "\n\nStep: " + step
+                + "\nError type: " + (cause == null ? "Unknown" : cause.getClass().getSimpleName());
+        styledNotice("Fingerprint setup failed", detail, "Use PIN");
     }
 
     private void enableFingerprint() {

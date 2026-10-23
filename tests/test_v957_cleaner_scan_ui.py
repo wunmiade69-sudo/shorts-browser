@@ -83,7 +83,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_release_version(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.26"', gradle)
-        self.assertIn('versionCode 51', gradle)
+        self.assertIn('versionName "9.5.27"', gradle)
+        self.assertIn('versionCode 52', gradle)
 
 if __name__ == '__main__': unittest.main()

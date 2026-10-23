@@ -47,11 +47,13 @@ public final class UpdateActivity extends Activity {
     private static final String TEST_BUILDS_WEB = "https://github.com/wunmiade69-sudo/shorts-browser/actions";
     private static final String PREFS = "shorts_browser_updates";
     private static final String DOWNLOAD_ID = "update_download_id";
+    private static final String INSTALL_PROMPTED_ID = "install_prompted_download_id";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean destroyed;
     private boolean checking;
+    private boolean resumed;
     private final Runnable downloadPoller = new Runnable() {
         @Override public void run() {
             if (destroyed) return;
@@ -108,7 +110,7 @@ public final class UpdateActivity extends Activity {
         currentVersion.setPadding(0, dp(9), 0, dp(6));
         currentVersion.setContentDescription("Installed version " + installedVersion());
         hero.addView(currentVersion);
-        status = text("Tap Check now to look for a newer release.", 13, MUTED, false);
+        status = text("Tap Check & update. Shorts Browser will download a compatible update and open Android's installer.", 13, MUTED, false);
         status.setLineSpacing(dp(4), 1f);
         hero.addView(status);
         content.addView(hero);
@@ -137,15 +139,19 @@ public final class UpdateActivity extends Activity {
             content.addView(testBuilds, lp);
         }
 
-        checkButton = control("Check now", 15, BG, GOLD);
+        checkButton = control("Check & update", 15, BG, GOLD);
         checkButton.setOnClickListener(v -> { haptic(v); checkUpdates(); });
         LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(-1, dp(52));
         checkLp.topMargin = dp(15);
         content.addView(checkButton, checkLp);
 
-        downloadButton = control("Download update", 15, BG, GOLD);
+        downloadButton = control("Retry download", 15, BG, GOLD);
         downloadButton.setVisibility(View.GONE);
-        downloadButton.setOnClickListener(v -> { haptic(v); startDownload(); });
+        downloadButton.setOnClickListener(v -> {
+            haptic(v);
+            if (apkUrl.isEmpty() || latestVersion.isEmpty()) checkUpdates();
+            else startDownload();
+        });
         LinearLayout.LayoutParams downloadLp = new LinearLayout.LayoutParams(-1, dp(52));
         downloadLp.topMargin = dp(10);
         content.addView(downloadButton, downloadLp);
@@ -227,7 +233,7 @@ public final class UpdateActivity extends Activity {
                         result = "Release " + version + " exists, but this is a test APK. Release APKs normally use a different signing key. Use GitHub Actions for compatible test updates, or migrate once to release signing.";
                         asset = "";
                     }
-                    else if (compare > 0 && !asset.isEmpty()) result = "Version " + version + " is available. Download it, then approve installation. Android requires matching APK signatures.";
+                    else if (compare > 0 && !asset.isEmpty()) result = "Version " + version + " is available. Downloading it now; Android will ask you to approve the update.";
                     else if (compare > 0) result = "Version " + version + " is available, but this release has no installable APK.";
                     else result = "You're using the latest published version (" + installedVersion() + ").";
                     if (compare <= 0) asset = "";
@@ -248,31 +254,46 @@ public final class UpdateActivity extends Activity {
                 checkButton.setEnabled(true);
                 checkButton.setAlpha(1f);
                 status.setText(outcome);
-                downloadButton.setVisibility(file.isEmpty() ? View.GONE : View.VISIBLE);
+                downloadButton.setVisibility(View.GONE);
                 reveal(status);
+                // One action checks the release and starts the download automatically.
+                if (!file.isEmpty()) startDownload();
             });
         });
     }
 
     private void startDownload() {
         if (!isTrustedReleaseAsset(apkUrl) || latestVersion.isEmpty()) return;
+        checkButton.setEnabled(false);
+        checkButton.setAlpha(.6f);
         try {
             DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Downloads unavailable");
+            android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            long previous = prefs.getLong(DOWNLOAD_ID, -1L);
+            if (previous >= 0) {
+                try { manager.remove(previous); } catch (Exception ignored) { }
+            }
             DownloadManager.Request request = new DownloadManager.Request(Uri.parse(apkUrl));
             request.setTitle("Shorts Browser " + latestVersion);
             request.setMimeType("application/vnd.android.package-archive");
-            request.setDescription("App update");
+            request.setDescription("Downloading app update");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "shorts-browser-" + latestVersion + "-" + System.currentTimeMillis() + ".apk");
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+                    "shorts-browser-" + latestVersion + ".apk");
             long id = manager.enqueue(request);
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(DOWNLOAD_ID, id).apply();
+            prefs.edit().putLong(DOWNLOAD_ID, id).remove(INSTALL_PROMPTED_ID).apply();
             DownloadStore.add(this, id, "Shorts Browser " + latestVersion + " update");
-            status.setText("Update downloading. The Install button will appear when the APK finishes. Android will confirm the installation and check the signing key.");
+            status.setText("Downloading version " + latestVersion + "… Keep this page open or return here after the notification. Android will ask you to confirm installation; you do not need to uninstall first when the signing key matches.");
             downloadButton.setVisibility(View.GONE);
+            installButton.setVisibility(View.GONE);
             refreshDownload();
         } catch (Exception ex) {
-            status.setText("Could not start the download. Open the release page to download the APK.");
+            checkButton.setEnabled(true);
+            checkButton.setAlpha(1f);
+            status.setText("Could not start the download. Check your connection and tap Retry download, or open the release page.");
+            downloadButton.setText("Retry download");
+            downloadButton.setVisibility(View.VISIBLE);
         }
     }
 
@@ -285,13 +306,24 @@ public final class UpdateActivity extends Activity {
             if (cursor != null && cursor.moveToFirst()) {
                 int state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
                 installButton.setVisibility(state == DownloadManager.STATUS_SUCCESSFUL ? View.VISIBLE : View.GONE);
+                downloadButton.setVisibility(state == DownloadManager.STATUS_FAILED ? View.VISIBLE : View.GONE);
                 if (state == DownloadManager.STATUS_SUCCESSFUL && status != null) {
-                    status.setText("Update APK downloaded. Tap Install, then approve Android's prompts. If Android says App not installed, check the signing-key instructions below.");
+                    checkButton.setEnabled(true);
+                    checkButton.setAlpha(1f);
+                    status.setText("Update downloaded. Android is opening the installer. Approve the update there; app data is retained for a compatible signed update.");
+                    long prompted = getSharedPreferences(PREFS, MODE_PRIVATE).getLong(INSTALL_PROMPTED_ID, -1L);
+                    if (resumed && prompted != id) {
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(INSTALL_PROMPTED_ID, id).apply();
+                        promptInstall();
+                    }
                 } else if (state == DownloadManager.STATUS_FAILED && status != null) {
-                    status.setText("Update download failed. Check your connection and open the release page to try again.");
+                    checkButton.setEnabled(true);
+                    checkButton.setAlpha(1f);
+                    status.setText("Update download failed. Check your connection and tap Retry download.");
+                    downloadButton.setText("Retry download");
                 }
             }
-        } catch (Exception ignored) { /* Download may be deleted. */ }
+        } catch (Exception ignored) { /* Download may have been deleted. */ }
     }
 
     private void promptInstall() {
@@ -315,7 +347,8 @@ public final class UpdateActivity extends Activity {
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(apk, "application/vnd.android.package-archive");
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(install); // User must confirm; Android rejects a different signing key.
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(INSTALL_PROMPTED_ID, id).apply();
+            startActivity(install); // Android always confirms ordinary sideload installs and rejects a different signing key.
         } catch (Exception ex) { toast("Android could not open this APK. Use Downloads or check installer permissions."); }
     }
 
@@ -404,10 +437,12 @@ public final class UpdateActivity extends Activity {
     private int dp(int pixels) { return Math.round(getResources().getDisplayMetrics().density * pixels); }
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         main.removeCallbacks(downloadPoller);
         main.post(downloadPoller);
     }
     @Override protected void onPause() {
+        resumed = false;
         main.removeCallbacks(downloadPoller);
         super.onPause();
     }

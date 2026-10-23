@@ -69,7 +69,35 @@ public final class VaultBiometrics {
         return availabilityIssue(activity) == null;
     }
 
-    /** User-facing failures should not show Java exception names or implementation details. */
+    /** A safe, on-device diagnostic. It never reads or exports biometric templates. */
+    public static String diagnosticSummary(Activity activity, boolean vaultFingerprintEnabled) {
+        StringBuilder summary = new StringBuilder();
+        summary.append("Android: ").append(Build.VERSION.RELEASE == null ? "unknown" : Build.VERSION.RELEASE)
+                .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        try {
+            KeyguardManager guard = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+            summary.append("Screen lock: ")
+                    .append(guard != null && guard.isDeviceSecure() ? "set" : "not set").append("\n");
+            FingerprintManager fingerprints = (FingerprintManager) activity.getSystemService(Context.FINGERPRINT_SERVICE);
+            boolean hardware = fingerprints != null && fingerprints.isHardwareDetected();
+            boolean enrolled = hardware && fingerprints.hasEnrolledFingerprints();
+            summary.append("Fingerprint sensor: ").append(hardware ? "detected" : "not detected").append("\n");
+            summary.append("Phone fingerprint enrolled: ").append(enrolled ? "yes" : "no").append("\n");
+            summary.append("Vault fingerprint setup: ").append(vaultFingerprintEnabled ? "saved" : "not set up").append("\n");
+            String issue = availabilityIssue(activity);
+            summary.append("Compatibility: ").append(issue == null
+                    ? "basic checks passed; test enrollment and unlock next."
+                    : issue);
+            if (Build.VERSION.SDK_INT <= 27) {
+                summary.append("\n\nThis phone uses Android's older fingerprint/Keystore path. If the sensor and enrollment checks pass but cryptographic setup still fails, the handset's Keystore firmware may be incompatible. Keep using the vault PIN; do not reset the vault.");
+            }
+        } catch (Exception error) {
+            summary.append("\nUnable to read fingerprint status. Keep using your vault PIN.");
+        }
+        return summary.toString();
+    }
+
+    /** User-facing failures should not show secrets or raw exception messages. */
     public static String failureExplanation(String phase, Throwable failure) {
         if (failure instanceof android.security.keystore.KeyPermanentlyInvalidatedException)
             return "Your fingerprint settings changed. Unlock with your PIN and set up fingerprint again.";
@@ -225,6 +253,13 @@ public final class VaultBiometrics {
         return VaultBiometricEnvelope.validIntegrityTag(master, iv, ciphertext, tag);
     }
 
+    private static String safeErrorText(CharSequence error) {
+        if (error == null) return "No detail provided";
+        String value = error.toString().replace('\n', ' ').replace('\r', ' ').trim();
+        if (value.length() > 100) value = value.substring(0, 100);
+        return value.isEmpty() ? "No detail provided" : value;
+    }
+
     public static void prompt(Activity activity, Cipher cipher, Result result) {
         if (Build.VERSION.SDK_INT >= 28) {
             android.hardware.biometrics.BiometricPrompt prompt =
@@ -251,7 +286,8 @@ public final class VaultBiometrics {
                         @Override public void onAuthenticationError(int code, CharSequence error) {
                             if (complete) return;
                             complete = true;
-                            result.cancelledOrFailed("Fingerprint wasn't confirmed. Try again or use your PIN.");
+                            result.cancelledOrFailed("Android fingerprint error " + code + ": "
+                                    + safeErrorText(error) + ". Try again or use your PIN.");
                         }
                     });
             } catch (Exception problem) {
@@ -290,7 +326,8 @@ public final class VaultBiometrics {
                         if (finished[0]) return;
                         finished[0] = true;
                         dialog.dismiss();
-                        result.cancelledOrFailed("Fingerprint unavailable. Use PIN.");
+                        result.cancelledOrFailed("Android fingerprint error " + code + ": "
+                                + safeErrorText(error) + ". Use PIN or try again.");
                     }
                 }, new Handler(Looper.getMainLooper()));
     }
