@@ -186,7 +186,12 @@ public final class SystemShareActivity extends Activity {
         head.addView(back, new LinearLayout.LayoutParams(dp(52), dp(55))); back.setOnClickListener(v -> finish());
         LinearLayout caption = new LinearLayout(this); caption.setOrientation(LinearLayout.VERTICAL);
         item(caption, title, 20, TEXT, true, 0); item(caption, subtitle, 12, SUBTLE, false, 2);
-        head.addView(caption, new LinearLayout.LayoutParams(0, -2, 1f)); root.addView(head);
+        head.addView(caption, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button help = new Button(this); help.setText("?"); help.setTextSize(20); help.setTextColor(GOLD);
+        help.setAllCaps(false); help.setContentDescription("Send and Receive help"); help.setBackgroundColor(Color.TRANSPARENT);
+        head.addView(help, new LinearLayout.LayoutParams(dp(42), dp(52)));
+        help.setOnClickListener(v -> showTransferHelp());
+        root.addView(head);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
@@ -203,30 +208,37 @@ public final class SystemShareActivity extends Activity {
         runOnUiThread(() -> { if (!isFinishing() && statusText != null) statusText.setText(message); });
     }
     private void showHome() {
-        frame("Send & Receive", "Share files between Android phones");
+        frame("Send & Receive", "Share with another phone");
         LinearLayout send = card();
-        item(send, "Send files over Wi-Fi", 21, TEXT, true, 0);
-        item(send, "Choose photos, videos, documents or several files. The receiving phone must accept the transfer.", 14, SUBTLE, false, 8);
-        button(send, "Choose files to send", true, v -> chooseFiles(true));
+        item(send, "Send files", 21, TEXT, true, 0);
+        item(send, "Photos, videos or documents", 13, SUBTLE, false, 5);
+        button(send, "Choose files", true, v -> chooseFiles(true));
         LinearLayout receive = card();
-        item(receive, "Receive files over Wi-Fi", 21, TEXT, true, 0);
-        item(receive, "Start receiving to display your Wi-Fi address and a short transfer code.", 14, SUBTLE, false, 8);
-        button(receive, "Set up this phone to receive", true, v -> showReceiveSetup());
+        item(receive, "Receive files", 21, TEXT, true, 0);
+        item(receive, "Let another phone send files to you.", 13, SUBTLE, false, 5);
+        button(receive, "Start receiving", true, v -> showReceiveSetup());
         LinearLayout fallback = card();
-        item(fallback, "Other sharing options", 17, TEXT, true, 0);
-        item(fallback, "Use the Android share menu when Wi-Fi transfer is not possible.", 13, SUBTLE, false, 6);
+        item(fallback, "Other options", 17, TEXT, true, 0);
+        item(fallback, "Share with apps already on your phone.", 13, SUBTLE, false, 5);
         button(fallback, "Open Android sharing", false, v -> chooseFiles(false));
-        item(content, "Wi-Fi transfer works when both phones are on the same Wi-Fi network. Without a router, turn on the receiving phone's hotspot and connect the sending phone to it first. Use a trusted network; file contents are not encrypted in transit.", 12, SUBTLE, false, 0);
+        item(content, "For Wi-Fi sharing, connect both phones to the same Wi-Fi or use a hotspot. No mobile data is needed.", 12, SUBTLE, false, 0);
     }
+
+    private void showTransferHelp() {
+        new AlertDialog.Builder(this)
+                .setTitle("Send & Receive help")
+                .setMessage("SEND\nChoose the files you want to share. Enter the receiving phone's address, port and short code when asked.\n\nRECEIVE\nTap Start receiving and share the details shown on this phone with the sender. Keep this screen open. Check the file names before accepting.\n\nCONNECT THE PHONES\nBoth phones must use the same Wi-Fi, or the sender must connect to the receiving phone's hotspot. Mobile data is not needed.\n\nKEEP YOUR FILES SAFE\nThis direct Wi-Fi option does not protect file contents from others on the same network; files are not encrypted in transit. That means someone on the same network might be able to see files as they move between phones. Use your own trusted Wi-Fi or hotspot, and accept files only from people you know. You can use Android sharing as another option.\n\nIF IT DOESN'T CONNECT\nCheck the address, port and code, and make sure both phones are still connected to the same network.")
+                .setPositiveButton("Got it", null).show();
+    }
+
     private void showReceiveSetup() {
         frame("Receive over Wi-Fi", "Use a shared Wi-Fi network or hotspot");
         LinearLayout setup = card();
         item(setup, "1. Connect both phones", 18, TEXT, true, 0);
-        item(setup, "Connect both phones to the same Wi-Fi. If there is no router, switch on this phone's personal hotspot in Android Settings, then connect the sender to it.", 14, SUBTLE, false, 8);
+        item(setup, "Connect both phones to the same Wi-Fi, or turn on this phone's hotspot and connect the other phone.", 14, SUBTLE, false, 8);
         button(setup, "Open Wi-Fi settings", false, v -> openWifiSettings());
         button(setup, "Start receiving", true, v -> startReceiverWithPermission());
-        item(content, "Nothing is received until you start this screen and approve the incoming files. The transfer code changes when you start a new session.", 12, SUBTLE, false, 2);
-        item(content, "Security: use only a Wi-Fi network or hotspot you trust. Files are not encrypted while travelling over Wi-Fi; accept transfers only from people you know.", 12, GOLD, false, 8);
+        item(content, "You choose which files to accept. Keep this screen open while receiving.", 12, SUBTLE, false, 2);
     }
     private void openWifiSettings() {
         try { startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS)); }
@@ -307,8 +319,8 @@ public final class SystemShareActivity extends Activity {
         receiverThread.start();
     }
     private void showReceiverStarting() {
-        frame("Starting receiver", "Preparing a local Wi-Fi connection");
-        item(content, "Opening a local Wi-Fi transfer session…", 17, TEXT, true, 10);
+        frame("Starting receiver", "Getting this phone ready");
+        item(content, "Getting ready to receive files…", 17, TEXT, true, 10);
         statusLabel("Please keep this screen open.");
     }
     private void showReceiverActive(int port, String code, List<String> addresses) {
@@ -322,8 +334,7 @@ public final class SystemShareActivity extends Activity {
         button(details, "Copy connection details", false, v -> copyConnectionDetails(ipText, port, code));
         button(details, "Stop receiving", false, v -> { stopReceiver(); showHome(); });
         statusLabel("Waiting for a sender. You will approve every file before it is saved.");
-        item(content, "If the sender cannot connect, check that both phones are on the same Wi-Fi or that the sender is connected to this phone's hotspot. Turn off any VPN temporarily if needed.", 12, SUBTLE, false, 6);
-        item(content, "Security: this local Wi-Fi transfer is not encrypted in transit. Use a trusted network and approve only files from people you know.", 12, GOLD, false, 8);
+        item(content, "Can't connect? Check that both phones are on the same Wi-Fi or hotspot.", 12, SUBTLE, false, 6);
     }
     private void showReceiverComplete() {
         frame("Transfer complete", "Files saved to Downloads");
@@ -336,7 +347,7 @@ public final class SystemShareActivity extends Activity {
     }
     private void showReceiverStartError(String message) {
         frame("Could not start receiver", "Check Wi-Fi and try again");
-        item(content, "Shorts Browser could not open a local transfer socket. Check that Wi-Fi or hotspot is enabled and that another transfer session is not already running.", 14, SUBTLE, false, 8);
+        item(content, "Shorts Browser could not start receiving. Turn on Wi-Fi or hotspot and try again. Stop any other transfer on this phone first.", 14, SUBTLE, false, 8);
         if (message != null && !message.trim().isEmpty()) item(content, message, 12, SUBTLE, false, 8);
         button(content, "Try again", true, v -> startReceiverWithPermission());
         button(content, "Back", false, v -> showHome());
@@ -551,7 +562,7 @@ public final class SystemShareActivity extends Activity {
         frame("Send over Wi-Fi", "Enter the receiving phone's details");
         LinearLayout help = card();
         item(help, "On the receiving phone", 18, TEXT, true, 0);
-        item(help, "On the receiver, tap Copy connection details. Then use Paste receiver details below; you do not have to type the address, port and code separately.", 14, SUBTLE, false, 8);
+        item(help, "On the other phone, open Receive and tap Copy connection details.", 14, SUBTLE, false, 8);
         item(content, "Receiver IP address", 13, SUBTLE, true, 6);
         EditText address = input("For example, 192.168.43.1", android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         content.addView(address, fullWidth());
@@ -561,7 +572,7 @@ public final class SystemShareActivity extends Activity {
         EditText code = input("Enter the code from the receiver", android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         content.addView(code, fullWidth());
         button(content, "Paste receiver details", false, v -> pasteConnectionDetails(address, port, code));
-        item(content, "Security: use a trusted Wi-Fi network or hotspot. This local transfer is not encrypted in transit. The receiver must approve the files.", 12, GOLD, false, 8);
+        item(content, "The other phone will show the files before saving them. Keep both phones connected.", 12, SUBTLE, false, 8);
         button(content, "Send selected files", true, v -> {
             String host = address.getText().toString().trim(); String codeValue = code.getText().toString().trim();
             int portValue;
@@ -721,7 +732,7 @@ public final class SystemShareActivity extends Activity {
         frame("Transfer did not finish", "No success confirmation was received");
         LinearLayout result = card();
         item(result, message, 15, TEXT, true, 0);
-        item(result, "Make sure the receiver is listening, both phones share the same Wi-Fi or hotspot, and you entered the current address, port and six-digit code.", 13, SUBTLE, false, 9);
+        item(result, "Check that the other phone is ready, both phones use the same Wi-Fi or hotspot, and the connection details are correct.", 13, SUBTLE, false, 9);
         button(result, "Try again", true, v -> showConnectionDialog(uris));
         button(result, "Back to Send & Receive", false, v -> showHome());
     }

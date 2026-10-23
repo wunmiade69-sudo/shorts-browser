@@ -16,7 +16,7 @@
       <div class="game-grid">
         <button type="button" class="game-tile snake" data-game="snake"><span class="game-art">🐍</span><span class="tile-copy"><strong>Snake</strong><small>Arcade · Solo</small><span data-stats="snake">Best 0</span></span></button>
         <button type="button" class="game-tile puzzle" data-game="puzzle"><span class="game-art">²⁰⁴⁸</span><span class="tile-copy"><strong>2048</strong><small>Puzzle · Solo</small><span data-stats="puzzle">Best 0</span></span></button>
-        <button type="button" class="game-tile ttt" data-game="ttt"><span class="game-art">X<span>O</span></span><span class="tile-copy"><strong>Tic-Tac-Toe</strong><small>Solo or with friends</small><span data-stats="ttt">Wins 0</span></span></button>
+        <button type="button" class="game-tile ttt" data-game="ttt"><span class="game-art">X<span>O</span></span><span class="tile-copy"><strong>Tic-Tac-Toe</strong><small>Computer or 2 players</small><span data-stats="ttt">Wins 0</span></span></button>
         <button type="button" class="game-tile memory" data-game="memory"><span class="game-art">▧</span><span class="tile-copy"><strong>Memory Match</strong><small>Cards · Solo</small><span data-stats="memory">Best —</span></span></button>
         <button type="button" class="game-tile chess" data-game="chess"><span class="game-art">♞</span><span class="tile-copy"><strong>Chess</strong><small>2 players · Local</small><span data-stats="chess">Pass &amp; play</span></span></button>
         <button type="button" class="game-tile checkers" data-game="checkers"><span class="game-art">⛀</span><span class="tile-copy"><strong>Checkers</strong><small>2 players · Local</small><span data-stats="checkers">Pass &amp; play</span></span></button>
@@ -26,16 +26,16 @@
       <div class="footer-note">All games run on your phone. No account or mobile data required. Two-player games use one screen.</div>
     </section>
     <section id="play" class="play-screen" hidden>
-      <div class="play-heading"><button id="backToGames" type="button" class="back-button" aria-label="Back to games">‹</button><div class="play-title"><p class="eyebrow" id="gameType">OFFLINE ARCADE</p><h1 id="gameName">Game</h1></div><button type="button" id="restart" class="reset-button">↻ New game</button></div>
+      <div class="play-heading"><button id="backToGames" type="button" class="back-button" aria-label="Back to games">‹</button><div class="play-title"><p class="eyebrow" id="gameType">OFFLINE ARCADE</p><h1 id="gameName">Game</h1></div><button type="button" id="settingsButton" class="settings-button" aria-label="Game settings" title="Game settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a6.9 6.9 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a6.9 6.9 0 0 1 0 1.8Z"/></svg></button><button type="button" id="restart" class="reset-button">↻ New game</button></div>
       <div class="play-tools"><button type="button" id="helpButton" class="help-chip" aria-label="How to play">? How to play</button><span id="controlHint" class="control-hint">Play offline, any time</span></div>
-      <div id="gameOptions" class="game-options"></div>
       <div class="score-strip" id="scoreStrip"></div>
       <div id="gameMessage" class="game-message" aria-live="polite"></div>
       <div id="gameArea" class="game-area" aria-label="Game board"></div>
       <div id="gameControls" class="game-controls"></div>
-      <section class="game-help" aria-label="How to play"><span class="help-dot">?</span><span id="gameHelp"></span></section>
+      <section class="game-help" aria-label="How to play" hidden><span class="help-dot">?</span><span id="gameHelp"></span></section>
     </section>
   </main>
+  <div id="settingsOverlay" class="dialog-overlay settings-overlay" hidden><section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="settings-head"><span class="settings-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.8 7.8 0 0 1-1.5.9l-.2 1.5h-3l-.3-1.5a7.8 7.8 0 0 1-1.5-.9l-1.4.5-1.5-2.6 1.1-.9a6.9 6.9 0 0 1 0-1.8l-1.1-.9 1.5-2.6 1.4.5a7.8 7.8 0 0 1 1.5-.9l.3-1.5h3l.2 1.5a7.8 7.8 0 0 1 1.5.9l1.4-.5 1.5 2.6-1.1.9a6.9 6.9 0 0 1 0 1.8Z"/></svg></span><div><h2 id="settingsTitle">Game settings</h2><p>Make the game feel right for you.</p></div><button id="settingsClose" class="settings-close" type="button" aria-label="Close settings">×</button></div><div id="gameOptions" class="game-options"></div><p id="settingsEmpty" class="settings-empty" hidden>No extra options for this game. Tap “How to play” for the rules.</p><button id="settingsDone" class="settings-done" type="button">Done</button></section></div>
   <div id="modal" class="dialog-overlay" hidden><div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><span class="dialog-emoji" id="modalEmoji">✦</span><h2 id="modalTitle"></h2><p id="modalText"></p><div id="modalActions"></div></div></div>
   <div id="toast" role="status" class="toast" hidden></div>
 </body>

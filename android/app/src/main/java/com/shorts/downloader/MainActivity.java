@@ -698,9 +698,10 @@ public class MainActivity extends Activity {
             return;
         }
         if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
-        if ("bible".equals(action) || "reading".equals(action) || "quran".equals(action) || "notes".equals(action)) {
+        if ("reading".equals(action)) { startActivity(new Intent(this, BibleActivity.class)); return; }
+        if ("bible".equals(action) || "quran".equals(action) || "notes".equals(action)) {
             Intent reader = new Intent(this, BibleActivity.class);
-            reader.putExtra("section", "quran".equals(action) ? "quran" : "notes".equals(action) ? "notes" : "bible");
+            reader.putExtra("section", action);
             startActivity(reader); return;
         }
         if ("nearby".equals(action)) { startActivity(new Intent(this, SystemShareActivity.class)); return; }

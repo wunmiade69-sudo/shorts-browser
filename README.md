@@ -1,8 +1,8 @@
-# Current update: Shorts Browser v9.5.24 — Offline hymn packs
+# Current update: Shorts Browser v9.5.25 — Games, reading and transfer UI polish
 
 The Reading Library has separate **Christian Section** and **Muslim Section** areas. Christian Section contains the KJV Bible reader, 26 English public-domain hymn-text entries, 10 original Yoruba hymn selections, C&S hymn-source links, church notes and saved readings. The bundled English/Yoruba collections work offline immediately. Muslim Section contains the Arabic Quran, with 114 surahs and 6,236 ayahs bundled offline.
 
-**Offline C&S hymns:** use `Import C&S hymn pack` to load a licensed/authorized `Shorts Browser Hymn Pack` JSON into on-device storage; offline entries can be searched and read without internet and exported to move them to another phone. This release does not scrape/bulk-copy copyrighted lyrics from the online C&S collections. Exported pack files are unencrypted. See [`V9_5_24_OFFLINE_HYMNS.md`](V9_5_24_OFFLINE_HYMNS.md) and [`TERMUX_V9524_RELEASE_GUIDE.md`](TERMUX_V9524_RELEASE_GUIDE.md).
+**Offline C&S hymns:** use `Import C&S hymn pack` to load a licensed/authorized `Shorts Browser Hymn Pack` JSON into on-device storage; offline entries can be searched and read without internet and exported to move them to another phone. This release does not scrape/bulk-copy copyrighted lyrics from the online C&S collections. Exported pack files are unencrypted. See [`V9_5_24_OFFLINE_HYMNS.md`](V9_5_24_OFFLINE_HYMNS.md) for the earlier hymn-pack details and [`TERMUX_V9525_RELEASE_GUIDE.md`](TERMUX_V9525_RELEASE_GUIDE.md) for this update.
 
 Church notes record date, time, church, location, service, speaker, Bible passage, topic and tags, with local backup/export. The full KJV verse files are downloaded and validated by GitHub Actions before APK compilation; they are not all embedded in this source ZIP. **Release status:** 299 automated tests plus source/asset checks pass in this workspace, but GitHub Gradle compilation and actual Android pack import/export/device tests are still required.
 
@@ -162,3 +162,6 @@ An offline source/test pass **does not certify** a successful APK compile or dev
 ## v9.5.7 Cleaner fix
 
 The Cleaner now separates **Duplicates** from **All files**, combines ZIP archives from tracked downloads and selected folders, and uses structured deletion reviews and cached previews. See `V9_5_7_CLEANER_FIXES.md` for the Android folder-access limits and safety details.
+
+
+**v9.5.25 UI polish:** Tic-Tac-Toe now supports a local two-player match with alternating starters across five rounds by default, editable player labels, and settings under an SVG gear icon. Reading Library opens with Christian/Muslim choices. Send & Receive uses shorter labels with the longer connection and privacy notes in its Help dialog. No backend or Node.js runtime is added.

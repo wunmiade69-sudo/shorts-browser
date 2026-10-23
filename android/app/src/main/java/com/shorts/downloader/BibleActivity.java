@@ -84,8 +84,14 @@ public final class BibleActivity extends Activity {
         });
         setContentView(reader);
         String section = getIntent().getStringExtra("section");
-        if (!"quran".equals(section) && !"notes".equals(section) && !"saved".equals(section)) section = "bible";
-        reader.loadUrl(HOME + "#" + section);
+        if (section == null || section.isEmpty() || "home".equals(section)) {
+            // The Reading Library tile should open the choice screen first, not jump straight into the Bible.
+            reader.loadUrl(HOME);
+        } else if ("bible".equals(section) || "quran".equals(section) || "notes".equals(section) || "saved".equals(section)) {
+            reader.loadUrl(HOME + "#" + section);
+        } else {
+            reader.loadUrl(HOME);
+        }
     }
     private void startExport() {
         new AlertDialog.Builder(this).setTitle("Export reading notes")

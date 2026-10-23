@@ -65,3 +65,28 @@
 .sudoku-tools .control-button{min-height:40px;padding:9px 13px}
 @media(max-width:390px){main{padding:12px 15px 45px}.masthead{padding:13px 15px}.play-heading{gap:6px}.back-button{width:39px;height:42px;flex:none}.reset-button{font-size:12px;padding:10px}.play-title .eyebrow{font-size:9px}.play-title h1{font-size:22px}.score-strip{gap:8px}.score-card{padding:10px 4px}.setting-title{min-width:69px}.option-chip{padding:8px 10px}.game-options{gap:6px}}
 @media(prefers-reduced-motion:reduce){.puzzle-board .cell,.option-chip{transition:none}}
+
+/* v9.5.25: game options live behind a consistent SVG settings button. */
+.settings-button{display:grid;place-items:center;width:43px;height:43px;flex:none;background:#252d3b;border:1px solid #394151;border-radius:13px;color:#f0c47c}
+.settings-button svg,.settings-mark svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.settings-button:active{transform:scale(.96)}
+.settings-overlay{z-index:12;align-items:end;padding:12px}
+.settings-panel{width:min(100%,480px);max-height:min(78vh,640px);overflow:auto;padding:20px;background:#202530;border:1px solid #4a5261;border-radius:25px;box-shadow:0 25px 80px #0009;text-align:left;animation:settings-in .18s ease-out}
+.settings-head{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.settings-mark{display:grid;place-items:center;width:43px;height:43px;flex:none;color:#f0c47c;background:#382e22;border:1px solid #715936;border-radius:14px}
+.settings-head h2{margin:0;font-size:20px}.settings-head p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.settings-close{margin-left:auto;width:36px;height:36px;border-radius:11px;background:#2b3240;color:#dfe4ed;font-size:25px}
+.settings-panel .game-options{max-width:none;margin:0;gap:16px}
+.settings-panel .setting-row{gap:8px}
+.settings-panel .setting-title{min-width:74px}
+.settings-panel .option-chip{min-height:39px}
+.settings-note,.settings-empty{color:var(--muted);font-size:12px;line-height:1.55;margin:0;padding:12px 14px;background:#181e28;border:1px solid #343d4a;border-radius:12px}
+.settings-done{width:100%;min-height:48px;margin-top:19px;border-radius:13px;background:var(--gold);color:#241e15;font-weight:850}
+.settings-overlay[hidden]{display:none!important}
+@keyframes settings-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:590px){.settings-overlay{align-items:center}.settings-panel{max-height:78vh}}
+@media(max-width:355px){.settings-button{width:38px;height:41px}.settings-panel{padding:16px}.settings-panel .setting-title{min-width:60px}}
+@media(prefers-reduced-motion:reduce){.settings-panel{animation:none}}
+
+.game-help[hidden]{display:none!important}
+.player-name-setting{display:flex;align-items:center;gap:8px;width:100%;min-height:39px}.player-name-setting .setting-title{flex:0 0 74px}.player-name-input{flex:1;min-width:0;background:#151b25;color:var(--ink);border:1px solid #414b5c;border-radius:10px;padding:10px 11px;font:inherit;font-size:13px;outline:none}.player-name-input:focus{border-color:var(--gold);box-shadow:0 0 0 2px #e4b65928}
