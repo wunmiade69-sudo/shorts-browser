@@ -1,4 +1,4 @@
-"""v9.5.22 release guards for active Android share routing and notes backup."""
+"""v9.5.23 release guards for active Android share routing and notes backup."""
 import unittest
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -77,13 +77,13 @@ class ReleaseShareGuideTests(unittest.TestCase):
         for title in expected: self.assertIn("title: '"+title+"'",code)
         self.assertEqual(8,code.count("{title: '"))
         self.assertIn('shorts-browser-guide-done-v2',code)
-        self.assertIn('Version 9.5.22',(ASSETS/'browser.html').read_text())
+        self.assertIn('Version 9.5.24',(ASSETS/'browser.html').read_text())
 
     def test_version_increment_and_content_gate_preserved(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         ci=(ROOT/'.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 47',gradle)
-        self.assertIn('versionName "9.5.22"',gradle)
+        self.assertIn('versionCode 49',gradle)
+        self.assertIn('versionName "9.5.24"',gradle)
         self.assertIn('python scripts/prepare_kjv.py',ci)
         self.assertIn('python scripts/check_scripture_assets.py --complete-kjv',ci)
         self.assertIn('SHORTS_RELEASE_CERT_SHA256',ci)

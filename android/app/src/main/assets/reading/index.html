@@ -1,10 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101a23"><title>Faith & Reading Library · Shorts Browser</title><link rel="stylesheet" href="reading.css"></head>
 <body>
-<header class="topbar"><a href="shorts://home" class="back-home" aria-label="Return to browser home">← <span>Home</span></a><div class="app-brand"><span class="brand-symbol">✦</span><div><strong>Reading Library</strong><small>Bible · Hymns · Quran · Notes</small></div></div></header>
+<header class="topbar"><a href="shorts://home" class="back-home" aria-label="Return to browser home">← <span>Home</span></a><div class="app-brand"><span class="brand-symbol">✦</span><div><strong>Reading Library</strong><small>Christian Section · Muslim Section</small></div></div></header>
 <main>
-<section class="hero"><span class="eyebrow">PERSONAL LIBRARY</span><h1>Read, reflect and keep your notes.</h1><p>A quiet place for Bible reading, English and Yoruba hymns, Quran study and church notes.</p><div class="hero-pills"><span>Offline reading</span><span>Study notes</span><span>Saved hymns</span></div></section>
-<nav class="tabs" aria-label="Reading sections"><button type="button" data-tab="bible" class="selected">KJV Bible</button><button type="button" data-tab="hymns-en">English Hymns</button><button type="button" data-tab="hymns-yo">Yoruba Hymns</button><button type="button" data-tab="quran">Quran</button><button type="button" data-tab="notes">Church Notes</button><button type="button" data-tab="saved">Saved</button></nav>
+<section class="hero"><span class="eyebrow">FAITH &amp; READING</span><h1>A place for study, worship and reflection.</h1><p>Choose a section to open the books, hymns and notes you want.</p><div class="hero-pills"><span>Reading</span><span>Worship</span><span>Personal notes</span></div></section>
+<section id="faithHome" class="faith-home" aria-label="Faith sections">
+ <button type="button" id="openChristian" class="faith-card christian-card"><span class="faith-icon" aria-hidden="true">✦</span><span class="eyebrow">BIBLE · WORSHIP · NOTES</span><strong>Christian Section</strong><span class="faith-copy">KJV Bible, English hymns, C&amp;S hymn collection, Yoruba hymns and church notes.</span><span class="faith-open">Open Christian Section <span aria-hidden="true">→</span></span></button>
+ <button type="button" id="openMuslim" class="faith-card muslim-card"><span class="faith-icon" aria-hidden="true">☾</span><span class="eyebrow">QURAN · READING</span><strong>Muslim Section</strong><span class="faith-copy">Read and bookmark the Arabic Quran, with all 114 surahs available offline.</span><span class="faith-open">Open Muslim Section <span aria-hidden="true">→</span></span></button>
+</section>
+<div id="faithBar" class="faith-bar" hidden><button type="button" id="faithBack" class="text-back">← Faith Sections</button><div><span class="eyebrow" id="faithEyebrow">CHRISTIAN LIBRARY</span><h2 id="faithTitle">Christian Section</h2></div></div>
+<nav id="tabs" class="tabs" aria-label="Reading sections" hidden>
+ <button type="button" data-faith="christian" data-tab="bible">KJV Bible</button>
+ <button type="button" data-faith="christian" data-tab="hymns-cs">C&amp;S Hymns</button>
+ <button type="button" data-faith="christian" data-tab="hymns-en">English Hymns</button>
+ <button type="button" data-faith="christian" data-tab="hymns-yo">Yoruba Hymns</button>
+ <button type="button" data-faith="christian" data-tab="notes">Church Notes</button>
+ <button type="button" data-faith="both" data-tab="saved">Saved Readings</button>
+ <button type="button" data-faith="muslim" data-tab="quran">Quran</button>
+</nav>
 <div id="status" class="status" role="status" aria-live="polite" hidden></div>
 <section id="library" class="library">
  <div class="section-line"><div><span class="eyebrow" id="collectionTag">KING JAMES VERSION</span><h2 id="libraryTitle">Bible books</h2></div><span class="count" id="libraryCount">66 books</span></div>
@@ -12,6 +25,11 @@
  <input id="search" class="search" type="search" placeholder="Search books" autocomplete="off" aria-label="Search books or surahs">
  <div id="testamentFilters" class="filters"><button class="active" data-group="all">All books</button><button data-group="Old Testament">Old Testament</button><button data-group="New Testament">New Testament</button></div>
  <div id="items" class="book-grid"></div>
+</section>
+<section id="hymnPackToolbar" class="backup-toolbar" hidden aria-label="Offline hymn pack tools">
+ <strong id="hymnPackTitle">Offline hymn pack</strong>
+ <p id="hymnPackHelp" class="helper">These hymn texts are included in the app and work without internet. Export a personal copy or import an authorized collection.</p>
+ <div class="backup-actions"><button type="button" id="exportHymnPack" class="tool">Export offline pack</button><button type="button" id="importHymnPack" class="action">Import hymn pack</button></div>
 </section>
 <section id="chapter" hidden>
  <button id="chapterBack" class="text-back">← All books</button><div class="reader-head"><span id="chapterLabel" class="eyebrow">KING JAMES VERSION</span><h2 id="chapterTitle"></h2><p class="helper" id="chapterMeta"></p></div>
@@ -37,6 +55,22 @@
  <label for="noteBody">Sermon points and personal notes</label><textarea id="noteBody" rows="12" maxlength="50000" placeholder="Write key points, questions, references and what you want to remember…"></textarea>
  <div class="row"><button id="noteSave" class="action">Save note</button><button id="noteDelete" class="tool danger">Delete</button></div></div>
 </section>
+<section id="csHymns" class="cs-hymns" hidden>
+ <div class="section-line"><div><span class="eyebrow">CHERUBIM &amp; SERAPHIM</span><h2>C&amp;S Hymns</h2></div><span class="count" id="csOfflineCount">0 saved offline</span></div>
+ <p class="helper">C&amp;S hymns can be kept on this phone when you import a hymn pack you are allowed to store offline. Downloaded/imported hymns below work without internet. The linked websites still need internet access.</p>
+ <div class="backup-toolbar">
+  <strong>Offline C&amp;S hymnbook</strong>
+  <p class="helper">Import a licensed hymn pack in Shorts Browser Hymn Pack JSON format. You can export it again to move it to another phone. Only import lyrics you have permission to store.</p>
+  <div class="backup-actions"><button type="button" id="importCsHymns" class="action">Import C&amp;S hymn pack</button><button type="button" id="exportCsHymns" class="tool" hidden>Export offline C&amp;S hymns</button></div>
+ </div>
+ <label class="eyebrow" for="csSearch">SEARCH OFFLINE C&amp;S HYMNS</label>
+ <input id="csSearch" class="search" type="search" placeholder="Search title, hymn number or lyrics" autocomplete="off">
+ <div id="csOfflineList" class="book-grid"></div>
+ <div class="section-line"><h3>Online collections</h3></div>
+ <a class="source-card" href="https://cherubseraph.org/?page=hymns" rel="noopener noreferrer"><span class="source-icon">♫</span><span><strong>Browse selected C&amp;S hymns</strong><small>Search by hymn wording or C&amp;S number · Opens online</small></span><span class="source-arrow">↗</span></a>
+ <a class="source-card" href="https://www.cshymns.sogapps.com/hymnBook" rel="noopener noreferrer"><span class="source-icon">♪</span><span><strong>C&amp;S Hymns — English and Yoruba</strong><small>Open the separate hymn collection website</small></span><span class="source-arrow">↗</span></a>
+ <p class="source-note">Some C&amp;S hymnbook editions and arrangements are copyrighted. Shorts Browser does not scrape protected sites or bulk-copy their lyrics. Use an authorized pack to add C&amp;S hymns for offline reading.</p>
+</section>
 <section id="saved" hidden><div class="section-line"><div><span class="eyebrow">BOOKMARKS</span><h2>Saved readings</h2></div></div><p class="helper">Your reading list stays on this device. Export it from Notepad before resetting or changing phones.</p><div id="savedList" class="book-grid"></div></section>
-<footer><p>Reading Library · Shorts Browser</p><details><summary>Text sources &amp; notices</summary><p>King James Version (KJV), 66-book Protestant canon. Complete text is bundled by the release build after validation.</p><p>English hymn selections are classic public-domain texts. Exact words can vary by hymnbook.</p><p>Yoruba hymns in this edition are original Yoruba-language texts written for this app; they are not translations of modern copyrighted hymns.</p><p>Arabic Quran text and surah metadata are credited to the Tanzil Project. The included Quran is Arabic text only; no English translation is included.</p></details><p>Notes and bookmarks are stored on this phone. Export a backup before changing phones or clearing app data.</p></footer>
+<footer><p>Reading Library · Shorts Browser</p><details><summary>Text sources &amp; notices</summary><p>King James Version (KJV), 66-book Protestant canon. Complete text is bundled by the release build after validation.</p><p>English hymn texts in this reader are selected from older public-domain works; wording and tune arrangements can vary by hymnal. C&amp;S collections are opened from their source websites rather than republished here.</p><p>The separate Yoruba Hymns list contains original Yoruba-language texts written for this reader; it is not a substitute for the C&amp;S hymnbook.</p><p>Arabic Quran text and surah metadata are credited to the Tanzil Project. The included Quran is Arabic text only; no English translation is included.</p></details><p>Notes and bookmarks are stored on this phone. Export a backup before changing phones or clearing app data.</p></footer>
 </main><script src="reader.js"></script></body></html>

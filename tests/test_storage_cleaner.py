@@ -82,8 +82,8 @@ class StorageCleanerTests(unittest.TestCase):
 
     def test_release_version_and_no_nodejs(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.22"', gradle)
-        self.assertIn('versionCode 47', gradle)
+        self.assertIn('versionName "9.5.24"', gradle)
+        self.assertIn('versionCode 49', gradle)
         self.assertNotIn('nodejs', self.activity.lower())
 
 if __name__ == '__main__':

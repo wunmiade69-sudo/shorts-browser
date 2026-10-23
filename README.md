@@ -1,10 +1,10 @@
-# Current update: Shorts Browser v9.5.22 — Wi-Fi transfer and Reading Library
+# Current update: Shorts Browser v9.5.24 — Offline hymn packs
 
-The current source adds a real local Wi-Fi send/receive path instead of opening only the Android share chooser. The receiving phone shows its address, port and one-time code; the sender can paste copied connection details; the receiver approves each file batch. Android sharing remains available as a fallback. **This local TCP transfer is not encrypted in transit**, so use only a trusted Wi-Fi network or hotspot.
+The Reading Library has separate **Christian Section** and **Muslim Section** areas. Christian Section contains the KJV Bible reader, 26 English public-domain hymn-text entries, 10 original Yoruba hymn selections, C&S hymn-source links, church notes and saved readings. The bundled English/Yoruba collections work offline immediately. Muslim Section contains the Arabic Quran, with 114 surahs and 6,236 ayahs bundled offline.
 
-The Reading Library separates the KJV Bible, English hymns, Yoruba hymns, Quran, church notes and saved readings. Church notes capture date, time, church, location, service, speaker, Bible passage, topic and tags, and can be backed up locally. Notes and exported backups are not encrypted. The Quran bundle contains 114 surahs and 6,236 Arabic ayahs; 10 English hymn selections and 10 original Yoruba-language texts are included. The complete KJV verse files are downloaded and checked by GitHub Actions before APK compilation; they are not all embedded in this source ZIP.
+**Offline C&S hymns:** use `Import C&S hymn pack` to load a licensed/authorized `Shorts Browser Hymn Pack` JSON into on-device storage; offline entries can be searched and read without internet and exported to move them to another phone. This release does not scrape/bulk-copy copyrighted lyrics from the online C&S collections. Exported pack files are unencrypted. See [`V9_5_24_OFFLINE_HYMNS.md`](V9_5_24_OFFLINE_HYMNS.md) and [`TERMUX_V9524_RELEASE_GUIDE.md`](TERMUX_V9524_RELEASE_GUIDE.md).
 
-**Release status:** 288 source regression tests, browser consistency checks, asset checks, JavaScript syntax checks and the Java source syntax audit pass in this workspace. That does not replace a successful Gradle APK build and a two-phone transfer test. See [`V9_5_22_WIFI_TRANSFER_CHURCH_NOTES_HYMNS.md`](V9_5_22_WIFI_TRANSFER_CHURCH_NOTES_HYMNS.md) and [`TERMUX_V9522_RELEASE_GUIDE.md`](TERMUX_V9522_RELEASE_GUIDE.md).
+Church notes record date, time, church, location, service, speaker, Bible passage, topic and tags, with local backup/export. The full KJV verse files are downloaded and validated by GitHub Actions before APK compilation; they are not all embedded in this source ZIP. **Release status:** 299 automated tests plus source/asset checks pass in this workspace, but GitHub Gradle compilation and actual Android pack import/export/device tests are still required.
 
 ---
 
