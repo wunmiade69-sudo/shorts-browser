@@ -33,3 +33,4 @@ dist/
 *.keystore
 *.p12
 *.b64
+/termux-setup-storage/
