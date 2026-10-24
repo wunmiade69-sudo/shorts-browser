@@ -37,9 +37,9 @@ class Version91Features(unittest.TestCase):
     def test_zip_files_can_be_listed_not_just_duplicates(self):
         self.assertIn('"ZIP copies".equals(startedMode)', self.cleaner)
         self.assertIn('findDuplicates(entries);', self.cleaner)
-        self.assertIn('matches = entries;', self.cleaner)
+        self.assertIn('matches = findDuplicates(entries);', self.cleaner)
         self.assertIn('lower.endsWith(".zip")', self.cleaner)
-        self.assertIn('ZIP files', self.cleaner)
+        self.assertIn('ZIP duplicates', self.cleaner)
 
     def test_folder_permission_can_be_remembered(self):
         for value in ('getPersistedUriPermissions()', 'cleaner_folder',
@@ -116,7 +116,8 @@ class Version91Features(unittest.TestCase):
     def test_zip_mode_lists_app_downloads_without_initial_folder_prompt(self):
         self.assertIn('enumerateTrackedZips()', self.cleaner)
         self.assertIn('DownloadStore.list(this)', self.cleaner)
-        self.assertIn('getUriForDownloadedFile(saved.id)', self.cleaner)
+        self.assertIn('getUriForDownloadedFile(id)', self.cleaner)
+        self.assertIn('setFilterByStatus(DownloadManager.STATUS_SUCCESSFUL)', self.cleaner)
         self.assertIn('DownloadManager.STATUS_SUCCESSFUL', self.cleaner)
         self.assertIn('"ZIP copies".equals(mode)', self.cleaner)
         self.assertIn('manager.remove(item.downloadId)', self.cleaner)
@@ -131,8 +132,8 @@ class Version91Features(unittest.TestCase):
     def test_new_version_and_no_node_ci(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         workflow = (ROOT / '.github/workflows/android.yml').read_text()
-        self.assertIn('versionCode 58', gradle)
-        self.assertIn('versionName "9.5.33"', gradle)
+        self.assertIn('versionCode 60', gradle)
+        self.assertIn('versionName "9.5.35"', gradle)
         self.assertIn('assembleDebug', workflow)
         self.assertNotIn('setup-node', workflow)
         self.assertNotIn('npm install', workflow)

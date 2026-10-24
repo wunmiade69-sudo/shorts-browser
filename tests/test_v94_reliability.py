@@ -67,7 +67,7 @@ class Reliability94Tests(unittest.TestCase):
 
     def test_clear_history_clears_active_back_forward_lists(self):
         main = src('MainActivity.java')
-        body = main.split('if ("clearhistory".equals(action))', 1)[1].split('if ("cleardata".equals(action))', 1)[0]
+        body = main.split('private void clearBrowserHistory()', 1)[1].split('private void removeSavedPage', 1)[0]
         self.assertIn('putString(KEY_HISTORY, "[]")', body)
         self.assertIn('tab.clearHistory()', body)
 
@@ -110,11 +110,11 @@ class Reliability94Tests(unittest.TestCase):
     def test_release_version_incremented(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 58', gradle)
-        self.assertIn('versionName "9.5.33"', gradle)
-        self.assertIn('Version 9.5.33', html)
-        self.assertIn('browser.css?v=9.5.33', html)
-        self.assertIn('browser.js?v=9.5.33', html)
+        self.assertIn('versionCode 60', gradle)
+        self.assertIn('versionName "9.5.35"', gradle)
+        self.assertIn('Version 9.5.35', html)
+        self.assertIn('browser.css?v=9.5.35', html)
+        self.assertIn('browser.js?v=9.5.35', html)
 
 
 if __name__ == '__main__':

@@ -62,7 +62,7 @@
         <activity android:name=".MediaStudioActivity" android:exported="false" />
         <activity android:name=".MediaToolsGuideActivity" android:exported="false" />
         <activity android:name=".PhotoStudioActivity" android:exported="false" />
-        <activity android:name=".VideoStudioActivity" android:exported="false" />
+        <activity android:name=".VideoStudioActivity" android:exported="false" android:hardwareAccelerated="true" />
         <activity android:name=".LibraryActivity" android:exported="false" />
         <activity android:name=".GamesActivity" android:exported="false" />
         <activity android:name=".BibleActivity" android:exported="false" />

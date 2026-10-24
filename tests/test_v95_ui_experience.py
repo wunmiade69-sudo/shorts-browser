@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 58', gradle)
-        self.assertIn('versionName "9.5.33"', gradle)
-        self.assertIn('Version 9.5.33', self.html)
-        self.assertIn('browser.css?v=9.5.33', self.html)
-        self.assertIn('browser.js?v=9.5.33', self.html)
+        self.assertIn('versionCode 60', gradle)
+        self.assertIn('versionName "9.5.35"', gradle)
+        self.assertIn('Version 9.5.35', self.html)
+        self.assertIn('browser.css?v=9.5.35', self.html)
+        self.assertIn('browser.js?v=9.5.35', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',
@@ -55,7 +55,7 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_home_has_single_route_per_tool(self):
         for href in ('shorts://library?section=downloads', 'shorts://library?section=music',
-                     'shorts://library?section=videos', 'shorts://library?section=cleaner',
+                     'shorts://library?section=videos', 'shorts://cleaner',
                      'shorts://private', 'shorts://focussearch'):
             self.assertIn(href, self.parser.links)
         self.assertEqual(self.parser.nav_items, 4)
@@ -107,7 +107,7 @@ class VisualUpgradeTests(unittest.TestCase):
         library = (JAVA / 'LibraryActivity.java').read_text()
         cleaner = (JAVA / 'StorageCleanerActivity.java').read_text()
         music = (JAVA / 'MusicPlayerActivity.java').read_text()
-        for text in ('renderDownloads(', 'renderCleaner(', 'MusicPlaybackService', 'miniPlayer'):
+        for text in ('renderDownloads(', 'MusicPlaybackService', 'miniPlayer'):
             self.assertIn(text, library)
         self.assertIn('confirmSelection()', cleaner)
         self.assertIn('MediaStore.createTrashRequest', cleaner)

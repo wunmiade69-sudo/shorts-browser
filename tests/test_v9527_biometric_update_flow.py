@@ -31,8 +31,8 @@ class FingerprintAndUpdateFlowTests(unittest.TestCase):
             'same app ID and signing key',
         ):
             self.assertIn(expected, updater)
-        self.assertIn('versionCode 58', (ROOT / 'android/app/build.gradle').read_text())
-        self.assertIn('versionName "9.5.33"', (ROOT / 'android/app/build.gradle').read_text())
+        self.assertIn('versionCode 60', (ROOT / 'android/app/build.gradle').read_text())
+        self.assertIn('versionName "9.5.35"', (ROOT / 'android/app/build.gradle').read_text())
 
     def test_update_installer_activity_remains_internal(self):
         manifest = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()

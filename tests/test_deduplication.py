@@ -61,8 +61,8 @@ class DeduplicationTests(unittest.TestCase):
         self.assertNotIn('addAction("▤", "PDFs and books"',render_all)
         self.assertNotIn('addAction("↓", "Downloads"',render_all)
         self.assertIn('String[][] items = {{"all", "All"}',self.lib)
-        self.assertEqual(len(self.audit.links),4)
-        self.assertEqual(len(set(self.audit.links)),4)
+        self.assertEqual(len(self.audit.links),3)
+        self.assertEqual(len(set(self.audit.links)),3)
 
     def test_open_file_has_one_persistent_entry(self):
         self.assertEqual(self.lib.count('else pickAnyFile();'),1)

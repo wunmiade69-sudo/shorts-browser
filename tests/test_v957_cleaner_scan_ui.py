@@ -19,9 +19,12 @@ class Cleaner957Tests(unittest.TestCase):
         self.assertIn('"application/x-zip-compressed".equalsIgnoreCase(saved.mime)', CLEANER)
         self.assertIn('if (!zipNamed && !zipMime) continue;', CLEANER)
 
-    def test_zip_can_scan_downloads_without_folder(self):
-        self.assertIn('"Show app ZIP downloads"', CLEANER)
-        self.assertIn('"Choose ZIP folder"', CLEANER)
+    def test_zip_duplicates_scan_automatically_without_picking_individual_zips(self):
+        self.assertIn('if ("ZIP copies".equals(mode)) startScan(folderUri);', CLEANER)
+        self.assertIn('"Scan accessible ZIPs"', CLEANER)
+        self.assertIn('"Include another folder (optional)"', CLEANER)
+        self.assertNotIn('"Choose ZIP folder"', CLEANER)
+        self.assertNotIn('"Show app ZIP downloads"', CLEANER)
         self.assertIn('else if (folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);', CLEANER)
 
     def test_all_files_does_not_hide_unique_files(self):
@@ -63,10 +66,13 @@ class Cleaner957Tests(unittest.TestCase):
         self.assertIn('!item.duplicateDigest.equals(contentDigest(item.uri))', CLEANER)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', CLEANER)
 
-    def test_file_picker_allows_files_from_restricted_download_folders(self):
+    def test_zip_duplicate_ui_does_not_offer_per_file_selection(self):
+        self.assertIn('private void addZipFolderShortcut()', CLEANER)
+        self.assertIn('do not select individual ZIP files', CLEANER)
+        self.assertIn('if ("ZIP copies".equals(mode)) addZipFolderShortcut();', CLEANER)
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT', CLEANER)
         self.assertIn('Intent.EXTRA_ALLOW_MULTIPLE, true', CLEANER)
-        self.assertIn('"Choose files"', CLEANER)
+        self.assertIn('"Choose files"', CLEANER)  # kept only for manual non-duplicate browsing
         self.assertIn('PICK_FILES = 423', CLEANER)
         self.assertIn('getClipData()', CLEANER)
         self.assertIn('enumeratePickedFiles(selectedMode)', CLEANER)
@@ -83,7 +89,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_release_version(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.33"', gradle)
-        self.assertIn('versionCode 58', gradle)
+        self.assertIn('versionName "9.5.35"', gradle)
+        self.assertIn('versionCode 60', gradle)
 
 if __name__ == '__main__': unittest.main()

@@ -15,13 +15,16 @@ class StorageCleanerTests(unittest.TestCase):
     def setUpClass(cls):
         cls.activity = (JAVA/'StorageCleanerActivity.java').read_text()
         cls.library = (JAVA/'LibraryActivity.java').read_text()
+        cls.home = (ROOT/'android/app/src/main/assets/browser.html').read_text()
+        cls.main = (JAVA/'MainActivity.java').read_text()
         cls.rules = (JAVA/'CleanerFingerprint.java').read_text()
         cls.manifest = (ROOT/'android/app/src/main/AndroidManifest.xml').read_text()
 
-    def test_single_library_entry_point_and_registered_screen(self):
-        self.assertEqual(self.library.count('{"cleaner", "Cleaner"}'), 1)
-        self.assertIn('case "cleaner": renderCleaner(); break;', self.library)
-        self.assertIn('new Intent(this, StorageCleanerActivity.class)', self.library)
+    def test_cleaner_is_its_own_page_outside_library(self):
+        self.assertNotIn('{"cleaner", "Cleaner"}', self.library)
+        self.assertNotIn('case "cleaner": renderCleaner(); break;', self.library)
+        self.assertIn('href="shorts://cleaner"', self.home)
+        self.assertIn('if ("cleaner".equals(action)) { startActivity(new Intent(this, StorageCleanerActivity.class)); return; }', self.main)
         self.assertEqual(self.manifest.count('android:name=".StorageCleanerActivity"'), 1)
         ET.fromstring(self.manifest)
 
@@ -55,8 +58,8 @@ class StorageCleanerTests(unittest.TestCase):
         self.assertIn('READ_MEDIA_VIDEO', self.activity)
         self.assertIn('READ_MEDIA_AUDIO', self.activity)
         self.assertIn('DocumentFile.fromTreeUri', self.activity)
-        self.assertIn('MAX_ITEMS = 600', self.activity)
-        self.assertIn('MAX_FOLDER_DEPTH = 6', self.activity)
+        self.assertIn('MAX_ITEMS = 3000', self.activity)
+        self.assertIn('MAX_FOLDER_DEPTH = 10', self.activity)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', self.activity)
         self.assertNotIn('java.io.File(', self.activity)
 
@@ -82,8 +85,8 @@ class StorageCleanerTests(unittest.TestCase):
 
     def test_release_version_and_no_nodejs(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.33"', gradle)
-        self.assertIn('versionCode 58', gradle)
+        self.assertIn('versionName "9.5.35"', gradle)
+        self.assertIn('versionCode 60', gradle)
         self.assertNotIn('nodejs', self.activity.lower())
 
 if __name__ == '__main__':

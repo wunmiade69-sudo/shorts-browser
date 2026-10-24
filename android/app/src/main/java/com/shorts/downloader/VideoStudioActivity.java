@@ -114,11 +114,7 @@ public final class VideoStudioActivity extends Activity {
         getWindow().setNavigationBarColor(StudioUi.BG);
 
         LinearLayout content = StudioUi.root(this);
-        StudioUi.add(content, StudioUi.backLink(this, "Media Studio", this::finish), this, 14);
-        StudioUi.add(content, StudioUi.hero(this, "CLIP EDITOR", "Video Studio",
-                "Trim or join the parts you want, add a soundtrack and export a new MP4. Processing stays on your phone."), this, 14);
 
-        StudioUi.add(content, StudioUi.section(this, "Preview", "Pick a video to load its details and playback controls."), this, 9);
         LinearLayout previewCard = StudioUi.card(this);
         FrameLayout playerFrame = new FrameLayout(this);
         playerFrame.setBackground(StudioUi.shape(StudioUi.PREVIEW_BG, StudioUi.STROKE, 16, this));
@@ -134,14 +130,13 @@ public final class VideoStudioActivity extends Activity {
         videoView.setOnFirstFrameRenderedListener(() -> {
             uiHandler.removeCallbacks(previewFrameWatchdog);
             previewPrompt.setVisibility(View.GONE);
-            status.setText("Video frame rendering correctly.");
+            if (status != null) status.setText("Video frame rendering correctly.");
         });
         previewCard.addView(playerFrame, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
         selectedLabel = StudioUi.text(this, "NO VIDEO SELECTED", 11, StudioUi.MUTED, true);
         selectedLabel.setLetterSpacing(.075f);
         selectedLabel.setPadding(0, StudioUi.dp(this, 12), 0, 0);
         previewCard.addView(selectedLabel);
-        StudioUi.add(content, previewCard, this, 10);
 
         LinearLayout timelineCard = StudioUi.card(this);
         LinearLayout timelineHead = StudioUi.row(this);
@@ -168,7 +163,6 @@ public final class VideoStudioActivity extends Activity {
             }
         });
         timelineCard.addView(timelineSeek, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 42)));
-        StudioUi.add(timelineCard, StudioUi.paragraph(this, "Scrub to a moment, then mark the IN and OUT points."), this, 9);
         LinearLayout markerRow = StudioUi.row(this);
         markStartButton = StudioUi.button(this, "Set IN point", false); markStartButton.setEnabled(false); markStartButton.setAlpha(.48f);
         markEndButton = StudioUi.button(this, "Set OUT point", false); markEndButton.setEnabled(false); markEndButton.setAlpha(.48f);
@@ -179,7 +173,6 @@ public final class VideoStudioActivity extends Activity {
         rangeLabel = StudioUi.text(this, "SELECT A VIDEO TO DEFINE YOUR CLIP", 10, StudioUi.MUTED, true);
         rangeLabel.setLetterSpacing(.055f); rangeLabel.setPadding(0, StudioUi.dp(this, 10), 0, 0);
         timelineCard.addView(rangeLabel);
-        StudioUi.add(content, timelineCard, this, 13);
 
         android.widget.Button choose = StudioUi.button(this, "Choose video", true);
         choose.setOnClickListener(v -> pickVideo());
@@ -187,9 +180,7 @@ public final class VideoStudioActivity extends Activity {
         playPauseButton.setEnabled(false); playPauseButton.setAlpha(.48f);
         playPauseButton.setOnClickListener(v -> togglePreviewPlayback());
         videoView.setOnClickListener(v -> togglePreviewPlayback());
-        StudioUi.add(content, choose, this, 10);
 
-        StudioUi.add(content, StudioUi.section(this, "Project draft", "Save your cut list and settings so you can continue editing later on this device."), this, 8);
         LinearLayout projectCard = StudioUi.card(this);
         LinearLayout projectButtons = StudioUi.row(this);
         saveProjectButton = StudioUi.button(this, "Save draft", false);
@@ -202,9 +193,7 @@ public final class VideoStudioActivity extends Activity {
         projectCard.addView(projectButtons);
         StudioUi.add(projectCard, StudioUi.paragraph(this,
                 "Drafts store edit decisions and references to the original video/soundtrack; they do not copy the media itself. Keep those files available on this phone."), this, 8);
-        StudioUi.add(content, projectCard, this, 12);
 
-        StudioUi.add(content, StudioUi.section(this, "Trim your clip", "Enter the start and end time in seconds."), this, 9);
         LinearLayout trimCard = StudioUi.card(this);
         LinearLayout times = StudioUi.row(this);
         LinearLayout startColumn = new LinearLayout(this);
@@ -229,7 +218,6 @@ public final class VideoStudioActivity extends Activity {
         StudioUi.equalWeight(times, endColumn, this, 0);
         trimCard.addView(times);
 
-        StudioUi.add(content, StudioUi.section(this, "Multi-cut edit", "Keep the parts you want and skip the rest. Saved segments are joined in the order added."), this, 8);
         LinearLayout cutsCard = StudioUi.card(this);
         LinearLayout cutsButtons = StudioUi.row(this);
         addSegmentButton = StudioUi.button(this, "＋ Keep segment", true);
@@ -252,9 +240,7 @@ public final class VideoStudioActivity extends Activity {
         LinearLayout.LayoutParams cutOutParams = new LinearLayout.LayoutParams(-1, -2);
         cutOutParams.topMargin = StudioUi.dp(this, 10);
         cutsCard.addView(cutOutRangeButton, cutOutParams);
-        StudioUi.add(content, cutsCard, this, 12);
 
-        StudioUi.add(content, StudioUi.section(this, "Soundtrack", "Choose an audio file to replace the video's original sound during export."), this, 8);
         LinearLayout soundtrackCard = StudioUi.card(this);
         pickSoundtrackButton = StudioUi.button(this, "Choose soundtrack", false);
         pickSoundtrackButton.setOnClickListener(v -> pickSoundtrack());
@@ -274,7 +260,6 @@ public final class VideoStudioActivity extends Activity {
         soundtrackCard.addView(soundtrackLabel);
         StudioUi.add(soundtrackCard, StudioUi.paragraph(this,
                 "This lightweight export replaces the original audio with the selected AAC soundtrack; it does not mix two tracks or add audio fades. Choose an M4A/AAC file for best compatibility."), this, 8);
-        StudioUi.add(content, soundtrackCard, this, 12);
 
         muteAudio = new CheckBox(this);
         muteAudio.setText("Mute the original audio");
@@ -293,22 +278,17 @@ public final class VideoStudioActivity extends Activity {
         addSpeedOption(speedOptions, "0.5×", .5f); addSpeedOption(speedOptions, "0.75×", .75f);
         addSpeedOption(speedOptions, "1×", 1f); addSpeedOption(speedOptions, "1.5×", 1.5f); addSpeedOption(speedOptions, "2×", 2f);
         speedRail.addView(speedOptions); trimCard.addView(speedRail);
-        StudioUi.add(content, trimCard, this, 13);
 
         exportButton = StudioUi.button(this, "Trim & export MP4", true);
         exportButton.setEnabled(false); exportButton.setAlpha(.48f);
         exportButton.setOnClickListener(v -> requestOutput());
-        StudioUi.add(content, exportButton, this, 8);
         android.widget.Button previewRangeButton = StudioUi.button(this, "Preview selected range", false);
         previewRangeButton.setEnabled(false); previewRangeButton.setAlpha(.48f);
         previewRangeButton.setOnClickListener(v -> previewRange());
         // The same readiness gate as export; its reference is retained so invalid files cannot be previewed.
         rangePreviewButton = previewRangeButton;
-        StudioUi.add(content, previewRangeButton, this, 10);
         status = StudioUi.status(this, "Nothing exported yet. Large clips need free storage space; keep the app open while exporting.");
-        StudioUi.add(content, status, this, 8);
 
-        content.removeAllViews();
         StudioUi.add(content, StudioUi.compactHeader(this, "Video Studio", this::finish,
                 () -> startActivity(new Intent(this, MediaToolsGuideActivity.class))), this, 8);
         StudioUi.add(content, previewCard, this, 8);
@@ -344,7 +324,8 @@ public final class VideoStudioActivity extends Activity {
 
         editorScroll = StudioUi.scroll(this, content);
         setContentView(editorScroll);
-        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(120, i * 15));
+        // Keep editor launch deterministic on lower-memory devices. Animated parent transforms
+        // around TextureView can interfere with video surfaces on some OEM builds.
     }
 
     private void addDockTool(LinearLayout row, String key, int icon, String title) {
@@ -404,7 +385,7 @@ public final class VideoStudioActivity extends Activity {
             if (playPauseButton != null) playPauseButton.setText("Play preview");
             previewPrompt.setText("No picture appeared\nTry another MP4 file");
             previewPrompt.setVisibility(View.VISIBLE);
-            status.setText("Playback started but no video frame rendered. Try an H.264 MP4 or another source file.");
+            if (status != null) status.setText("Playback started but no video frame rendered. Try an H.264 MP4 or another source file.");
         }
     };
 

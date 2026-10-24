@@ -138,6 +138,11 @@ public class LibraryActivity extends Activity {
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         section = getIntent().getStringExtra("section");
+        if ("cleaner".equals(section)) {
+            startActivity(new Intent(this, StorageCleanerActivity.class));
+            finish();
+            return;
+        }
         if (section == null || section.trim().isEmpty()) section = "all";
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
@@ -210,7 +215,7 @@ public class LibraryActivity extends Activity {
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabs.setPadding(0, 0, 0, dp(10));
-        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}, {"cleaner", "Cleaner"}};
+        String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}};
         for (String[] item : items) {
             TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.rgb(23, 27, 34) : muted, section.equals(item[0]));
             tab.setGravity(Gravity.CENTER);
@@ -358,7 +363,7 @@ public class LibraryActivity extends Activity {
     }
 
     private boolean searchAvailable() {
-        return !("documents".equals(section) || "cleaner".equals(section)) || currentFolder != null;
+        return !"documents".equals(section) || currentFolder != null;
     }
 
     private void toggleFileSearch() {
@@ -429,7 +434,6 @@ public class LibraryActivity extends Activity {
             case "music": renderMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio"); break;
             case "documents": renderDocuments(); break;
             case "downloads": renderDownloads(); break;
-            case "cleaner": renderCleaner(); break;
             default: renderAll(); break;
         }
     }
@@ -445,7 +449,6 @@ public class LibraryActivity extends Activity {
         else if ("videos".equals(section)) renderMedia(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video");
         else if ("music".equals(section)) renderMedia(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, "audio");
         else if ("downloads".equals(section)) renderDownloads();
-        else if ("cleaner".equals(section)) renderCleaner();
         else if ("documents".equals(section)) renderDocuments();
         else renderAll();
     }
@@ -519,11 +522,6 @@ public class LibraryActivity extends Activity {
         addSmallNote("Word documents, spreadsheets and file types without a built-in viewer can open in another compatible app if one is installed.");
     }
 
-    private void renderCleaner() {
-        addHero("Storage Cleaner", "Find duplicate files and free up space.");
-        addPrimary("Open Storage Cleaner", () -> startActivity(new Intent(this, StorageCleanerActivity.class)));
-        addSmallNote("Duplicates are verified by file content. Files can only be reviewed where Android grants access. Removal always requires confirmation.");
-    }
 
     /** This screen is app download history only, never a scan of general phone media. */
     private void renderDownloads() {

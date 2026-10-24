@@ -66,8 +66,8 @@ public final class StorageCleanerActivity extends Activity {
     private static final int PERMISSION_MEDIA = 421;
     private static final int CONFIRM_TRASH = 422;
     private static final int PICK_FILES = 423;
-    private static final int MAX_ITEMS = 600;
-    private static final int MAX_FOLDER_DEPTH = 6;
+    private static final int MAX_ITEMS = 3000;
+    private static final int MAX_FOLDER_DEPTH = 10;
     private static final int MAX_INLINE_PREVIEWS = 90;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -75,7 +75,7 @@ public final class StorageCleanerActivity extends Activity {
     private final ArrayList<Entry> visible = new ArrayList<>();
     private final Set<String> selected = new HashSet<>();
     private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "Manual", "Large files"};
-    private String mode = "Video copies";
+    private String mode = "ZIP copies";
     private volatile Uri folderUri;
     private final ArrayList<Uri> pickedUris = new ArrayList<>();
     private int scanGeneration;
@@ -133,7 +133,8 @@ public final class StorageCleanerActivity extends Activity {
             } catch (Exception ignored) { /* Folder can be picked again. */ }
         }
         buildUi();
-        renderIntro();
+        if ("ZIP copies".equals(mode)) startScan(folderUri);
+        else renderIntro();
     }
 
     private void buildUi() {
@@ -225,7 +226,7 @@ public final class StorageCleanerActivity extends Activity {
             case "Video copies": return "Videos";
             case "Music copies": return "Music";
             case "File copies": return "Duplicates";
-            case "ZIP copies": return "ZIPs";
+            case "ZIP copies": return "ZIP duplicates";
             case "Junk review": return "Temp files";
             case "Large files": return "Large files";
             default: return "All files";
@@ -262,8 +263,8 @@ public final class StorageCleanerActivity extends Activity {
         scanning = false;
         scanProgress.setVisibility(View.GONE);
         rebuildChips();
-        // The ZIP view can show completed app downloads even before a folder is chosen.
-        // All files and duplicate-file scans require the user's chosen folder.
+        // ZIP duplicate mode always scans known downloads and any previously granted folder.
+        // For arbitrary documents, Android requires a user-granted folder scope.
         if ("ZIP copies".equals(mode) || (!isMediaMode() && (folderUri != null || !pickedUris.isEmpty()))) startScan(folderUri);
         else renderIntro();
         animateContent();
@@ -299,7 +300,7 @@ public final class StorageCleanerActivity extends Activity {
         }
         content.addView(panel(heading, description));
         TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) :
-                ("ZIP copies".equals(mode) && folderUri == null ? "Show app ZIP downloads" :
+                ("ZIP copies".equals(mode) ? "Scan accessible ZIPs" :
                         folderUri == null ? "Choose folder" : "Scan selected folder"));
         start.setOnClickListener(v -> {
             feedback(v);
@@ -315,16 +316,8 @@ public final class StorageCleanerActivity extends Activity {
             change.setOnClickListener(v -> { feedback(v); chooseFolder(); });
             content.addView(change, new LinearLayout.LayoutParams(-1, dp(46)));
         }
-        if ("ZIP copies".equals(mode) && folderUri == null) {
-            TextView folder = button("Choose ZIP folder");
-            folder.setBackground(touchBackground(SURFACE, 13));
-            folder.setTextColor(TEXT);
-            folder.setOnClickListener(v -> { feedback(v); chooseFolder(); });
-            LinearLayout.LayoutParams extra = new LinearLayout.LayoutParams(-1, dp(47));
-            extra.topMargin = dp(8);
-            content.addView(folder, extra);
-        }
-        if (!media) addFilePickerShortcut();
+        if ("ZIP copies".equals(mode)) addZipFolderShortcut();
+        else if (!media && !isDuplicateMode()) addFilePickerShortcut();
         updateSelectionBar();
     }
 
@@ -366,6 +359,18 @@ public final class StorageCleanerActivity extends Activity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(47));
         params.topMargin = dp(8);
         content.addView(picked, params);
+    }
+
+    /** Optional one-time folder grant; scanning still finds files automatically inside it. */
+    private void addZipFolderShortcut() {
+        TextView folder = button(folderUri == null ? "Include another folder (optional)" : "Change scan folder");
+        folder.setBackground(touchBackground(SURFACE, 13));
+        folder.setTextColor(TEXT);
+        folder.setContentDescription("Allow Storage Cleaner to scan a folder for ZIP duplicates; do not select individual ZIP files");
+        folder.setOnClickListener(v -> { feedback(v); chooseFolder(); });
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(47));
+        params.topMargin = dp(8);
+        content.addView(folder, params);
     }
 
     private void chooseFolder() {
@@ -452,9 +457,9 @@ public final class StorageCleanerActivity extends Activity {
                 int count = entries.size();
                 ArrayList<Entry> matches;
                 if ("ZIP copies".equals(startedMode)) {
-                    // Display all ZIP files; annotate matching groups without hiding unique ZIPs.
-                    findDuplicates(entries);
-                    matches = entries;
+                    // ZIP Cleaner is a duplicate finder, not a ZIP browser: show only
+                    // byte-for-byte matches while scannedCount reports all archives checked.
+                    matches = findDuplicates(entries);
                 } else if ("Large files".equals(startedMode)) {
                     entries.removeIf(entry -> entry.size < 50L * 1024L * 1024L);
                     entries.sort((a, b) -> Long.compare(b.size, a.size));
@@ -511,28 +516,81 @@ public final class StorageCleanerActivity extends Activity {
         ArrayList<Entry> zips = new ArrayList<>();
         DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
         if (manager == null) return zips;
+        Set<Long> seenIds = new HashSet<>();
+        Set<String> seenUris = new HashSet<>();
+
+        // DownloadStore deliberately keeps a small recent-history index. Use it first
+        // for older Android/provider compatibility, then query all completed downloads
+        // initiated by this app so ZIP scans are not limited to the last 80 records.
         for (DownloadStore.Item saved : DownloadStore.list(this)) {
             if (zips.size() >= MAX_ITEMS) break;
-            // Some servers send ZIP archives without a .zip extension.
             boolean zipNamed = saved.title.toLowerCase(Locale.ROOT).endsWith(".zip");
             boolean zipMime = "application/zip".equalsIgnoreCase(saved.mime)
                     || "application/x-zip-compressed".equalsIgnoreCase(saved.mime);
             if (!zipNamed && !zipMime) continue;
-            try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(saved.id))) {
-                if (cursor == null || !cursor.moveToFirst()) continue;
-                int status = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
-                if (status < 0 || cursor.getInt(status) != DownloadManager.STATUS_SUCCESSFUL) continue;
-                Uri uri = manager.getUriForDownloadedFile(saved.id);
-                if (uri == null) continue;
-                int sizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+            Entry entry = completedDownloadZip(manager, saved.id, saved.title, saved.mime);
+            if (entry != null && seenUris.add(entry.key())) {
+                seenIds.add(saved.id);
+                zips.add(entry);
+            }
+        }
+
+        try (Cursor cursor = manager.query(new DownloadManager.Query()
+                .setFilterByStatus(DownloadManager.STATUS_SUCCESSFUL))) {
+            if (cursor == null) return zips;
+            int idIndex = cursor.getColumnIndex(DownloadManager.COLUMN_ID);
+            int titleIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TITLE);
+            int mimeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_MEDIA_TYPE);
+            int sizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+            if (idIndex < 0 || titleIndex < 0) return zips;
+            while (cursor.moveToNext() && zips.size() < MAX_ITEMS) {
+                long id = cursor.getLong(idIndex);
+                if (seenIds.contains(id)) continue;
+                String title = cursor.getString(titleIndex);
+                String mime = mimeIndex < 0 ? "" : cursor.getString(mimeIndex);
+                if (title == null) title = "Download " + id;
+                String lower = title.toLowerCase(Locale.ROOT);
+                boolean zipNamed = lower.endsWith(".zip");
+                boolean zipMime = "application/zip".equalsIgnoreCase(mime)
+                        || "application/x-zip-compressed".equalsIgnoreCase(mime);
+                if (!zipNamed && !zipMime) continue;
+                Uri uri = manager.getUriForDownloadedFile(id);
+                if (uri == null || !seenUris.add(uri.toString())) continue;
                 long size = sizeIndex < 0 ? 0 : Math.max(0, cursor.getLong(sizeIndex));
-                Entry entry = new Entry(uri, saved.title, size, false, true);
-                entry.downloadId = saved.id;
+                if (size <= 0) size = queryDownloadedSize(manager, id);
+                Entry entry = new Entry(uri, title, size, false, true);
+                entry.downloadId = id;
                 entry.note = "Downloaded with Shorts Browser";
                 zips.add(entry);
-            } catch (Exception ignored) { /* A download can be removed outside this app. */ }
-        }
+                seenIds.add(id);
+            }
+        } catch (Exception ignored) { /* Provider may hide some download records. */ }
         return zips;
+    }
+
+    private Entry completedDownloadZip(DownloadManager manager, long id, String title, String mime) {
+        try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor == null || !cursor.moveToFirst()) return null;
+            int status = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS);
+            if (status < 0 || cursor.getInt(status) != DownloadManager.STATUS_SUCCESSFUL) return null;
+            Uri uri = manager.getUriForDownloadedFile(id);
+            if (uri == null) return null;
+            long size = queryDownloadedSize(manager, id);
+            Entry entry = new Entry(uri, title, size, false, true);
+            entry.downloadId = id;
+            entry.note = "Downloaded with Shorts Browser";
+            return entry;
+        } catch (Exception ignored) { return null; }
+    }
+
+    private long queryDownloadedSize(DownloadManager manager, long id) {
+        try (Cursor cursor = manager.query(new DownloadManager.Query().setFilterById(id))) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int sizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
+                if (sizeIndex >= 0) return Math.max(0, cursor.getLong(sizeIndex));
+            }
+        } catch (Exception ignored) { }
+        return 0;
     }
 
     /** Read a user-selected set of individual documents without scanning device-wide storage. */
@@ -678,25 +736,24 @@ public final class StorageCleanerActivity extends Activity {
         selected.clear();
         resultChecks.clear();
         status.setText(scannedCount + " checked · " + visible.size() +
-                ("ZIP copies".equals(mode) ? " ZIP files" : isDuplicateMode() ? " matching copies" : " files"));
+                (isDuplicateMode() ? " matching copies" : " files"));
         if (visible.isEmpty()) {
             String help;
             if ("File copies".equals(mode))
                 help = "This scan checked " + scannedCount + " files but found no identical copies. To see every accessible file, choose All files above.";
             else if ("ZIP copies".equals(mode))
-                help = "No ZIP archives found in Shorts Browser downloads"
-                        + (folderUri == null ? ". Choose a folder or individual ZIP files." : " or the selected folder. Try selecting ZIPs directly.");
+                help = "Checked " + scannedCount + " accessible ZIP archives and found no byte-for-byte duplicates. Shorts Browser downloads and any folder already granted are scanned automatically. To include downloads from another app, grant that folder once below.";
             else if ("Manual".equals(mode))
                 help = "No readable files were found in your selected folder or documents. Choose another folder or pick files directly.";
             else help = "No matching files were found here. Choose another folder or check the file-access permission.";
             content.addView(panel("No matching files", help));
         } else {
             if (!isMediaMode()) {
-                content.addView(panel("Scan scope", "Showing " + visible.size() + " items from "
+                content.addView(panel("Scan scope", "Showing " + visible.size() + " verified duplicate copies from "
                         + ("ZIP copies".equals(mode) ?
-                            (folderUri == null ? "app downloads and individually chosen files" : "app downloads and your selected folder or files")
+                            (folderUri == null ? "Shorts Browser downloads and previously accessible items" : "Shorts Browser downloads and your saved folder grant")
                             : "the folder and/or individual documents you selected")
-                        + ". Android does not allow silent access to all phone folders."));
+                        + ". Android does not allow silent access to every phone folder."));
             }
             content.addView(panel("Review files", isDuplicateMode() ?
                     "Extra copies can be selected together. One file per matching group stays unselected." :
@@ -726,15 +783,18 @@ public final class StorageCleanerActivity extends Activity {
             content.addView(bulk, bulkParams);
             for (Entry entry : visible) addResult(entry);
         }
-        TextView rescan = button(isMediaMode() ? "Scan again" : "Scan another folder");
+        TextView rescan = button((isMediaMode() || "ZIP copies".equals(mode)) ? "Scan again" : "Scan another folder");
         rescan.setOnClickListener(v -> {
             feedback(v);
-            if (isMediaMode()) checkMediaAccessAndScan(); else chooseFolder();
+            if (isMediaMode()) checkMediaAccessAndScan();
+            else if ("ZIP copies".equals(mode)) startScan(folderUri);
+            else chooseFolder();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(47));
         lp.topMargin = dp(12);
         content.addView(rescan, lp);
-        if (!isMediaMode()) addFilePickerShortcut();
+        if ("ZIP copies".equals(mode)) addZipFolderShortcut();
+        else if (!isMediaMode() && !isDuplicateMode()) addFilePickerShortcut();
         updateSelectionBar();
         animateContent();
     }
@@ -999,6 +1059,18 @@ public final class StorageCleanerActivity extends Activity {
                 try {
                     if (item.downloadId >= 0) {
                         DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                        // Revalidate the exact content before removing a downloaded archive.
+                        // A file that changed after scanning is kept even if it shares the URI.
+                        if (item.duplicateDigest != null
+                                && !item.duplicateDigest.equals(contentDigest(item.uri))) {
+                            changed++;
+                            continue;
+                        }
+                        long currentSize = manager == null ? 0 : queryDownloadedSize(manager, item.downloadId);
+                        if (item.size > 0 && currentSize > 0 && currentSize != item.size) {
+                            changed++;
+                            continue;
+                        }
                         if (manager != null && manager.remove(item.downloadId) > 0) {
                             DownloadStore.remove(this, item.downloadId);
                             deleted++;

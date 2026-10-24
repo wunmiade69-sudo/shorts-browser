@@ -93,6 +93,12 @@ public class MainActivity extends Activity {
     private EditText addressInput;
     private TextView tabCountBadge;
     private final ArrayList<WebView> webTabs = new ArrayList<>();
+    // Reloading a saved open tab on app startup is session restoration, not a new visit.
+    // Without this guard onPageFinished repopulates a history the user already cleared.
+    private final java.util.Set<WebView> suppressRestoredTabHistory =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private final java.util.Set<WebView> loadingTabs =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final ArrayList<String> tabLabels = new ArrayList<>();
     private int activeTabIndex = 0;
     private View fullScreenView;
@@ -341,6 +347,7 @@ public class MainActivity extends Activity {
         installWebPullToRefresh(view);
         view.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView source, String url, Bitmap favicon) {
+                loadingTabs.add(source);
                 if (source == webView && pageLoadingIndicator != null)
                     pageLoadingIndicator.setVisibility(View.VISIBLE);
             }
@@ -395,6 +402,7 @@ public class MainActivity extends Activity {
                     pageLoadingIndicator.setVisibility(View.GONE);
                 updateTabLabel(source);
                 saveTabSessions();
+                loadingTabs.remove(source);
                 Uri uri = safeUri(url);
                 if (uri == null) return;
                 if (source == webView) {
@@ -405,7 +413,9 @@ public class MainActivity extends Activity {
                     updateBrowserBar(uri);
                 }
                 if (isHttpPage(uri) && !isTrustedAppPage(url)) {
-                    addBrowserHistory(source, url);
+                    // A restored tab is just being reopened. Do not turn saved open-tab URLs
+                    // back into browsing history after the user cleared it.
+                    if (!suppressRestoredTabHistory.remove(source)) addBrowserHistory(source, url);
                 }
                 if (isTrustedAppPage(url)) {
                     syncRecentSitesToHome(source);
@@ -416,6 +426,8 @@ public class MainActivity extends Activity {
             }
             @Override public void onReceivedError(WebView source, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
+                    loadingTabs.remove(source);
+                    suppressRestoredTabHistory.remove(source);
                     if (source == webView && pageLoadingIndicator != null)
                         pageLoadingIndicator.setVisibility(View.GONE);
                     toast("Can't load page. Reconnect, then pull down to retry.");
@@ -702,6 +714,7 @@ public class MainActivity extends Activity {
         if ("photo".equals(action)) { startActivity(new Intent(this, PhotoStudioActivity.class)); return; }
         if ("video".equals(action)) { startActivity(new Intent(this, VideoStudioActivity.class)); return; }
         if ("archives".equals(action)) { startActivity(new Intent(this, ArchiveManagerActivity.class)); return; }
+        if ("cleaner".equals(action)) { startActivity(new Intent(this, StorageCleanerActivity.class)); return; }
         if ("reading".equals(action)) { startActivity(new Intent(this, BibleActivity.class)); return; }
         if ("bible".equals(action) || "quran".equals(action) || "notes".equals(action)) {
             Intent reader = new Intent(this, BibleActivity.class);
@@ -756,10 +769,7 @@ public class MainActivity extends Activity {
             return;
         }
         if ("clearhistory".equals(action)) {
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HISTORY, "[]").apply();
-            // Clear in-memory back/forward lists too; this does not remove bookmarks.
-            for (WebView tab : webTabs) tab.clearHistory();
-            toast("Browsing history cleared.");
+            clearBrowserHistory();
             return;
         }
         if ("cleardata".equals(action)) { showClearDataDialog(); return; }
@@ -801,7 +811,13 @@ public class MainActivity extends Activity {
             Uri uri = safeUri(url);
             if (!isHttpPage(uri) || url.length() > 2048 || uri.getUserInfo() != null) url = HOME_URL;
             WebView tab = i == 0 ? webView : createBlankBrowserTab();
-            if (tab != null) tab.loadUrl(url);
+            if (tab != null) {
+                // Reopening a saved tab must not repopulate a history that has been cleared.
+                // The suppression is consumed by the next completed main-frame page load.
+                if (isHttpPage(safeUri(url)) && !isTrustedAppPage(url))
+                    suppressRestoredTabHistory.add(tab);
+                tab.loadUrl(url);
+            }
         }
         switchToTab(Math.max(0, Math.min(wantedTab, webTabs.size() - 1)));
         updateTabCountBadge();
@@ -1298,10 +1314,10 @@ public class MainActivity extends Activity {
             clear.setPadding(dp(10), dp(14), dp(10), dp(10));
             clear.setOnClickListener(v -> {
                 new AlertDialog.Builder(this).setTitle("Clear history?")
-                        .setMessage("This only removes the list of visited sites.")
+                        .setMessage("This removes saved visit history and recent-site suggestions. Open tabs and bookmarks remain.")
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("Clear", (d, w) -> {
-                            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_HISTORY, "[]").apply();
+                            clearBrowserHistory();
                             dialog.dismiss();
                         }).show();
             });
@@ -1325,6 +1341,28 @@ public class MainActivity extends Activity {
             window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(16), dp(420)),
                     Math.min(getResources().getDisplayMetrics().heightPixels - dp(72), dp(610)));
         }
+    }
+
+    /** Clear persisted visits, WebView back/forward stacks, and the home-page recent-sites cache.
+     * Saved open tabs are intentionally retained, but their startup restoration is not logged as a visit.
+     */
+    private void clearBrowserHistory() {
+        boolean persisted = getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString(KEY_HISTORY, "[]").commit();
+        for (WebView tab : webTabs) {
+            if (tab == null) continue;
+            try { tab.clearHistory(); } catch (Exception ignored) { }
+            // A page that was already loading when Clear was tapped must not write history afterward.
+            if (loadingTabs.contains(tab) && !isTrustedAppPage(tab.getUrl()))
+                suppressRestoredTabHistory.add(tab);
+            try {
+                if (isTrustedAppPage(tab.getUrl())) {
+                    tab.evaluateJavascript("try{localStorage.removeItem('shorts-browser-recent-sites-v1');if(window.ShortsBrowser)window.ShortsBrowser.setNativeRecents('[]');}catch(e){}", null);
+                }
+            } catch (Exception ignored) { }
+        }
+        toast(persisted ? "Browsing history cleared." :
+                "History cleared for this session, but Android could not confirm the saved change. Try again.");
     }
 
     private void removeSavedPage(String key, String url) {

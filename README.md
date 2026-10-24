@@ -1,4 +1,6 @@
-# Shorts Browser v9.5.33 — Edit History & Project Drafts
+# Shorts Browser v9.5.35 — Video Studio Stability & Persistent History Clear
+
+The v9.5.35 maintenance release prevents saved open tabs from re-populating cleared browsing history after app restart. It also clears the built-in recent-sites cache, consolidates both Clear History actions through one native method, reduces video-editor startup work, avoids startup animations around the TextureView preview, and explicitly enables hardware acceleration for Video Studio. The video-editor ANR still requires physical-device verification; if it persists, capture the Android logcat for its actual runtime cause.
 
 The v9.5.33 native Media Studio update adds **Photo Studio undo/redo** (up to 30 compact edit states), warm/cool colour-temperature adjustment and white/black/gold/teal frame presets. These additions join existing filters, crop ratios, rotation/flip, brightness/contrast/saturation, vignette, caption styling, original comparison and JPEG/PNG export. Undo history stores edit settings rather than extra bitmap copies to reduce memory use.
 
@@ -6,7 +8,7 @@ Video Studio now lets users save and load a small JSON **project draft** contain
 
 Validation: run `python -m unittest discover -s tests -q`, `python scripts/check_browser_only.py`, and the Java syntax audit, then verify the GitHub Actions Android build and test the APK on a real phone. This workspace has no configured Android SDK, so source tests are not a substitute for an APK/device test. The local KJV checker still reports 0/66 complete book files; the GitHub scripture-preparation stage must pass before the APK is considered complete.
 
-See [`V9_5_32_EDIT_HISTORY_AND_PROJECT_DRAFTS.md`](V9_5_32_EDIT_HISTORY_AND_PROJECT_DRAFTS.md) and [`TERMUX_V9532_RELEASE_GUIDE.md`](TERMUX_V9532_RELEASE_GUIDE.md).
+See [`V9_5_34_VIDEO_STARTUP_HISTORY_CLEAR.md`](V9_5_34_VIDEO_STARTUP_HISTORY_CLEAR.md) and [`TERMUX_V9534_RELEASE_GUIDE.md`](TERMUX_V9534_RELEASE_GUIDE.md) for the current maintenance changes and Termux steps.
 ---
 
 # Current update: Shorts Browser v9.5.26 — animated reading and usability upgrades
