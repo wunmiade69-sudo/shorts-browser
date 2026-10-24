@@ -95,6 +95,10 @@ public class MainActivity extends Activity {
     private final ArrayList<WebView> webTabs = new ArrayList<>();
     // Reloading a saved open tab on app startup is session restoration, not a new visit.
     // Without this guard onPageFinished repopulates a history the user already cleared.
+    // Saved tabs are opened one at a time: only the active tab loads at startup; the rest wait here
+    // until selected, so a restart does not spin up up to 12 pages at once on a low-memory phone.
+    private final java.util.Map<WebView, String> deferredTabUrls = new java.util.WeakHashMap<>();
+    private boolean restoringTabs;
     private final java.util.Set<WebView> suppressRestoredTabHistory =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final java.util.Set<WebView> loadingTabs =
@@ -202,11 +206,36 @@ public class MainActivity extends Activity {
         updateTabCountBadge();
         // A link selected in another Android app takes priority over restored tabs.
         openExternalWebIntent(getIntent());
+        showPreviousCrashReport();
 
         if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P
                 && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_WRITE_STORAGE);
         }
+    }
+
+    /** Shows the previous crash/ANR (if any) so the cause can be copied and reported. Stays on this phone. */
+    private void showPreviousCrashReport() {
+        final String report = CrashReport.pending(this);
+        if (report == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle("Shorts Browser closed unexpectedly");
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        TextView body = new TextView(this);
+        body.setText("This report stays on your phone. Tap Copy and send it to the developer so the problem can be fixed.\n\n" + report);
+        body.setTextSize(11);
+        body.setTextIsSelectable(true);
+        body.setPadding(dp(18), dp(10), dp(18), dp(10));
+        scroll.addView(body);
+        builder.setView(scroll)
+                .setPositiveButton("Copy", (d, w) -> {
+                    android.content.ClipboardManager clip = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (clip != null) clip.setPrimaryClip(android.content.ClipData.newPlainText("Shorts Browser crash report", report));
+                    toast("Crash report copied.");
+                    CrashReport.clear(this);
+                })
+                .setNegativeButton("Dismiss", (d, w) -> CrashReport.clear(this))
+                .setOnCancelListener(d -> CrashReport.clear(this))
+                .show();
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -790,6 +819,7 @@ public class MainActivity extends Activity {
         JSONArray items = new JSONArray();
         for (WebView tab : webTabs) {
             String url = tab.getUrl();
+            if (url == null) url = deferredTabUrls.get(tab);
             Uri uri = safeUri(url);
             if (isHttpPage(uri) && url != null && url.length() <= 2048
                     && uri.getUserInfo() == null) items.put(url);
@@ -806,21 +836,36 @@ public class MainActivity extends Activity {
         int wantedTab = prefs.getInt(KEY_ACTIVE_TAB, 0);
         if (saved.length() == 0) { webView.loadUrl(HOME_URL); return; }
         int count = Math.min(saved.length(), MAX_TABS);
-        for (int i = 0; i < count; i++) {
-            String url = saved.optString(i, HOME_URL);
-            Uri uri = safeUri(url);
-            if (!isHttpPage(uri) || url.length() > 2048 || uri.getUserInfo() != null) url = HOME_URL;
-            WebView tab = i == 0 ? webView : createBlankBrowserTab();
-            if (tab != null) {
-                // Reopening a saved tab must not repopulate a history that has been cleared.
-                // The suppression is consumed by the next completed main-frame page load.
-                if (isHttpPage(safeUri(url)) && !isTrustedAppPage(url))
-                    suppressRestoredTabHistory.add(tab);
-                tab.loadUrl(url);
+        restoringTabs = true;
+        try {
+            for (int i = 0; i < count; i++) {
+                String url = saved.optString(i, HOME_URL);
+                Uri uri = safeUri(url);
+                if (!isHttpPage(uri) || url.length() > 2048 || uri.getUserInfo() != null) url = HOME_URL;
+                WebView tab = i == 0 ? webView : createBlankBrowserTab();
+                if (tab != null) {
+                    deferredTabUrls.put(tab, url);
+                    Uri tabUri = safeUri(url);
+                    int tabIndex = webTabs.indexOf(tab);
+                    if (tabIndex >= 0 && tabUri != null && tabUri.getHost() != null && !isTrustedAppPage(url))
+                        tabLabels.set(tabIndex, tabUri.getHost());
+                }
             }
+        } finally {
+            restoringTabs = false;
         }
+        // Only the selected tab loads now; the others load when the user switches to them.
         switchToTab(Math.max(0, Math.min(wantedTab, webTabs.size() - 1)));
         updateTabCountBadge();
+    }
+
+    private void loadDeferredTab(WebView tab) {
+        String url = deferredTabUrls.remove(tab);
+        if (url == null) return;
+        // Reopening a saved tab must not repopulate a history that has been cleared.
+        // The suppression is consumed by the next completed main-frame page load.
+        if (isHttpPage(safeUri(url)) && !isTrustedAppPage(url)) suppressRestoredTabHistory.add(tab);
+        tab.loadUrl(url);
     }
 
     private void closeAllTabs() {
@@ -895,6 +940,7 @@ public class MainActivity extends Activity {
         activeTabIndex = index;
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
+        if (!restoringTabs) loadDeferredTab(webView);
         if (pageLoadingIndicator != null) pageLoadingIndicator.setVisibility(View.GONE);
         saveTabSessions();
         updateTabCountBadge();
@@ -1388,6 +1434,8 @@ public class MainActivity extends Activity {
         Uri page = safeUri(current.getUrl());
         if (!isHttpPage(page)) { toast("Open a website to check for downloads."); return; }
         final String scannedUrl = current.getUrl();
+        // The scan reads the page as it is right now; results that load later are not included.
+        if (current.getProgress() < 100) toast("This page is still loading. Tap download again when it finishes to include later results.");
         current.evaluateJavascript(PageMediaScanner.JS, json -> {
             if (isFinishing() || current != webView || !scannedUrl.equals(current.getUrl())) return;
             ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
@@ -1408,11 +1456,14 @@ public class MainActivity extends Activity {
     /** File type hints in the selector are based on the site's link metadata, not verified bytes. */
     private String downloadLinkCategory(PageMediaScanner.Entry entry) {
         String mime = entry.mime == null ? "" : entry.mime.toLowerCase(java.util.Locale.ROOT);
-        String path = safeUri(entry.url) == null ? "" : lower(safeUri(entry.url).getPath());
-        if (mime.startsWith("video/") || path.matches(".*\\.(mp4|m4v|webm|mov|mkv|avi|3gp)$")) return "VIDEO";
-        if (mime.startsWith("audio/") || path.matches(".*\\.(mp3|m4a|aac|ogg|wav|flac)$")) return "AUDIO";
-        if (mime.equals("application/pdf") || path.endsWith(".pdf")) return "PDF";
-        if (path.endsWith(".zip")) return "ARCHIVE";
+        // Extension may sit in the path or in a query value such as dl.php?file=song.mp3.
+        String ext = PageMediaScanner.extensionOf(entry.url);
+        if (mime.startsWith("video/") || ext.matches("mp4|m4v|webm|mov|mkv|avi|3gp|flv|wmv|mpg|mpeg|ogv")) return "VIDEO";
+        if (mime.startsWith("audio/") || ext.matches("mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|mka")) return "AUDIO";
+        if (mime.equals("application/pdf") || ext.equals("pdf")) return "PDF";
+        if (ext.matches("docx|xlsx|pptx|epub")) return "DOCUMENT";
+        if (ext.matches("zip|rar|7z")) return "ARCHIVE";
+        if (ext.equals("apk")) return "APP · APK installer";
         return "FILE · Unverified type";
     }
 

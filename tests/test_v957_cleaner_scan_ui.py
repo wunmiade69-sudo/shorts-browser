@@ -61,7 +61,9 @@ class Cleaner957Tests(unittest.TestCase):
     def test_scoped_access_and_confirmation_remain(self):
         self.assertIn('Intent.ACTION_OPEN_DOCUMENT_TREE', CLEANER)
         self.assertIn('takePersistableUriPermission', CLEANER)
-        self.assertIn('"Continue to Android" : "Delete selected"', CLEANER)
+        self.assertIn('"Continue to Android" :', CLEANER)
+        self.assertIn('"Move to Trash"', CLEANER)
+        self.assertIn('CleanerTrashStore.archive(this', CLEANER)
         self.assertIn('MediaStore.createTrashRequest', CLEANER)
         self.assertIn('!item.duplicateDigest.equals(contentDigest(item.uri))', CLEANER)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', CLEANER)
@@ -89,7 +91,7 @@ class Cleaner957Tests(unittest.TestCase):
 
     def test_release_version(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.35"', gradle)
-        self.assertIn('versionCode 60', gradle)
+        self.assertIn('versionName "9.5.36"', gradle)
+        self.assertIn('versionCode 61', gradle)
 
 if __name__ == '__main__': unittest.main()

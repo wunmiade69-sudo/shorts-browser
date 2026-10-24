@@ -16,9 +16,16 @@ public final class CleanerFingerprintTest {
         check(digest("").length() == 64, "SHA256 must be a full 64-character digest");
         check(CleanerFingerprint.isPotentialJunkName("example.TMP"), "Temporary extension should be flagged");
         check(CleanerFingerprint.isPotentialJunkName("backup.bak"), "Backup extension should be flagged");
+        check(CleanerFingerprint.isPotentialJunkName("cache.cache"), "Cache extension should be flagged");
+        check(CleanerFingerprint.isPotentialJunkName("partial.crdownload"), "Partial download should be flagged");
+        check(CleanerFingerprint.isPotentialJunkName("partial.part"), "Partial transfer should be flagged");
+        check(CleanerFingerprint.isPotentialJunkName("installer.apk"), "Installer package should be a review candidate");
+        check(CleanerFingerprint.isPotentialJunkName("thumbs.db"), "Thumbnail index should be a review candidate");
+        check(CleanerFingerprint.isPotentialJunk("empty.dat", 0), "A known zero-byte file should be a candidate");
+        check(!CleanerFingerprint.isPotentialJunk("unknown.dat", -1), "Unknown size must not be mistaken for zero bytes");
         check(!CleanerFingerprint.isPotentialJunkName("holiday.mp4"), "Video is not junk by default");
         check(!CleanerFingerprint.isPotentialJunkName("document.pdf"), "Document is not junk by default");
         check(!CleanerFingerprint.isPotentialJunkName(null), "Null name should be safe");
-        System.out.println("PASS: cleaner fingerprint, collision-safe comparison and candidate rules (8 checks)");
+        System.out.println("PASS: cleaner fingerprint, collision-safe comparison and candidate rules (15 checks)");
     }
 }

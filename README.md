@@ -1,6 +1,10 @@
-# Shorts Browser v9.5.35 — Video Studio Stability & Persistent History Clear
+# Shorts Browser v9.5.36 — Storage Cleaner Undo & Private Vault Hardening
 
-The v9.5.35 maintenance release prevents saved open tabs from re-populating cleared browsing history after app restart. It also clears the built-in recent-sites cache, consolidates both Clear History actions through one native method, reduces video-editor startup work, avoids startup animations around the TextureView preview, and explicitly enables hardware acceleration for Video Studio. The video-editor ANR still requires physical-device verification; if it persists, capture the Android logcat for its actual runtime cause.
+The v9.5.36 maintenance update adds reviewable junk categories and a narrowly scoped app-cache page, an in-app Trash with restore for supported non-media deletions, scan cancellation/progress and clearer scan-limit warnings. Private Vault PIN lockouts now use Android's monotonic uptime clock, fingerprint settings test whether the saved Keystore key remains usable, and the legacy SVB1 wrapper length check is corrected. The release also retains the v9.5.35 browsing-history and Video Studio stability changes.
+
+**Validation status:** 356 automated source/JVM regression tests, the browser-only checker and the Java syntax audit pass in this workspace. No Android SDK/Gradle wrapper is configured here, so an APK build and real fingerprint/Storage Access Framework behavior still need GitHub Actions and phone verification. The cleaner intentionally requires user review; cache clearing is permanent, and in-app Trash copies use private app storage until restored or emptied.
+
+See [`V9_5_36_STORAGE_CLEANER_VAULT_FIXES.md`](V9_5_36_STORAGE_CLEANER_VAULT_FIXES.md) and [`TERMUX_V9536_STORAGE_CLEANER_VAULT_FIXES.md`](TERMUX_V9536_STORAGE_CLEANER_VAULT_FIXES.md) for changes and Termux steps.
 
 The v9.5.33 native Media Studio update adds **Photo Studio undo/redo** (up to 30 compact edit states), warm/cool colour-temperature adjustment and white/black/gold/teal frame presets. These additions join existing filters, crop ratios, rotation/flip, brightness/contrast/saturation, vignette, caption styling, original comparison and JPEG/PNG export. Undo history stores edit settings rather than extra bitmap copies to reduce memory use.
 

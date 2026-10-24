@@ -12,9 +12,9 @@ class V9529ProfessionalMediaUiTests(unittest.TestCase):
     def test_release_version_is_incremented(self):
         gradle = (ROOT / "android/app/build.gradle").read_text()
         html = (ROOT / "android/app/src/main/assets/browser.html").read_text()
-        self.assertIn("versionCode 60", gradle)
-        self.assertIn('versionName "9.5.35"', gradle)
-        self.assertIn("Version 9.5.35", html)
+        self.assertIn("versionCode 61", gradle)
+        self.assertIn('versionName "9.5.36"', gradle)
+        self.assertIn("Version 9.5.36", html)
 
     def test_shared_visual_system_uses_consistent_surfaces_and_hero(self):
         ui = self.read("StudioUi.java")

@@ -338,7 +338,7 @@ public final class VaultStorage {
     }
 
     public synchronized void saveBiometric(byte[] iv, byte[] ciphertext) throws Exception {
-        if (iv.length != 12 || ciphertext.length != 32) throw new GeneralSecurityException("Invalid biometric wrapper");
+        if (iv.length != 12 || ciphertext.length != 48) throw new GeneralSecurityException("Invalid biometric wrapper");
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         out.write(new byte[]{'S', 'V', 'B', '1'});
         out.write(iv);

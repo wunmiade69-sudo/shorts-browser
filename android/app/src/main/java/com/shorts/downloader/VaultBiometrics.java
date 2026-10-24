@@ -69,6 +69,40 @@ public final class VaultBiometrics {
         return availabilityIssue(activity) == null;
     }
 
+    /** Checks whether the saved wrapper's actual Keystore alias can still initialize.
+     * A newly enrolled fingerprint can invalidate a key while the wrapper file remains. */
+    public static boolean storedKeyUsable(byte[][] record) {
+        if (record == null || record.length < 2 || record[0] == null) return false;
+        final boolean timed = record.length == 4;
+        final boolean compatible = record.length == 3;
+        final String alias = timed ? TIMED_ALIAS : (compatible ? COMPAT_ALIAS : ALIAS);
+        try {
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (!store.containsAlias(alias)) return false;
+            SecretKey key = (SecretKey) store.getKey(alias, null);
+            if (key == null) return false;
+            Cipher cipher = Cipher.getInstance(compatible ? "AES/CBC/NoPadding" : "AES/GCM/NoPadding");
+            if (compatible) {
+                if (record[0].length != 16) return false;
+                cipher.init(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(record[0]));
+            } else {
+                if (record[0].length != 12) return false;
+                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, record[0]));
+            }
+            return true;
+        } catch (android.security.keystore.UserNotAuthenticatedException stillRequiresPrompt) {
+            // This is a healthy key waiting for the next user-authentication prompt.
+            return true;
+        } catch (android.security.keystore.KeyPermanentlyInvalidatedException invalidated) {
+            return false;
+        } catch (java.security.InvalidKeyException invalidatedOrUnsupported) {
+            return false;
+        } catch (Exception unavailable) {
+            return false;
+        }
+    }
+
     /** A safe, on-device diagnostic. It never reads or exports biometric templates. */
     public static String diagnosticSummary(Activity activity, boolean vaultFingerprintEnabled) {
         StringBuilder summary = new StringBuilder();

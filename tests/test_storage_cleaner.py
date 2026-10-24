@@ -29,7 +29,7 @@ class StorageCleanerTests(unittest.TestCase):
         ET.fromstring(self.manifest)
 
     def test_has_requested_modes_but_one_screen(self):
-        for label in ('Video copies', 'Music copies', 'File copies', 'ZIP copies', 'Junk review', 'Manual'):
+        for label in ('Video copies', 'Music copies', 'File copies', 'ZIP copies', 'Junk review', 'App cache', 'Manual', 'Trash & undo'):
             self.assertIn('"'+label+'"', self.activity)
         self.assertIn('ScrollView scroll', self.activity)
         self.assertIn('GridLayout chips', self.activity)
@@ -65,10 +65,28 @@ class StorageCleanerTests(unittest.TestCase):
 
     def test_no_unattended_junk_removal_or_download_deletion(self):
         self.assertIn('CleanerFingerprint.isPotentialJunkName(lower)', self.activity)
+        self.assertIn('isPotentialJunk(String name, long size)', self.rules)
+        self.assertIn('Trash & undo', self.activity)
+        self.assertIn('CleanerTrashStore.archive(this', self.activity)
+        self.assertIn('getCacheDir()', self.activity)
+        self.assertIn('isInsideAppCache(file)', self.activity)
         self.assertIn('Junk review', self.activity)
         self.assertNotIn('DownloadManager.remove', self.activity)
-        self.assertNotIn('getCacheDir()', self.activity)
         self.assertNotIn('deleteRecursively', self.activity)
+
+
+    def test_trash_undo_cache_scan_limits_and_bulk_metadata_are_wired(self):
+        trash = (JAVA/'CleanerTrashStore.java').read_text()
+        for fragment in ('static Record archive(', 'static String restore(', 'static boolean removePermanently(',
+                         'static int empty(', 'Os.rename(', 'getAvailableBytes()', 'getNoBackupFilesDir()', 'MAX_RECORDS = 3000'):
+            self.assertIn(fragment, trash)
+        for fragment in ('activeScanTask.cancel(true)', 'liveScanCount',
+                         'buildChildDocumentsUriUsingTree', 'MAX_ITEMS = 3000',
+                         'MAX_FOLDER_DEPTH = 10', 'Folders deeper than'):
+            self.assertIn(fragment, self.activity)
+        self.assertIn('These files may not be recoverable.', self.activity)
+        self.assertIn('isInsideAppCache(file)', self.activity)
+        self.assertIn('sizeKnown', self.activity)
 
     def test_pure_java_cleaner_content_checks(self):
         if shutil.which('javac') is None or shutil.which('java') is None:
@@ -81,12 +99,12 @@ class StorageCleanerTests(unittest.TestCase):
             result=subprocess.run(['java','-cp',folder,'com.shorts.downloader.CleanerFingerprintTest'],
                                   capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-            self.assertIn('8 checks', result.stdout)
+            self.assertIn('15 checks', result.stdout)
 
     def test_release_version_and_no_nodejs(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.35"', gradle)
-        self.assertIn('versionCode 60', gradle)
+        self.assertIn('versionName "9.5.36"', gradle)
+        self.assertIn('versionCode 61', gradle)
         self.assertNotIn('nodejs', self.activity.lower())
 
 if __name__ == '__main__':

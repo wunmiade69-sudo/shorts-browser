@@ -663,11 +663,13 @@ public class VaultActivity extends Activity {
                 "Unlock with your 8-digit PIN. Too many wrong attempts will temporarily lock PIN entry.");
         button(root,pinUnlock.configured()?"Change vault PIN":"Set up 8-digit PIN",true,this::askSetPin);
         spacer(12);
-        infoPanel("Fingerprint", store.hasBiometricKey()?"On":"Off",
-                "Unlock using the fingerprint saved on your phone.");
+        String biometricState = fingerprintStateLabel();
+        infoPanel("Fingerprint", biometricState,
+                "Unlock using the fingerprint saved on your phone. If Android invalidated its key, repair it here after unlocking with PIN.");
         button(root,"Check fingerprint compatibility",false,this::showFingerprintDiagnostics);
-        button(root,store.hasBiometricKey()?"Disable fingerprint":"Enable fingerprint",false,() -> {
-            if (store.hasBiometricKey()) {
+        button(root,"On".equals(biometricState) ? "Disable fingerprint" :
+                (store.hasBiometricKey() ? "Repair fingerprint" : "Enable fingerprint"),false,() -> {
+            if ("On".equals(fingerprintStateLabel())) {
                 new AlertDialog.Builder(this)
                         .setView(formPanel("Disable fingerprint?", "PIN and recovery password unlocking will still work.", null))
                         .setNegativeButton("Cancel",null)
@@ -682,6 +684,16 @@ public class VaultActivity extends Activity {
                 "Keep this password safe. You will need it to restore your vault.");
         button(root,"Change recovery password",false,this::askChangePassword);
         button(root,"Back to vault",false,()-> {securityScreen=false;showVault();});
+    }
+
+    private String fingerprintStateLabel() {
+        if (!store.hasBiometricKey()) return "Off";
+        try {
+            byte[][] record = store.readBiometric();
+            return VaultBiometrics.storedKeyUsable(record) ? "On" : "Needs setup";
+        } catch (Exception ignored) {
+            return "Needs setup";
+        }
     }
 
     private void showFingerprintDiagnostics() {
@@ -715,6 +727,13 @@ public class VaultActivity extends Activity {
             // There is NO stored biometric wrapper to decrypt at this point, and
             // the password/PIN-unlocked master remains untouched. Recreate only
             // the fingerprint alias for a clean, authenticated enrollment.
+            if (store.hasBiometricKey()) {
+                try {
+                    if (!VaultBiometrics.storedKeyUsable(store.readBiometric())) store.disableBiometric();
+                } catch (Exception invalidRecord) {
+                    store.disableBiometric();
+                }
+            }
             if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
             // API 30+: biometric authorization first, then a short-lived Keystore
             // operation. Avoid CryptoObject doFinal failures on some Android providers.

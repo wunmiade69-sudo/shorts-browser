@@ -28,6 +28,21 @@ class VaultPinUpgrade(unittest.TestCase):
             self.assertIn(fragment,crypto)
         self.assertNotIn('getExternalFilesDir(',pin)
 
+    def test_pin_cooldown_is_monotonic_and_fingerprint_state_checks_keystore(self):
+        pin=(JAVA/'VaultPin.java').read_text()
+        biometric=(JAVA/'VaultBiometrics.java').read_text()
+        vault=(JAVA/'VaultActivity.java').read_text()
+        self.assertIn('SystemClock.elapsedRealtime()', pin)
+        self.assertIn('Settings.Global.BOOT_COUNT', pin)
+        self.assertIn('retry_after_elapsed', pin)
+        self.assertIn('retry_boot_count', pin)
+        self.assertIn('Math.min(5, steps)', pin)
+        self.assertNotIn('pref.getLong("retry_after",', pin)
+        self.assertIn('storedKeyUsable(byte[][] record)', biometric)
+        self.assertIn('ciphertext.length != 48', (JAVA/'VaultStorage.java').read_text())
+        self.assertIn('VaultBiometrics.storedKeyUsable(record)', vault)
+        self.assertIn('Needs setup', vault)
+
     def test_private_local_import_and_ux(self):
         activity=(JAVA/'VaultActivity.java').read_text()
         for fragment in ('Add photos','Add videos','Add music or files',

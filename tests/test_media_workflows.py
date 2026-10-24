@@ -23,7 +23,7 @@ class MediaWorkflowTests(unittest.TestCase):
         main = source('MainActivity.java')
         self.assertIn('doc.querySelectorAll', scanner)
         self.assertIn("a[href],video[src],audio[src],source[src]", scanner)
-        self.assertIn('MAX_RESULTS = 40', scanner)
+        self.assertIn('MAX_RESULTS = 100', scanner)
         self.assertIn('currentSrc', scanner)
         self.assertIn('download', scanner)
         self.assertIn('String kind = item.optString("kind", "link")', scanner)

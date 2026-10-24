@@ -8,6 +8,7 @@ import android.webkit.WebView;
 public final class BrowserApp extends Application {
     @Override public void onCreate() {
         super.onCreate();
+        CrashReport.install(this);
         if (Build.VERSION.SDK_INT >= 28) {
             String process = Application.getProcessName();
             if (process != null && process.endsWith(":private")) {

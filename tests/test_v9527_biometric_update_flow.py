@@ -19,7 +19,9 @@ class FingerprintAndUpdateFlowTests(unittest.TestCase):
             self.assertIn(expected, biometric)
         self.assertIn('"Check fingerprint compatibility"', vault)
         self.assertIn('Error type: ', vault)
-        self.assertIn('button(root,store.hasBiometricKey()?"Disable fingerprint":"Enable fingerprint"', vault)
+        self.assertIn('fingerprintStateLabel()', vault)
+        self.assertIn('VaultBiometrics.storedKeyUsable(record)', vault)
+        self.assertIn('Repair fingerprint', vault)
         self.assertNotIn("store.resetVault()", vault)
 
     def test_update_button_checks_downloads_and_launches_android_installer(self):
@@ -31,8 +33,8 @@ class FingerprintAndUpdateFlowTests(unittest.TestCase):
             'same app ID and signing key',
         ):
             self.assertIn(expected, updater)
-        self.assertIn('versionCode 60', (ROOT / 'android/app/build.gradle').read_text())
-        self.assertIn('versionName "9.5.35"', (ROOT / 'android/app/build.gradle').read_text())
+        self.assertIn('versionCode 61', (ROOT / 'android/app/build.gradle').read_text())
+        self.assertIn('versionName "9.5.36"', (ROOT / 'android/app/build.gradle').read_text())
 
     def test_update_installer_activity_remains_internal(self):
         manifest = ET.parse(ROOT / 'android/app/src/main/AndroidManifest.xml').getroot()

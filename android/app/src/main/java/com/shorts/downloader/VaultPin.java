@@ -3,6 +3,7 @@ package com.shorts.downloader;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 
@@ -87,17 +88,68 @@ public final class VaultPin {
         resetAttempts();
     }
 
-    public long retryAfterMillis() {
-        long until = context.getSharedPreferences(PREF,Context.MODE_PRIVATE).getLong("retry_after",0);
-        return Math.max(0,until-System.currentTimeMillis());
+    /** Monotonic cooldown: changing the wall clock cannot end a lockout early.
+     * A reboot is detected with BOOT_COUNT where available, or elapsed-time rollback;
+     * on reboot the remaining policy delay is restarted rather than skipped. */
+    public synchronized long retryAfterMillis() {
+        SharedPreferences pref = context.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        long deadline = pref.getLong("retry_after_elapsed", 0L);
+        int count = pref.getInt("count", 0);
+        if (deadline <= 0L && count >= 5) {
+            // Safe migration for installations upgraded while an old wall-clock lockout existed.
+            int steps = Math.max(0, count - 5);
+            long delay = Math.min(600_000L, 30_000L * (1L << Math.min(5, steps)));
+            saveCooldown(pref, delay);
+            return delay;
+        }
+        if (deadline <= 0L) return 0L;
+
+        long now = SystemClock.elapsedRealtime();
+        long started = pref.getLong("retry_started_elapsed", now);
+        int savedBoot = pref.getInt("retry_boot_count", -1);
+        int currentBoot = bootCount();
+        boolean rebooted = now < started || (savedBoot >= 0 && currentBoot >= 0 && savedBoot != currentBoot);
+        if (rebooted) {
+            long delay = Math.max(30_000L, pref.getLong("retry_delay", 30_000L));
+            saveCooldown(pref, delay);
+            return delay;
+        }
+        long remaining = deadline - now;
+        // Keep the expired monotonic deadline as a marker that this is not a legacy
+        // wall-clock record. A later wrong PIN replaces it with the next escalation.
+        return Math.max(0L, remaining);
     }
+
     private void recordFailure() {
-        SharedPreferences pref=context.getSharedPreferences(PREF,Context.MODE_PRIVATE);
-        int count=Math.min(30,pref.getInt("count",0)+1);
-        // Persistent escalating cooldown after five wrong entries, surviving app restarts.
-        int steps=Math.max(0,count-5);
-        long delay=count>=5 ? Math.min(600_000L, 30_000L*(1L<<Math.min(4,steps))) : 0;
-        pref.edit().putInt("count",count).putLong("retry_after",System.currentTimeMillis()+delay).commit();
+        SharedPreferences pref = context.getSharedPreferences(PREF, Context.MODE_PRIVATE);
+        int count = Math.min(30, pref.getInt("count", 0) + 1);
+        int steps = Math.max(0, count - 5);
+        long delay = count >= 5 ? Math.min(600_000L, 30_000L * (1L << Math.min(5, steps))) : 0L;
+        SharedPreferences.Editor editor = pref.edit().putInt("count", count).remove("retry_after");
+        if (delay > 0L) {
+            long now = SystemClock.elapsedRealtime();
+            editor.putLong("retry_started_elapsed", now)
+                    .putLong("retry_after_elapsed", now + delay)
+                    .putLong("retry_delay", delay)
+                    .putInt("retry_boot_count", bootCount());
+        } else {
+            editor.remove("retry_started_elapsed").remove("retry_after_elapsed")
+                    .remove("retry_delay").remove("retry_boot_count");
+        }
+        editor.commit();
+    }
+
+    private void saveCooldown(SharedPreferences pref, long delay) {
+        long now = SystemClock.elapsedRealtime();
+        pref.edit().putLong("retry_started_elapsed", now)
+                .putLong("retry_after_elapsed", now + delay)
+                .putLong("retry_delay", delay)
+                .putInt("retry_boot_count", bootCount()).commit();
+    }
+
+    private int bootCount() {
+        try { return Settings.Global.getInt(context.getContentResolver(), Settings.Global.BOOT_COUNT, -1); }
+        catch (Exception ignored) { return -1; }
     }
     private void resetAttempts() {
         context.getSharedPreferences(PREF,Context.MODE_PRIVATE).edit().clear().commit();

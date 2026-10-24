@@ -25,7 +25,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.DocumentsContract;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +41,9 @@ import android.widget.Toast;
 import androidx.documentfile.provider.DocumentFile;
 
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -50,6 +55,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Explicit, scoped storage cleaning. No all-files access, root, background deletion,
@@ -74,12 +80,16 @@ public final class StorageCleanerActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ArrayList<Entry> visible = new ArrayList<>();
     private final Set<String> selected = new HashSet<>();
-    private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "Manual", "Large files"};
+    private final String[] choices = {"Video copies", "Music copies", "File copies", "ZIP copies", "Junk review", "App cache", "Manual", "Large files", "Trash & undo"};
     private String mode = "ZIP copies";
     private volatile Uri folderUri;
     private final ArrayList<Uri> pickedUris = new ArrayList<>();
-    private int scanGeneration;
-    private boolean scanning;
+    private volatile int scanGeneration;
+    private volatile boolean scanning;
+    private volatile int liveScanCount;
+    private volatile boolean itemLimitHit;
+    private volatile boolean depthLimitHit;
+    private Future<?> activeScanTask;
     private boolean destroyed;
     private LinearLayout content;
     private TextView status;
@@ -89,7 +99,16 @@ public final class StorageCleanerActivity extends Activity {
     private boolean syncingChecks;
     private GridLayout chips;
     private ProgressBar scanProgress;
-    private int scannedCount;
+    private volatile int scannedCount;
+
+    private final Runnable scanTicker = new Runnable() {
+        @Override public void run() {
+            if (destroyed || !scanning) return;
+            if (status != null) status.setText("Scanning " + modeLabel(mode).toLowerCase(Locale.ROOT)
+                    + " · " + liveScanCount + " items checked");
+            main.postDelayed(this, 350L);
+        }
+    };
 
     static final class Entry {
         final Uri uri;
@@ -101,6 +120,12 @@ public final class StorageCleanerActivity extends Activity {
         String note = "";
         String duplicateGroup;
         String duplicateDigest; // Content fingerprint from the scan, checked again before deletion.
+        String mimeType = "application/octet-stream";
+        Uri trashTreeUri;
+        String trashParentDocumentId;
+        boolean appCache;
+        boolean directory;
+        boolean sizeKnown = true;
 
         Entry(Uri uri, String title, long size, boolean mediaStore, boolean writable) {
             this.uri = uri;
@@ -134,6 +159,8 @@ public final class StorageCleanerActivity extends Activity {
         }
         buildUi();
         if ("ZIP copies".equals(mode)) startScan(folderUri);
+        else if ("App cache".equals(mode)) startScan(folderUri);
+        else if ("Trash & undo".equals(mode)) renderTrash();
         else renderIntro();
     }
 
@@ -227,7 +254,9 @@ public final class StorageCleanerActivity extends Activity {
             case "Music copies": return "Music";
             case "File copies": return "Duplicates";
             case "ZIP copies": return "ZIP duplicates";
-            case "Junk review": return "Temp files";
+            case "Junk review": return "Junk review";
+            case "App cache": return "App cache";
+            case "Trash & undo": return "Trash / Undo";
             case "Large files": return "Large files";
             default: return "All files";
         }
@@ -254,18 +283,31 @@ public final class StorageCleanerActivity extends Activity {
         }
     }
 
+    private void cancelActiveScan() {
+        if (activeScanTask != null) {
+            activeScanTask.cancel(true);
+            activeScanTask = null;
+        }
+        main.removeCallbacks(scanTicker);
+    }
+
     private void changeMode(String next) {
+        cancelActiveScan();
         scanGeneration++;
         mode = next;
         selected.clear();
         visible.clear();
         scannedCount = 0;
+        liveScanCount = 0;
+        itemLimitHit = false;
+        depthLimitHit = false;
         scanning = false;
         scanProgress.setVisibility(View.GONE);
         rebuildChips();
-        // ZIP duplicate mode always scans known downloads and any previously granted folder.
-        // For arbitrary documents, Android requires a user-granted folder scope.
-        if ("ZIP copies".equals(mode) || (!isMediaMode() && (folderUri != null || !pickedUris.isEmpty()))) startScan(folderUri);
+        if ("Trash & undo".equals(mode)) renderTrash();
+        else if ("ZIP copies".equals(mode)) startScan(folderUri);
+        else if ("App cache".equals(mode) || isMediaMode()) startScan(folderUri);
+        else if (folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);
         else renderIntro();
         animateContent();
     }
@@ -289,8 +331,14 @@ public final class StorageCleanerActivity extends Activity {
             heading = "ZIP archives";
             description = "See ZIPs downloaded through Shorts Browser and scan a selected folder for ZIPs from other apps. Exact duplicate ZIPs are marked.";
         } else if ("Junk review".equals(mode)) {
-            heading = "Temporary files";
-            description = "Find .tmp, .bak, .old and .log files. Review them before you delete anything.";
+            heading = "Junk review";
+            description = "Review temporary files, partial downloads, zero-byte files, leftover APK installers, logs and cache-like files. Empty folders are included when accessible. Nothing is removed automatically.";
+        } else if ("App cache".equals(mode)) {
+            heading = "Clear app cache";
+            description = "Review cache files stored by Shorts Browser only. They can be regenerated by the app. Browser downloads, vault files and personal documents are not included.";
+        } else if ("Trash & undo".equals(mode)) {
+            heading = "Trash & undo";
+            description = "Restore items previously removed by Storage Cleaner, or permanently remove them when you are certain.";
         } else if ("Large files".equals(mode)) {
             heading = "Review large files";
             description = "Choose a folder. Files larger than 50 MB appear first, sorted by size.";
@@ -301,11 +349,12 @@ public final class StorageCleanerActivity extends Activity {
         content.addView(panel(heading, description));
         TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) :
                 ("ZIP copies".equals(mode) ? "Scan accessible ZIPs" :
-                        folderUri == null ? "Choose folder" : "Scan selected folder"));
+                        ("App cache".equals(mode) ? "Scan app cache" :
+                        folderUri == null ? "Choose folder" : "Scan selected folder")));
         start.setOnClickListener(v -> {
             feedback(v);
             if (media) checkMediaAccessAndScan();
-            else if (folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);
+            else if ("App cache".equals(mode) || folderUri != null || !pickedUris.isEmpty() || "ZIP copies".equals(mode)) startScan(folderUri);
             else chooseFolder();
         });
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, dp(50));
@@ -322,6 +371,7 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private boolean isMediaMode() { return "Video copies".equals(mode) || "Music copies".equals(mode); }
+    private boolean isAppCacheMode() { return "App cache".equals(mode); }
     private boolean isDuplicateMode() { return mode.endsWith("copies"); }
 
     private void checkMediaAccessAndScan() {
@@ -430,12 +480,17 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void startScan(Uri tree) {
+        cancelActiveScan();
         final boolean media = isMediaMode();
-        final Uri target = media ? null : (tree != null ? tree : folderUri);
-        if (!media && target == null && pickedUris.isEmpty() && !"ZIP copies".equals(mode)) { chooseFolder(); return; }
+        final boolean appCache = isAppCacheMode();
+        final Uri target = (media || appCache) ? null : (tree != null ? tree : folderUri);
+        if (!media && !appCache && target == null && pickedUris.isEmpty() && !"ZIP copies".equals(mode)) { chooseFolder(); return; }
         final String startedMode = mode;
         final int generation = ++scanGeneration;
         scanning = true;
+        liveScanCount = 0;
+        itemLimitHit = false;
+        depthLimitHit = false;
         selected.clear();
         visible.clear();
         scannedCount = 0;
@@ -445,14 +500,15 @@ public final class StorageCleanerActivity extends Activity {
         content.addView(panel("Checking your files", "This may take a moment. Nothing is being removed."));
         animateContent();
         updateSelectionBar();
+        main.postDelayed(scanTicker, 350L);
 
-        worker.execute(() -> {
+        activeScanTask = worker.submit(() -> {
             ArrayList<Entry> entries;
             try {
                 // Merge ZIPs that the app downloaded with ZIPs in a folder explicitly
                 // granted by Android; neither source hides the other.
-                entries = media ? enumerateMedia(startedMode) :
-                        "ZIP copies".equals(startedMode) ? enumerateZipsFromGrantedSources(target)
+                entries = media ? enumerateMedia(startedMode) : appCache ? enumerateAppCache()
+                        : "ZIP copies".equals(startedMode) ? enumerateZipsFromGrantedSources(target)
                                 : enumerateFolderAndPickedFiles(target, startedMode);
                 int count = entries.size();
                 ArrayList<Entry> matches;
@@ -468,16 +524,20 @@ public final class StorageCleanerActivity extends Activity {
                 main.post(() -> {
                     if (destroyed || generation != scanGeneration) return;
                     scanning = false;
+                    activeScanTask = null;
+                    main.removeCallbacks(scanTicker);
                     scanProgress.setVisibility(View.GONE);
                     visible.clear();
                     visible.addAll(matches);
-                    scannedCount = count;
+                    scannedCount = Math.max(count, liveScanCount);
                     renderResults();
                 });
             } catch (Exception e) {
                 main.post(() -> {
                     if (destroyed || generation != scanGeneration) return;
                     scanning = false;
+                    activeScanTask = null;
+                    main.removeCallbacks(scanTicker);
                     scanProgress.setVisibility(View.GONE);
                     content.removeAllViews();
                     status.setText("Scan could not finish");
@@ -502,7 +562,8 @@ public final class StorageCleanerActivity extends Activity {
             int idIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID);
             int nameIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME);
             int sizeIndex = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE);
-            while (cursor.moveToNext() && result.size() < MAX_ITEMS) {
+            while (cursor.moveToNext() && result.size() < MAX_ITEMS && !Thread.currentThread().isInterrupted()) {
+                liveScanCount++;
                 long size = cursor.getLong(sizeIndex);
                 if (size <= 0) continue;
                 Uri item = Uri.withAppendedPath(collection, String.valueOf(cursor.getLong(idIndex)));
@@ -523,7 +584,8 @@ public final class StorageCleanerActivity extends Activity {
         // for older Android/provider compatibility, then query all completed downloads
         // initiated by this app so ZIP scans are not limited to the last 80 records.
         for (DownloadStore.Item saved : DownloadStore.list(this)) {
-            if (zips.size() >= MAX_ITEMS) break;
+            if (zips.size() >= MAX_ITEMS || Thread.currentThread().isInterrupted()) break;
+            liveScanCount++;
             boolean zipNamed = saved.title.toLowerCase(Locale.ROOT).endsWith(".zip");
             boolean zipMime = "application/zip".equalsIgnoreCase(saved.mime)
                     || "application/x-zip-compressed".equalsIgnoreCase(saved.mime);
@@ -544,6 +606,8 @@ public final class StorageCleanerActivity extends Activity {
             int sizeIndex = cursor.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES);
             if (idIndex < 0 || titleIndex < 0) return zips;
             while (cursor.moveToNext() && zips.size() < MAX_ITEMS) {
+                if (Thread.currentThread().isInterrupted()) break;
+                liveScanCount++;
                 long id = cursor.getLong(idIndex);
                 if (seenIds.contains(id)) continue;
                 String title = cursor.getString(titleIndex);
@@ -598,15 +662,19 @@ public final class StorageCleanerActivity extends Activity {
         ArrayList<Entry> results = new ArrayList<>();
         for (Uri uri : new ArrayList<>(pickedUris)) {
             if (results.size() >= MAX_ITEMS || Thread.currentThread().isInterrupted()) break;
+            liveScanCount++;
             String title = null;
-            long size = 0;
+            long size = -1L;
             try (Cursor c = getContentResolver().query(uri,
                     new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
                 if (c != null && c.moveToFirst()) {
                     int nameCol = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                     int sizeCol = c.getColumnIndex(OpenableColumns.SIZE);
                     if (nameCol >= 0) title = c.getString(nameCol);
-                    if (sizeCol >= 0 && !c.isNull(sizeCol)) size = Math.max(0, c.getLong(sizeCol));
+                    if (sizeCol >= 0 && !c.isNull(sizeCol)) {
+                        long reported = c.getLong(sizeCol);
+                        size = reported < 0L ? -1L : reported;
+                    }
                 }
             } catch (Exception ignored) { continue; }
             if (title == null) continue;
@@ -616,13 +684,24 @@ public final class StorageCleanerActivity extends Activity {
             if ("ZIP copies".equals(selectedMode) && !lower.endsWith(".zip")
                     && !"application/zip".equalsIgnoreCase(mime)
                     && !"application/x-zip-compressed".equalsIgnoreCase(mime)) continue;
-            if ("Junk review".equals(selectedMode) && !CleanerFingerprint.isPotentialJunkName(lower)) continue;
+            if ("Junk review".equals(selectedMode) && !(CleanerFingerprint.isPotentialJunkName(lower) || size == 0L)) continue;
             if (isDuplicateMode(selectedMode) && size <= 0) continue;
             DocumentFile file = DocumentFile.fromSingleUri(this, uri);
             boolean writable = file != null && file.canWrite();
-            Entry entry = new Entry(uri, title, size, false, writable);
-            entry.note = "Individually selected file";
+            String sizeDigest = null;
+            if (size < 0L) {
+                // Some document providers omit SIZE. Fingerprint that item once so the
+                // later delete can still verify it has not changed since review.
+                sizeDigest = contentDigest(uri);
+                if (sizeDigest == null) writable = false;
+            }
+            Entry entry = new Entry(uri, title, Math.max(0L, size), false, writable);
+            entry.sizeKnown = size >= 0L;
+            entry.duplicateDigest = sizeDigest;
+            entry.mimeType = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+            entry.note = size < 0L ? (sizeDigest == null ? "Size unavailable · cannot verify safely" : "Size unavailable · content fingerprint checked") : "Individually selected file";
             results.add(entry);
+            if (results.size() >= MAX_ITEMS) itemLimitHit = true;
         }
         return results;
     }
@@ -654,44 +733,284 @@ public final class StorageCleanerActivity extends Activity {
         return all;
     }
 
+    private static final class ChildMeta {
+        final String documentId;
+        final String name;
+        final String mime;
+        final long size;
+        final int flags;
+        ChildMeta(String documentId, String name, String mime, long size, int flags) {
+            this.documentId = documentId;
+            this.name = name;
+            this.mime = mime;
+            this.size = size < 0L ? -1L : size;
+            this.flags = flags;
+        }
+        boolean directory() { return DocumentsContract.Document.MIME_TYPE_DIR.equals(mime); }
+    }
+
     private static final class FolderNode {
-        final DocumentFile folder;
+        final String documentId;
         final int depth;
-        FolderNode(DocumentFile folder, int depth) { this.folder = folder; this.depth = depth; }
+        final ArrayList<ChildMeta> children;
+        FolderNode(String documentId, int depth, ArrayList<ChildMeta> children) {
+            this.documentId = documentId;
+            this.depth = depth;
+            this.children = children;
+        }
+    }
+
+    /** Bulk-reads each SAF folder's child metadata in one provider query, rather than
+     * performing name/size/writeability queries for every individual file. */
+    private ArrayList<ChildMeta> queryChildren(Uri tree, String parentDocumentId) {
+        ArrayList<ChildMeta> result = new ArrayList<>();
+        Uri childrenUri;
+        try { childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocumentId); }
+        catch (Exception invalid) { return null; }
+        String[] projection = {
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_FLAGS
+        };
+        try (Cursor cursor = getContentResolver().query(childrenUri, projection, null, null, null)) {
+            if (cursor == null) return null;
+            int idCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID);
+            int nameCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME);
+            int mimeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE);
+            int sizeCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_SIZE);
+            int flagsCol = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_FLAGS);
+            if (idCol < 0 || nameCol < 0 || mimeCol < 0) return null;
+            while (cursor.moveToNext()) {
+                if (Thread.currentThread().isInterrupted()) break;
+                if (result.size() >= MAX_ITEMS) { itemLimitHit = true; break; }
+                String id = cursor.getString(idCol);
+                if (id == null || id.isEmpty()) continue;
+                String name = cursor.getString(nameCol);
+                String mime = cursor.getString(mimeCol);
+                long size = sizeCol < 0 || cursor.isNull(sizeCol) ? -1L : cursor.getLong(sizeCol);
+                int flags = flagsCol < 0 || cursor.isNull(flagsCol) ? -1 : cursor.getInt(flagsCol);
+                result.add(new ChildMeta(id, name == null ? "Unnamed file" : name,
+                        mime == null ? "application/octet-stream" : mime, size, flags));
+            }
+            return result;
+        } catch (Exception unsupported) { return null; }
     }
 
     private ArrayList<Entry> enumerateTree(Uri tree, String selectedMode) {
         ArrayList<Entry> result = new ArrayList<>();
-        DocumentFile root = DocumentFile.fromTreeUri(this, tree);
-        if (root == null || !root.isDirectory()) return result;
+        String rootId;
+        try { rootId = DocumentsContract.getTreeDocumentId(tree); }
+        catch (Exception invalidTree) { return enumerateTreeLegacy(tree, selectedMode); }
+        ArrayList<ChildMeta> rootChildren = queryChildren(tree, rootId);
+        if (rootChildren == null) return enumerateTreeLegacy(tree, selectedMode);
         ArrayDeque<FolderNode> pending = new ArrayDeque<>();
-        pending.add(new FolderNode(root, 0));
+        pending.add(new FolderNode(rootId, 0, rootChildren));
+        boolean fallback = false;
         while (!pending.isEmpty() && result.size() < MAX_ITEMS && !Thread.currentThread().isInterrupted()) {
             FolderNode current = pending.removeFirst();
-            DocumentFile[] children;
-            try { children = current.folder.listFiles(); }
-            catch (Exception ignored) { continue; }
-            for (DocumentFile file : children) {
-                if (file.isDirectory()) {
-                    if (current.depth < MAX_FOLDER_DEPTH) pending.addLast(new FolderNode(file, current.depth + 1));
+            for (ChildMeta child : current.children) {
+                if (Thread.currentThread().isInterrupted()) break;
+                liveScanCount++;
+                if (liveScanCount > MAX_ITEMS) { itemLimitHit = true; break; }
+                Uri childUri = DocumentsContract.buildDocumentUriUsingTree(tree, child.documentId);
+                if (child.directory()) {
+                    if (current.depth >= MAX_FOLDER_DEPTH) {
+                        depthLimitHit = true;
+                        continue;
+                    }
+                    ArrayList<ChildMeta> grandchildren = queryChildren(tree, child.documentId);
+                    if (grandchildren == null) { fallback = true; break; }
+                    int childDepth = current.depth + 1;
+                    if ("Junk review".equals(selectedMode) && grandchildren.isEmpty()) {
+                        Entry emptyFolder = new Entry(childUri, child.name, 0L, false,
+                                child.flags < 0 || (child.flags & DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0);
+                        emptyFolder.directory = true;
+                        emptyFolder.mimeType = DocumentsContract.Document.MIME_TYPE_DIR;
+                        emptyFolder.note = "Empty folder · review before removing";
+                        emptyFolder.trashTreeUri = tree;
+                        emptyFolder.trashParentDocumentId = current.documentId;
+                        result.add(emptyFolder);
+                    } else if (childDepth <= MAX_FOLDER_DEPTH) {
+                        if (childDepth == MAX_FOLDER_DEPTH && !grandchildren.isEmpty()) {
+                            // We still inspect this level's files but tell the user when deeper folders exist.
+                            for (ChildMeta grandchild : grandchildren) if (grandchild.directory()) { depthLimitHit = true; break; }
+                        }
+                        pending.addLast(new FolderNode(child.documentId, childDepth, grandchildren));
+                    } else depthLimitHit = true;
                     continue;
                 }
-                if (!file.isFile()) continue;
-                String name = file.getName();
-                if (name == null) continue;
+                String name = child.name;
                 String lower = name.toLowerCase(Locale.ROOT);
-                if ("ZIP copies".equals(selectedMode) && !lower.endsWith(".zip")) continue;
-                if ("Junk review".equals(selectedMode) && !CleanerFingerprint.isPotentialJunkName(lower)) continue;
-                long size = file.length();
-                if (size <= 0 && isDuplicateMode(selectedMode)) continue;
-                Entry candidate = new Entry(file.getUri(), name, Math.max(0, size), false, file.canWrite());
-                if ("Junk review".equals(selectedMode)) candidate.note = "Check before removing";
+                boolean zipName = lower.endsWith(".zip") || "application/zip".equalsIgnoreCase(child.mime)
+                        || "application/x-zip-compressed".equalsIgnoreCase(child.mime);
+                if ("ZIP copies".equals(selectedMode) && !zipName) continue;
+                if ("Junk review".equals(selectedMode) && !CleanerFingerprint.isPotentialJunk(name, child.size)) continue;
+                if (isDuplicateMode(selectedMode) && child.size <= 0) continue;
+                if ("Large files".equals(selectedMode) && child.size < 50L * 1024L * 1024L) continue;
+                boolean writable = child.flags < 0 || (child.flags & DocumentsContract.Document.FLAG_SUPPORTS_DELETE) != 0;
+                String sizeDigest = null;
+                if (child.size < 0L) {
+                    // A provider's missing size is not proof of a zero-byte file. Hash the
+                    // item so it can still be reviewed safely without guessing its size.
+                    sizeDigest = contentDigest(childUri);
+                    if (sizeDigest == null) writable = false;
+                }
+                Entry candidate = new Entry(childUri, name, Math.max(0L, child.size), false, writable);
+                candidate.sizeKnown = child.size >= 0L;
+                candidate.duplicateDigest = sizeDigest;
+                candidate.mimeType = child.mime;
+                candidate.trashTreeUri = tree;
+                candidate.trashParentDocumentId = current.documentId;
+                if (!candidate.sizeKnown) candidate.note = sizeDigest == null ? "Size unavailable · cannot verify safely" : "Size unavailable · content fingerprint checked";
+                else if ("Junk review".equals(selectedMode)) candidate.note = child.size == 0L ? "Zero-byte file · review" : "Potential junk · review first";
                 else if ("Manual".equals(selectedMode)) candidate.note = "File in selected folder";
+                else if ("App cache".equals(selectedMode)) candidate.note = "App cache";
                 result.add(candidate);
-                if (result.size() >= MAX_ITEMS || Thread.currentThread().isInterrupted()) break;
+                if (result.size() >= MAX_ITEMS) { itemLimitHit = true; break; }
             }
+            if (fallback || itemLimitHit) break;
+        }
+        if (fallback) {
+            result.clear();
+            itemLimitHit = false;
+            depthLimitHit = false;
+            return enumerateTreeLegacy(tree, selectedMode);
         }
         return result;
+    }
+
+    /** Read SIZE explicitly for providers that do not support bulk child metadata. */
+    private long queryDocumentSize(Uri uri) {
+        try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE);
+                if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                    long size = cursor.getLong(sizeColumn);
+                    return size >= 0L ? size : -1L;
+                }
+            }
+        } catch (Exception ignored) { }
+        return -1L;
+    }
+
+    /** Compatibility fallback for document providers that do not implement child cursors. */
+    private ArrayList<Entry> enumerateTreeLegacy(Uri tree, String selectedMode) {
+        ArrayList<Entry> result = new ArrayList<>();
+        DocumentFile root = DocumentFile.fromTreeUri(this, tree);
+        if (root == null || !root.isDirectory()) return result;
+        ArrayDeque<LegacyFolderNode> pending = new ArrayDeque<>();
+        pending.add(new LegacyFolderNode(root, 0, null));
+        while (!pending.isEmpty() && result.size() < MAX_ITEMS && !Thread.currentThread().isInterrupted()) {
+            LegacyFolderNode node = pending.removeFirst();
+            DocumentFile[] children;
+            try { children = node.folder.listFiles(); } catch (Exception ignored) { continue; }
+            if (children == null) continue;
+            String parentId = node.parentDocumentId;
+            try { parentId = DocumentsContract.getDocumentId(node.folder.getUri()); } catch (Exception ignored) { }
+            for (DocumentFile file : children) {
+                if (Thread.currentThread().isInterrupted()) break;
+                liveScanCount++;
+                if (liveScanCount > MAX_ITEMS) { itemLimitHit = true; break; }
+                String name = file.getName();
+                if (name == null) continue;
+                if (file.isDirectory()) {
+                    if ("Junk review".equals(selectedMode)) {
+                        DocumentFile[] grandchildren;
+                        try { grandchildren = file.listFiles(); } catch (Exception ignored) { grandchildren = null; }
+                        if (grandchildren != null && grandchildren.length == 0) {
+                            Entry empty = new Entry(file.getUri(), name, 0, false, file.canWrite());
+                            empty.directory = true;
+                            empty.mimeType = DocumentsContract.Document.MIME_TYPE_DIR;
+                            empty.note = "Empty folder · review before removing";
+                            empty.trashTreeUri = tree;
+                            empty.trashParentDocumentId = parentId;
+                            result.add(empty);
+                            continue;
+                        }
+                    }
+                    if (node.depth < MAX_FOLDER_DEPTH) pending.addLast(new LegacyFolderNode(file, node.depth + 1, parentId));
+                    else depthLimitHit = true;
+                    continue;
+                }
+                String lower = name.toLowerCase(Locale.ROOT);
+                String mime = file.getType();
+                if ("ZIP copies".equals(selectedMode) && !lower.endsWith(".zip")
+                        && !"application/zip".equalsIgnoreCase(mime)
+                        && !"application/x-zip-compressed".equalsIgnoreCase(mime)) continue;
+                long reportedSize = queryDocumentSize(file.getUri());
+                boolean sizeKnown = reportedSize >= 0L;
+                long size = Math.max(0L, reportedSize);
+                if ("Junk review".equals(selectedMode) && !CleanerFingerprint.isPotentialJunk(name, reportedSize)) continue;
+                if (isDuplicateMode(selectedMode) && size <= 0) continue;
+                if ("Large files".equals(selectedMode) && size < 50L * 1024L * 1024L) continue;
+                String sizeDigest = null;
+                boolean writable = file.canWrite();
+                if (!sizeKnown) {
+                    sizeDigest = contentDigest(file.getUri());
+                    if (sizeDigest == null) writable = false;
+                }
+                Entry candidate = new Entry(file.getUri(), name, size, false, writable);
+                candidate.sizeKnown = sizeKnown;
+                candidate.duplicateDigest = sizeDigest;
+                candidate.mimeType = mime == null ? "application/octet-stream" : mime;
+                candidate.trashTreeUri = tree;
+                candidate.trashParentDocumentId = parentId;
+                if (!sizeKnown) candidate.note = sizeDigest == null ? "Size unavailable · cannot verify safely" : "Size unavailable · content fingerprint checked";
+                else if ("Junk review".equals(selectedMode)) candidate.note = size == 0 ? "Zero-byte file · review" : "Potential junk · review first";
+                else if ("Manual".equals(selectedMode)) candidate.note = "File in selected folder";
+                result.add(candidate);
+                if (result.size() >= MAX_ITEMS) { itemLimitHit = true; break; }
+            }
+        }
+        if (!pending.isEmpty()) itemLimitHit = true;
+        return result;
+    }
+
+    private static final class LegacyFolderNode {
+        final DocumentFile folder;
+        final int depth;
+        final String parentDocumentId;
+        LegacyFolderNode(DocumentFile folder, int depth, String parentDocumentId) {
+            this.folder = folder; this.depth = depth; this.parentDocumentId = parentDocumentId;
+        }
+    }
+
+    private ArrayList<Entry> enumerateAppCache() {
+        ArrayList<Entry> result = new ArrayList<>();
+        addCacheFiles(getCacheDir(), getCacheDir(), result, 0);
+        File external = getExternalCacheDir();
+        if (external != null && !Thread.currentThread().isInterrupted()) addCacheFiles(external, external, result, 0);
+        return result;
+    }
+
+    private void addCacheFiles(File root, File current, ArrayList<Entry> result, int depth) {
+        if (current == null || result.size() >= MAX_ITEMS || Thread.currentThread().isInterrupted()) {
+            if (result.size() >= MAX_ITEMS) itemLimitHit = true;
+            return;
+        }
+        File[] children = current.listFiles();
+        if (children == null) return;
+        for (File child : children) {
+            if (Thread.currentThread().isInterrupted()) return;
+            if (child.isDirectory()) {
+                if (depth < MAX_FOLDER_DEPTH) addCacheFiles(root, child, result, depth + 1);
+                else depthLimitHit = true;
+            } else if (child.isFile()) {
+                liveScanCount++;
+                String relative;
+                try { relative = root.toURI().relativize(child.toURI()).getPath(); }
+                catch (Exception ignored) { relative = child.getName(); }
+                Entry entry = new Entry(Uri.fromFile(child), relative == null ? child.getName() : relative,
+                        Math.max(0L, child.length()), false, child.canWrite());
+                entry.appCache = true;
+                entry.mimeType = "application/octet-stream";
+                entry.note = "App cache · safe to regenerate";
+                result.add(entry);
+                if (result.size() >= MAX_ITEMS) { itemLimitHit = true; return; }
+            }
+        }
     }
 
     private ArrayList<Entry> findDuplicates(ArrayList<Entry> entries) {
@@ -726,7 +1045,8 @@ public final class StorageCleanerActivity extends Activity {
     private static String sameBytesKey(Uri first) { return first.toString(); }
 
     private String contentDigest(Uri uri) {
-        try (InputStream input = getContentResolver().openInputStream(uri)) {
+        try (InputStream input = uri != null && "file".equalsIgnoreCase(uri.getScheme())
+                ? new FileInputStream(new File(uri.getPath())) : getContentResolver().openInputStream(uri)) {
             return CleanerFingerprint.sha256(input);
         } catch (Exception ignored) { return null; }
     }
@@ -737,35 +1057,62 @@ public final class StorageCleanerActivity extends Activity {
         resultChecks.clear();
         status.setText(scannedCount + " checked · " + visible.size() +
                 (isDuplicateMode() ? " matching copies" : " files"));
+        if (itemLimitHit || depthLimitHit) {
+            StringBuilder warning = new StringBuilder("Some locations may not have been fully scanned.");
+            if (itemLimitHit) warning.append(" The scan reached the ").append(MAX_ITEMS).append("-item safety limit.");
+            if (depthLimitHit) warning.append(" Folders deeper than ").append(MAX_FOLDER_DEPTH).append(" levels were skipped.");
+            content.addView(panel("Scan limits reached", warning.toString() + " Choose a smaller folder to review everything within it."));
+        }
         if (visible.isEmpty()) {
+            String heading;
             String help;
-            if ("File copies".equals(mode))
-                help = "This scan checked " + scannedCount + " files but found no identical copies. To see every accessible file, choose All files above.";
-            else if ("ZIP copies".equals(mode))
-                help = "Checked " + scannedCount + " accessible ZIP archives and found no byte-for-byte duplicates. Shorts Browser downloads and any folder already granted are scanned automatically. To include downloads from another app, grant that folder once below.";
-            else if ("Manual".equals(mode))
-                help = "No readable files were found in your selected folder or documents. Choose another folder or pick files directly.";
-            else help = "No matching files were found here. Choose another folder or check the file-access permission.";
-            content.addView(panel("No matching files", help));
+            if ("App cache".equals(mode)) {
+                heading = "No app cache files found";
+                help = "Shorts Browser's accessible cache folders are already empty.";
+            } else if ("Junk review".equals(mode)) {
+                heading = "No junk candidates found";
+                help = "No matching temporary files, partial downloads, zero-byte files, installer packages or empty folders were found in this scan scope.";
+            } else {
+                heading = "No matching files";
+                if ("File copies".equals(mode))
+                    help = "This scan checked " + scannedCount + " files but found no identical copies. To see every accessible file, choose All files above.";
+                else if ("ZIP copies".equals(mode))
+                    help = "Checked " + scannedCount + " accessible ZIP archives and found no byte-for-byte duplicates. Shorts Browser downloads and any folder already granted are scanned automatically. To include downloads from another app, grant that folder once below.";
+                else if ("Manual".equals(mode))
+                    help = "No readable files were found in your selected folder or documents. Choose another folder or pick files directly.";
+                else help = "No matching files were found here. Choose another folder or check the file-access permission.";
+            }
+            content.addView(panel(heading, help));
         } else {
             if (!isMediaMode()) {
-                content.addView(panel("Scan scope", "Showing " + visible.size() + " verified duplicate copies from "
-                        + ("ZIP copies".equals(mode) ?
-                            (folderUri == null ? "Shorts Browser downloads and previously accessible items" : "Shorts Browser downloads and your saved folder grant")
+                String scopeDescription;
+                if (isDuplicateMode()) {
+                    scopeDescription = "Showing " + visible.size() + " verified duplicate copies from "
+                            + ("ZIP copies".equals(mode)
+                            ? (folderUri == null ? "Shorts Browser downloads and previously accessible items" : "Shorts Browser downloads and your saved folder grant")
                             : "the folder and/or individual documents you selected")
-                        + ". Android does not allow silent access to every phone folder."));
+                            + ". Android does not allow silent access to every phone folder.";
+                } else if (isAppCacheMode()) {
+                    scopeDescription = "Showing only files in Shorts Browser's own cache folders. Cache may be regenerated; downloads and personal files are excluded.";
+                } else {
+                    scopeDescription = "Showing files matching this review category from the folder and/or individual documents you selected. Check each item before moving it to Trash.";
+                }
+                content.addView(panel("Scan scope", scopeDescription));
             }
             content.addView(panel("Review files", isDuplicateMode() ?
                     "Extra copies can be selected together. One file per matching group stays unselected." :
-                    "Select only the files you want to remove."));
+                    (isAppCacheMode() ? "Select cache files to clear. App cache can be regenerated, but this does not remove downloads or private vault content." :
+                    "Select only the files you want to remove. Junk candidates can still be useful files, so review their names first.")));
             LinearLayout bulk = new LinearLayout(this);
             bulk.setGravity(Gravity.CENTER_VERTICAL);
-            // Bulk selection for unrelated files is too easy to misuse. In duplicate
-            // modes we can safely preserve one file in each verified matching group.
             if (isDuplicateMode()) {
                 TextView selectAll = button("Select duplicates");
                 selectAll.setContentDescription("Select only extra copies, leaving one matching file");
                 selectAll.setOnClickListener(v -> { feedback(v); selectExtraCopies(); });
+                bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
+            } else if (isAppCacheMode()) {
+                TextView selectAll = button("Select all cache");
+                selectAll.setOnClickListener(v -> { feedback(v); selectAllCacheFiles(); });
                 bulk.addView(selectAll, new LinearLayout.LayoutParams(0, dp(48), 1));
             } else {
                 TextView hint = text("Select files individually", 12, MUTED, false);
@@ -783,20 +1130,171 @@ public final class StorageCleanerActivity extends Activity {
             content.addView(bulk, bulkParams);
             for (Entry entry : visible) addResult(entry);
         }
-        TextView rescan = button((isMediaMode() || "ZIP copies".equals(mode)) ? "Scan again" : "Scan another folder");
+        TextView rescan = button((isMediaMode() || "ZIP copies".equals(mode) || isAppCacheMode()) ? "Scan again" : "Scan another folder");
         rescan.setOnClickListener(v -> {
             feedback(v);
             if (isMediaMode()) checkMediaAccessAndScan();
-            else if ("ZIP copies".equals(mode)) startScan(folderUri);
+            else if ("ZIP copies".equals(mode) || isAppCacheMode()) startScan(null);
             else chooseFolder();
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(47));
         lp.topMargin = dp(12);
         content.addView(rescan, lp);
         if ("ZIP copies".equals(mode)) addZipFolderShortcut();
-        else if (!isMediaMode() && !isDuplicateMode()) addFilePickerShortcut();
+        else if (!isMediaMode() && !isDuplicateMode() && !isAppCacheMode()) addFilePickerShortcut();
         updateSelectionBar();
         animateContent();
+    }
+
+    private void selectAllCacheFiles() {
+        selected.clear();
+        for (Entry entry : visible) if (entry.appCache && entry.writable) selected.add(entry.key());
+        syncChecks();
+    }
+
+    private void renderTrash() {
+        content.removeAllViews();
+        selected.clear();
+        resultChecks.clear();
+        scanning = false;
+        scanProgress.setVisibility(View.GONE);
+        try {
+            ArrayList<CleanerTrashStore.Record> records = CleanerTrashStore.list(this);
+            long total = 0;
+            for (CleanerTrashStore.Record record : records) total += record.size;
+            status.setText(records.size() + " items in Trash · " + humanBytes(total));
+            content.addView(panel("Trash & undo", "Items are kept inside Shorts Browser until restored or permanently removed. Retained files still use device storage. Media on Android 11+ uses Android's own Trash."));
+            if (!records.isEmpty()) {
+                TextView empty = button("Empty Trash permanently");
+                empty.setBackground(touchBackground(SURFACE, 13));
+                empty.setTextColor(Color.rgb(243, 162, 124));
+                empty.setOnClickListener(v -> new AlertDialog.Builder(this)
+                        .setTitle("Empty Storage Cleaner Trash?")
+                        .setMessage("This permanently removes all retained undo copies. These files may not be recoverable after emptying. It cannot be undone.")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Empty Trash", (dialog, which) -> emptyTrashAsync()).show());
+                LinearLayout.LayoutParams emptyLp = new LinearLayout.LayoutParams(-1, dp(47));
+                emptyLp.topMargin = dp(10);
+                content.addView(empty, emptyLp);
+            }
+            if (records.isEmpty()) {
+                content.addView(panel("Trash is empty", "Files you move to in-app Trash will appear here with a Restore option."));
+            } else {
+                for (CleanerTrashStore.Record record : records) addTrashRecord(record);
+            }
+        } catch (Exception error) {
+            status.setText("Trash unavailable");
+            content.addView(panel("Could not read Trash", "Your original files are not changed. Check free storage and reopen this page."));
+        }
+        updateSelectionBar();
+        animateContent();
+    }
+
+    private void addTrashRecord(CleanerTrashStore.Record record) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(12), dp(10), dp(12), dp(10));
+        card.setBackground(shape(SURFACE, 12));
+        TextView name = text(record.name, 13, TEXT, true);
+        name.setMaxLines(2);
+        name.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        card.addView(name);
+        card.addView(text((record.directory ? "Empty folder" : humanBytes(record.size)) + " · " + record.mime,
+                10, MUTED, false));
+        LinearLayout actions = new LinearLayout(this);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView restore = button("Restore");
+        restore.setOnClickListener(v -> { feedback(v); restoreTrashAsync(record); });
+        actions.addView(restore, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView remove = button("Delete forever");
+        remove.setBackground(touchBackground(SURFACE, 12));
+        remove.setTextColor(Color.rgb(243, 162, 124));
+        remove.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Delete this Trash item forever?")
+                .setMessage("The retained copy will be permanently deleted.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete forever", (dialog, which) -> deleteTrashAsync(record)).show());
+        LinearLayout.LayoutParams removeLp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        removeLp.leftMargin = dp(8);
+        actions.addView(remove, removeLp);
+        LinearLayout.LayoutParams actionsLp = new LinearLayout.LayoutParams(-1, -2);
+        actionsLp.topMargin = dp(9);
+        card.addView(actions, actionsLp);
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, -2);
+        cardLp.topMargin = dp(7);
+        content.addView(card, cardLp);
+    }
+
+    private void restoreTrashAsync(CleanerTrashStore.Record record) {
+        if (scanning) return;
+        int generation = ++scanGeneration;
+        scanning = true;
+        status.setText("Restoring " + record.name + "…");
+        scanProgress.setVisibility(View.VISIBLE);
+        activeScanTask = worker.submit(() -> {
+            String destination = null;
+            Exception failure = null;
+            try { destination = CleanerTrashStore.restore(this, record); }
+            catch (Exception error) { failure = error; }
+            final String where = destination;
+            final Exception problem = failure;
+            main.post(() -> {
+                if (destroyed || generation != scanGeneration) return;
+                scanning = false;
+                activeScanTask = null;
+                scanProgress.setVisibility(View.GONE);
+                if (problem == null) toast("Restored to " + where + ".");
+                else toast(problem.getMessage() == null ? "Could not restore this Trash item." : problem.getMessage());
+                renderTrash();
+            });
+        });
+    }
+
+    private void deleteTrashAsync(CleanerTrashStore.Record record) {
+        if (scanning) return;
+        int generation = ++scanGeneration;
+        scanning = true;
+        status.setText("Deleting Trash item…");
+        scanProgress.setVisibility(View.VISIBLE);
+        activeScanTask = worker.submit(() -> {
+            boolean removed = false;
+            Exception failure = null;
+            try { removed = CleanerTrashStore.removePermanently(this, record.id); }
+            catch (Exception error) { failure = error; }
+            final boolean result = removed;
+            final Exception problem = failure;
+            main.post(() -> {
+                if (destroyed || generation != scanGeneration) return;
+                scanning = false;
+                activeScanTask = null;
+                scanProgress.setVisibility(View.GONE);
+                toast(problem != null ? "Trash item could not be removed." : result ? "Trash item permanently removed." : "Trash item could not be removed.");
+                renderTrash();
+            });
+        });
+    }
+
+    private void emptyTrashAsync() {
+        if (scanning) return;
+        int generation = ++scanGeneration;
+        scanning = true;
+        status.setText("Emptying Trash…");
+        scanProgress.setVisibility(View.VISIBLE);
+        activeScanTask = worker.submit(() -> {
+            int count = 0;
+            Exception failure = null;
+            try { count = CleanerTrashStore.empty(this); } catch (Exception error) { failure = error; }
+            final int removed = count;
+            final Exception problem = failure;
+            main.post(() -> {
+                if (destroyed || generation != scanGeneration) return;
+                scanning = false;
+                activeScanTask = null;
+                scanProgress.setVisibility(View.GONE);
+                toast(problem == null ? removed + " Trash items permanently removed." : "Some Trash items could not be removed.");
+                renderTrash();
+            });
+        });
     }
 
     private void addResult(Entry entry) {
@@ -957,8 +1455,10 @@ public final class StorageCleanerActivity extends Activity {
         LinearLayout.LayoutParams operationLp = new LinearLayout.LayoutParams(-1, -2);
         operationLp.topMargin = dp(15);
         review.addView(operationHeading, operationLp);
-        TextView operationText = text(useAndroidTrash ? "Move to Android Trash" : "Permanently delete files", 14,
-                useAndroidTrash ? GOLD : Color.rgb(243, 162, 124), true);
+        boolean useInAppTrash = !isMediaMode() && !isAppCacheMode();
+        TextView operationText = text(useAndroidTrash ? "Move to Android Trash" :
+                        (useInAppTrash ? "Move to in-app Trash · undo available" : "Clear selected app cache"), 14,
+                (useAndroidTrash || useInAppTrash) ? GOLD : Color.rgb(243, 162, 124), true);
         operationText.setPadding(dp(12), dp(11), dp(12), dp(11));
         operationText.setBackground(shape(SURFACE, 11));
         LinearLayout.LayoutParams operationBox = new LinearLayout.LayoutParams(-1, -2);
@@ -1003,7 +1503,8 @@ public final class StorageCleanerActivity extends Activity {
         review.addView(selectedScroll, new LinearLayout.LayoutParams(-1, dp(165)));
         String warning = useAndroidTrash ?
                 "Android will request approval. Where supported, recover items later from your Files or Gallery Trash." :
-                "These files may not be recoverable. Check the names and keep backups of anything important.";
+                (useInAppTrash ? "A recoverable copy is saved before the original is removed. This requires enough free space and Trash copies keep using storage until restored or emptied." :
+                "Selected files are app-generated cache and will be permanently cleared. These files may not be recoverable. The app may recreate them later.");
         TextView note = text(warning, 11, MUTED, false);
         note.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -1013,7 +1514,8 @@ public final class StorageCleanerActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Review " + chosen.size() + " files")
                 .setView(review)
                 .setNegativeButton("Cancel", null)
-                .setPositiveButton(useAndroidTrash ? "Continue to Android" : "Delete selected", (d, w) -> {
+                .setPositiveButton(useAndroidTrash ? "Continue to Android" :
+                        (useInAppTrash ? "Move to Trash" : "Clear cache"), (d, w) -> {
                     if (useAndroidTrash) requestMediaTrash(chosen);
                     else deleteChosenFolderFiles(chosen);
                 }).show();
@@ -1044,66 +1546,137 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void deleteChosenFolderFiles(List<Entry> chosen) {
+        cancelActiveScan();
         final int generation = ++scanGeneration;
         final Uri approvedFolder = folderUri;
         final ArrayList<Uri> approvedPicked = new ArrayList<>(pickedUris);
+        final boolean clearCache = isAppCacheMode();
         scanning = true;
-        status.setText("Deleting approved files…");
+        status.setText(clearCache ? "Clearing selected cache…" : "Saving undo copies and moving selected files to Trash…");
+        scanProgress.setVisibility(View.VISIBLE);
         updateSelectionBar();
-        worker.execute(() -> {
-            int deleted = 0;
+        activeScanTask = worker.submit(() -> {
+            int movedToTrash = 0;
+            int clearedCache = 0;
             int changed = 0;
+            int failed = 0;
             for (Entry item : chosen) {
                 if (Thread.currentThread().isInterrupted()) break;
-                if (item.mediaStore || !item.writable) continue;
+                if (item.mediaStore || !item.writable) { failed++; continue; }
+                CleanerTrashStore.Record backup = null;
                 try {
+                    if (item.appCache) {
+                        File file = item.uri == null || item.uri.getPath() == null ? null : new File(item.uri.getPath());
+                        if (!isInsideAppCache(file) || !file.isFile() || !file.canWrite()) { changed++; continue; }
+                        if (file.length() != item.size) { changed++; continue; }
+                        if (file.delete()) clearedCache++;
+                        else failed++;
+                        continue;
+                    }
                     if (item.downloadId >= 0) {
                         DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                        // Revalidate the exact content before removing a downloaded archive.
-                        // A file that changed after scanning is kept even if it shares the URI.
-                        if (item.duplicateDigest != null
-                                && !item.duplicateDigest.equals(contentDigest(item.uri))) {
-                            changed++;
-                            continue;
+                        if (item.duplicateDigest != null && !item.duplicateDigest.equals(contentDigest(item.uri))) {
+                            changed++; continue;
                         }
                         long currentSize = manager == null ? 0 : queryDownloadedSize(manager, item.downloadId);
-                        if (item.size > 0 && currentSize > 0 && currentSize != item.size) {
-                            changed++;
-                            continue;
-                        }
-                        if (manager != null && manager.remove(item.downloadId) > 0) {
+                        if (item.size > 0 && currentSize > 0 && currentSize != item.size) { changed++; continue; }
+                        if (manager == null) { failed++; continue; }
+                        InputStream input = getContentResolver().openInputStream(item.uri);
+                        backup = CleanerTrashStore.archive(this, item.title, item.mimeType, item.size,
+                                null, null, false, input);
+                        if (manager.remove(item.downloadId) > 0) {
                             DownloadStore.remove(this, item.downloadId);
-                            deleted++;
+                            movedToTrash++;
+                        } else {
+                            CleanerTrashStore.removePermanently(this, backup.id);
+                            failed++;
                         }
                     } else {
-                        // The approved folder and scanned file must still match before deletion.
                         if ((approvedFolder == null || !approvedFolder.equals(folderUri))
                                 && !approvedPicked.contains(item.uri)) { changed++; continue; }
-                        DocumentFile current = DocumentFile.fromSingleUri(this, item.uri);
-                        if (current == null || !current.exists() || !current.isFile() || !current.canWrite()) {
-                            changed++; continue;
+                        if (item.directory) {
+                            if (item.trashTreeUri == null || item.trashParentDocumentId == null
+                                    || !isDocumentFolderEmpty(item.trashTreeUri, item.uri)) { changed++; continue; }
+                            backup = CleanerTrashStore.archive(this, item.title,
+                                    DocumentsContract.Document.MIME_TYPE_DIR, 0L,
+                                    item.trashTreeUri, item.trashParentDocumentId, true, null);
+                            boolean deleted = DocumentsContract.deleteDocument(getContentResolver(), item.uri);
+                            if (deleted) movedToTrash++;
+                            else { CleanerTrashStore.removePermanently(this, backup.id); failed++; }
+                        } else {
+                            DocumentFile current = DocumentFile.fromSingleUri(this, item.uri);
+                            if (current == null || !current.exists() || !current.isFile() || !current.canWrite()) {
+                                changed++; continue;
+                            }
+                            long actualSize = current.length();
+                            if (item.sizeKnown && actualSize != item.size) { changed++; continue; }
+                            if ((!item.sizeKnown && item.duplicateDigest == null)
+                                    || (item.duplicateDigest != null && !item.duplicateDigest.equals(contentDigest(item.uri)))) {
+                                changed++; continue;
+                            }
+                            InputStream input = getContentResolver().openInputStream(item.uri);
+                            backup = CleanerTrashStore.archive(this, item.title, item.mimeType, actualSize,
+                                    item.trashTreeUri, item.trashParentDocumentId, false, input);
+                            boolean deleted = DocumentsContract.deleteDocument(getContentResolver(), item.uri);
+                            if (deleted) movedToTrash++;
+                            else { CleanerTrashStore.removePermanently(this, backup.id); failed++; }
                         }
-                        long actualSize = current.length();
-                        if (actualSize > 0 && actualSize != item.size) { changed++; continue; }
-                        if (item.duplicateDigest != null
-                                && !item.duplicateDigest.equals(contentDigest(item.uri))) {
-                            changed++; continue;
-                        }
-                        if (android.provider.DocumentsContract.deleteDocument(getContentResolver(), item.uri)) deleted++;
                     }
-                } catch (Exception ignored) { /* Unsupported or revoked document provider. */ }
+                } catch (Exception error) {
+                    if (backup != null) {
+                        try { CleanerTrashStore.removePermanently(this, backup.id); } catch (Exception ignored) { }
+                    }
+                    failed++;
+                }
             }
-            final int done = deleted;
+            final int trashed = movedToTrash;
+            final int cacheCleared = clearedCache;
             final int skipped = changed;
+            final int errors = failed;
             main.post(() -> {
                 if (destroyed || generation != scanGeneration) return;
                 scanning = false;
+                activeScanTask = null;
+                scanProgress.setVisibility(View.GONE);
                 selected.clear();
-                toast(done + " of " + chosen.size() + " selected files removed."
-                        + (skipped > 0 ? " " + skipped + " changed or inaccessible files were kept." : ""));
-                startScan(folderUri);
+                String message = clearCache
+                        ? cacheCleared + " cache files cleared."
+                        : trashed + " files moved to in-app Trash.";
+                if (skipped > 0) message += " " + skipped + " changed or inaccessible files were kept.";
+                if (errors > 0) message += " " + errors + " files could not be moved.";
+                toast(message);
+                if (clearCache) startScan(null); else startScan(folderUri);
             });
         });
+    }
+
+    private boolean isInsideAppCache(File file) {
+        if (file == null) return false;
+        try {
+            String target = file.getCanonicalPath();
+            File internal = getCacheDir();
+            if (internal != null) {
+                String root = internal.getCanonicalPath();
+                if (target.startsWith(root + File.separator)) return true;
+            }
+            File external = getExternalCacheDir();
+            if (external != null) {
+                String root = external.getCanonicalPath();
+                if (target.startsWith(root + File.separator)) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private boolean isDocumentFolderEmpty(Uri tree, Uri documentUri) {
+        try {
+            String id = DocumentsContract.getDocumentId(documentUri);
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
+            try (Cursor cursor = getContentResolver().query(childrenUri,
+                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                return cursor != null && !cursor.moveToFirst();
+            }
+        } catch (Exception error) { return false; }
     }
 
     private TextView button(String name) {
@@ -1186,6 +1759,8 @@ public final class StorageCleanerActivity extends Activity {
     @Override protected void onDestroy() {
         destroyed = true;
         scanGeneration++;
+        main.removeCallbacks(scanTicker);
+        if (activeScanTask != null) activeScanTask.cancel(true);
         worker.shutdownNow();
         super.onDestroy();
     }
