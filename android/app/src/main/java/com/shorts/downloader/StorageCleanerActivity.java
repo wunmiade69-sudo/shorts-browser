@@ -13,7 +13,6 @@ import android.view.HapticFeedbackConstants;
 import android.widget.ProgressBar;
 import android.widget.ImageView;
 import android.graphics.drawable.RippleDrawable;
-import android.widget.GridLayout;
 import android.database.Cursor;
 import android.provider.OpenableColumns;
 import android.content.ClipData;
@@ -93,11 +92,24 @@ public final class StorageCleanerActivity extends Activity {
     private boolean destroyed;
     private LinearLayout content;
     private TextView status;
+    private TextView modePicker;
+    private TextView screenTitle;
+    private TextView screenSubtitle;
+    private TextView backButton;
+    private TextView helpButton;
+    private View storageOverviewView;
+    private LinearLayout scanRowView;
+    private LinearLayout bottomDock;
+    private boolean showingHelp;
+    private boolean helpWasScanning;
+    private boolean helpWasResults;
+    private boolean helpWasTrash;
+    private boolean hasRenderedResults;
+    private final Set<String> helpSelectedKeys = new HashSet<>();
     private TextView summary;
     private TextView action;
     private final ArrayList<CheckBox> resultChecks = new ArrayList<>();
     private boolean syncingChecks;
-    private GridLayout chips;
     private ProgressBar scanProgress;
     private volatile int scannedCount;
 
@@ -173,43 +185,54 @@ public final class StorageCleanerActivity extends Activity {
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = text("‹", 30, TEXT, true);
-        back.setContentDescription("Back to library");
-        back.setGravity(Gravity.CENTER);
-        back.setOnClickListener(v -> { feedback(v); finish(); });
-        top.addView(back, new LinearLayout.LayoutParams(dp(46), dp(50)));
+        backButton = text("‹", 30, TEXT, true);
+        backButton.setContentDescription("Back to library");
+        backButton.setGravity(Gravity.CENTER);
+        backButton.setOnClickListener(v -> {
+            feedback(v);
+            if (showingHelp) closeHelp(); else finish();
+        });
+        top.addView(backButton, new LinearLayout.LayoutParams(dp(46), dp(50)));
         LinearLayout heads = new LinearLayout(this);
         heads.setOrientation(LinearLayout.VERTICAL);
-        heads.addView(text("Storage Cleaner", 20, TEXT, true));
-        heads.addView(text("Find duplicates and free up space", 11, MUTED, false));
+        screenTitle = text("Storage Cleaner", 20, TEXT, true);
+        screenSubtitle = text("Find duplicates and free up space", 11, MUTED, false);
+        heads.addView(screenTitle);
+        heads.addView(screenSubtitle);
         top.addView(heads, new LinearLayout.LayoutParams(0, -2, 1f));
-        screen.addView(top, new LinearLayout.LayoutParams(-1, dp(68)));
-        // Storage overview uses filesystem totals only; it never needs broad storage access.
-        TextView storage = text(storageOverview(), 12, TEXT, false);
-        storage.setPadding(dp(14), dp(12), dp(14), dp(12));
-        storage.setBackground(shape(SURFACE, 14));
-        LinearLayout.LayoutParams storageLp = new LinearLayout.LayoutParams(-1, -2);
-        storageLp.bottomMargin = dp(11);
-        screen.addView(storage, storageLp);
+        helpButton = text("Help", 12, GOLD, true);
+        helpButton.setGravity(Gravity.CENTER);
+        helpButton.setPadding(dp(12), 0, dp(12), 0);
+        helpButton.setBackground(touchBackground(SURFACE, 12));
+        helpButton.setOnClickListener(v -> { feedback(v); if (showingHelp) closeHelp(); else openHelp(); });
+        top.addView(helpButton, new LinearLayout.LayoutParams(-2, dp(40)));
+        screen.addView(top, new LinearLayout.LayoutParams(-1, dp(62)));
 
-        // Two or three compact columns, sized in dp for narrow and large displays.
-        chips = new GridLayout(this);
-        int usableDp = Math.round(getResources().getDisplayMetrics().widthPixels /
-                getResources().getDisplayMetrics().density);
-        chips.setColumnCount(usableDp >= 600 ? 3 : 2);
-        screen.addView(chips, new LinearLayout.LayoutParams(-1, -2));
+        // Storage overview uses filesystem totals only; it never needs broad storage access.
+        TextView storage = text(storageOverview(), 11, MUTED, false);
+        storage.setPadding(dp(4), dp(4), dp(4), dp(7));
+        storageOverviewView = storage;
+        screen.addView(storage, new LinearLayout.LayoutParams(-1, -2));
+
+        // A single compact selector replaces the crowded grid of nine mode chips.
+        modePicker = text("", 13, TEXT, true);
+        modePicker.setGravity(Gravity.CENTER_VERTICAL);
+        modePicker.setPadding(dp(14), 0, dp(14), 0);
+        modePicker.setMinHeight(dp(46));
+        modePicker.setBackground(touchBackground(SURFACE, 13));
+        screen.addView(modePicker, new LinearLayout.LayoutParams(-1, dp(46)));
         rebuildChips();
 
-        LinearLayout scanRow = new LinearLayout(this);
-        scanRow.setGravity(Gravity.CENTER_VERTICAL);
-        status = text("", 13, MUTED, false);
-        status.setPadding(dp(4), dp(11), dp(4), dp(11));
-        scanRow.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
+        scanRowView = new LinearLayout(this);
+        scanRowView.setGravity(Gravity.CENTER_VERTICAL);
+        status = text("", 12, MUTED, false);
+        status.setPadding(dp(4), dp(7), dp(4), dp(7));
+        scanRowView.addView(status, new LinearLayout.LayoutParams(0, -2, 1f));
         scanProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleSmall);
         scanProgress.setIndeterminateTintList(ColorStateList.valueOf(GOLD));
         scanProgress.setVisibility(View.GONE);
-        scanRow.addView(scanProgress, new LinearLayout.LayoutParams(dp(34), dp(34)));
-        screen.addView(scanRow, new LinearLayout.LayoutParams(-1, dp(51)));
+        scanRowView.addView(scanProgress, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        screen.addView(scanRowView, new LinearLayout.LayoutParams(-1, dp(40)));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -219,20 +242,20 @@ public final class StorageCleanerActivity extends Activity {
         scroll.addView(content);
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        LinearLayout dock = new LinearLayout(this);
-        dock.setOrientation(LinearLayout.VERTICAL);
-        dock.setPadding(dp(10), dp(9), dp(10), dp(6));
-        dock.setBackground(shape(SURFACE, 17));
+        bottomDock = new LinearLayout(this);
+        bottomDock.setOrientation(LinearLayout.VERTICAL);
+        bottomDock.setPadding(dp(10), dp(9), dp(10), dp(6));
+        bottomDock.setBackground(shape(SURFACE, 17));
         summary = text("Nothing selected", 12, MUTED, false);
         summary.setGravity(Gravity.CENTER_VERTICAL);
-        dock.addView(summary, new LinearLayout.LayoutParams(-1, dp(31)));
+        bottomDock.addView(summary, new LinearLayout.LayoutParams(-1, dp(31)));
         action = text("Select files to review", 15, Color.rgb(17, 20, 26), true);
         action.setGravity(Gravity.CENTER);
         action.setBackground(touchBackground(GOLD, 14));
         action.setMinHeight(dp(48));
         action.setOnClickListener(v -> { feedback(v); confirmSelection(); });
-        dock.addView(action, new LinearLayout.LayoutParams(-1, dp(50)));
-        screen.addView(dock, new LinearLayout.LayoutParams(-1, -2));
+        bottomDock.addView(action, new LinearLayout.LayoutParams(-1, dp(50)));
+        screen.addView(bottomDock, new LinearLayout.LayoutParams(-1, -2));
         updateSelectionBar();
     }
 
@@ -263,24 +286,20 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void rebuildChips() {
-        chips.removeAllViews();
-        int columns = chips.getColumnCount();
-        int widthPx = getResources().getDisplayMetrics().widthPixels - dp(30);
-        int width = Math.max(dp(105), widthPx / columns - dp(6));
-        for (String name : choices) {
-            boolean active = name.equals(mode);
-            TextView chip = text(modeLabel(name), 13, active ? BG : TEXT, active);
-            chip.setGravity(Gravity.CENTER);
-            chip.setMinHeight(dp(48));
-            chip.setContentDescription(modeLabel(name) + (active ? ", selected" : ", show files"));
-            chip.setBackground(touchBackground(active ? GOLD : SURFACE, 14));
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = width;
-            lp.height = dp(48);
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-            chips.addView(chip, lp);
-            chip.setOnClickListener(v -> { feedback(v); changeMode(name); });
-        }
+        if (modePicker == null) return;
+        modePicker.setText("Scan type  ·  " + modeLabel(mode) + "   ▾");
+        modePicker.setContentDescription("Scan type: " + modeLabel(mode) + ". Tap to choose another type.");
+        modePicker.setOnClickListener(v -> {
+            if (showingHelp) return;
+            feedback(v);
+            String[] labels = new String[choices.length];
+            for (int i = 0; i < choices.length; i++) labels[i] = modeLabel(choices[i]);
+            new AlertDialog.Builder(this)
+                    .setTitle("Choose what to scan")
+                    .setItems(labels, (dialog, which) -> changeMode(choices[which]))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
     }
 
     private void cancelActiveScan() {
@@ -313,40 +332,22 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void renderIntro() {
+        hasRenderedResults = false;
         content.removeAllViews();
         boolean media = isMediaMode();
         status.setText(modeLabel(mode) + " · ready");
         String heading;
-        String description;
-        if ("Video copies".equals(mode)) {
-            heading = "Find duplicate videos";
-            description = "Check the videos you've allowed Shorts Browser to access.";
-        } else if ("Music copies".equals(mode)) {
-            heading = "Find duplicate music";
-            description = "Find songs that are identical, even if they have different names.";
-        } else if ("File copies".equals(mode)) {
-            heading = "Find duplicate files";
-            description = "Scan a selected folder and its subfolders. Only byte-for-byte matching files appear here. Use All files to browse every accessible file.";
-        } else if ("ZIP copies".equals(mode)) {
-            heading = "ZIP archives";
-            description = "See ZIPs downloaded through Shorts Browser and scan a selected folder for ZIPs from other apps. Exact duplicate ZIPs are marked.";
-        } else if ("Junk review".equals(mode)) {
-            heading = "Junk review";
-            description = "Review temporary files, partial downloads, zero-byte files, leftover APK installers, logs and cache-like files. Empty folders are included when accessible. Nothing is removed automatically.";
-        } else if ("App cache".equals(mode)) {
-            heading = "Clear app cache";
-            description = "Review cache files stored by Shorts Browser only. They can be regenerated by the app. Browser downloads, vault files and personal documents are not included.";
-        } else if ("Trash & undo".equals(mode)) {
-            heading = "Trash & undo";
-            description = "Restore items previously removed by Storage Cleaner, or permanently remove them when you are certain.";
-        } else if ("Large files".equals(mode)) {
-            heading = "Review large files";
-            description = "Choose a folder. Files larger than 50 MB appear first, sorted by size.";
-        } else {
-            heading = "Browse all accessible files";
-            description = "Choose a folder to scan its files and subfolders, whether or not they are duplicates. Nothing is deleted automatically.";
-        }
-        content.addView(panel(heading, description));
+        if ("Video copies".equals(mode)) heading = "Find duplicate videos";
+        else if ("Music copies".equals(mode)) heading = "Find duplicate music";
+        else if ("File copies".equals(mode)) heading = "Find duplicate files";
+        else if ("ZIP copies".equals(mode)) heading = "ZIP archives";
+        else if ("Junk review".equals(mode)) heading = "Junk review";
+        else if ("App cache".equals(mode)) heading = "Clear app cache";
+        else if ("Trash & undo".equals(mode)) heading = "Trash & undo";
+        else if ("Large files".equals(mode)) heading = "Review large files";
+        else heading = "Browse all accessible files";
+        // Keep the working screen compact; detailed explanations live in Storage Cleaner Help.
+        content.addView(text(heading, 18, TEXT, true));
         TextView start = button(media ? "Scan " + modeLabel(mode).toLowerCase(Locale.ROOT) :
                 ("ZIP copies".equals(mode) ? "Scan accessible ZIPs" :
                         ("App cache".equals(mode) ? "Scan app cache" :
@@ -368,6 +369,79 @@ public final class StorageCleanerActivity extends Activity {
         if ("ZIP copies".equals(mode)) addZipFolderShortcut();
         else if (!media && !isDuplicateMode()) addFilePickerShortcut();
         updateSelectionBar();
+    }
+
+    /** Open a focused in-app help page without leaving Storage Cleaner. */
+    private void openHelp() {
+        if (showingHelp) return;
+        helpWasScanning = scanning;
+        helpWasResults = hasRenderedResults;
+        helpWasTrash = "Trash & undo".equals(mode);
+        helpSelectedKeys.clear();
+        helpSelectedKeys.addAll(selected);
+        if (scanning) {
+            scanGeneration++;
+            cancelActiveScan();
+            scanning = false;
+            scanProgress.setVisibility(View.GONE);
+        }
+        showingHelp = true;
+        screenTitle.setText("Storage Cleaner Help");
+        screenSubtitle.setText("How scans, review and undo work");
+        backButton.setContentDescription("Back to Storage Cleaner");
+        helpButton.setText("Done");
+        storageOverviewView.setVisibility(View.GONE);
+        modePicker.setVisibility(View.GONE);
+        scanRowView.setVisibility(View.GONE);
+        bottomDock.setVisibility(View.GONE);
+        content.removeAllViews();
+        content.addView(panel("Choose a scan", "Use the scan type menu on the main page. Only files and folders Android lets the app access can be checked."));
+        addHelpSection("Video and Music copies", "Find matching videos or songs in the media Android has allowed the app to access. Some media may require permission first.");
+        addHelpSection("File copies", "Find byte-for-byte identical files inside a folder you grant. Matching files may have different names.");
+        addHelpSection("ZIP duplicates", "This is the default scan and starts automatically when Storage Cleaner opens. It checks successful ZIP downloads made by Shorts Browser and any folder already granted. Use Include another folder to add ZIPs from elsewhere.");
+        addHelpSection("Junk review", "Reviews likely temporary files, partial downloads, zero-byte files, leftover installers, logs, cache-like files and accessible empty folders. These are only candidates; check each item before removing it.");
+        addHelpSection("App cache", "Reviews Shorts Browser's own cache only. Cache can usually be regenerated. Downloads, Private Vault files and personal documents are not included.");
+        addHelpSection("Large files and All files", "Large files lists files over 50 MB. All files lets you browse accessible files even when they are not duplicates. Both need a folder or selected files.");
+        addHelpSection("Trash & undo", "Items moved to Storage Cleaner Trash can be restored. In-app undo copies expire after 30 days and continue using device storage until restored or deleted. Media on Android 11 and newer may use Android's own Trash.");
+        addHelpSection("Before removing anything", "Nothing is deleted automatically. Review the names and sizes, then confirm the action. Select duplicates keeps one matching copy unselected. Some locations cannot be changed by Android or may be read-only.");
+        addHelpSection("Scan limits and privacy", "Folder scans stop at 3,000 items or 10 folder levels to keep the app responsive. Choose a smaller folder if a limit warning appears. Storage Cleaner does not request all-files access or root access.");
+        animateContent();
+    }
+
+    private void addHelpSection(String title, String copy) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(9);
+        content.addView(panel(title, copy), lp);
+    }
+
+    private void closeHelp() {
+        if (!showingHelp) return;
+        showingHelp = false;
+        screenTitle.setText("Storage Cleaner");
+        screenSubtitle.setText("Find duplicates and free up space");
+        backButton.setContentDescription("Back to library");
+        helpButton.setText("Help");
+        storageOverviewView.setVisibility(View.VISIBLE);
+        modePicker.setVisibility(View.VISIBLE);
+        scanRowView.setVisibility(View.VISIBLE);
+        bottomDock.setVisibility(View.VISIBLE);
+        if (helpWasScanning) {
+            if (isMediaMode()) checkMediaAccessAndScan();
+            else startScan(folderUri);
+        } else if (helpWasTrash) {
+            renderTrash();
+        } else if (helpWasResults) {
+            renderResults();
+            for (Entry entry : visible) {
+                if (helpSelectedKeys.contains(entry.key())) selected.add(entry.key());
+            }
+            syncChecks();
+            updateSelectionBar();
+        } else {
+            renderIntro();
+        }
+        helpSelectedKeys.clear();
+        animateContent();
     }
 
     private boolean isMediaMode() { return "Video copies".equals(mode) || "Music copies".equals(mode); }
@@ -1052,6 +1126,7 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void renderResults() {
+        hasRenderedResults = true;
         content.removeAllViews();
         selected.clear();
         resultChecks.clear();
@@ -1084,25 +1159,9 @@ public final class StorageCleanerActivity extends Activity {
             }
             content.addView(panel(heading, help));
         } else {
-            if (!isMediaMode()) {
-                String scopeDescription;
-                if (isDuplicateMode()) {
-                    scopeDescription = "Showing " + visible.size() + " verified duplicate copies from "
-                            + ("ZIP copies".equals(mode)
-                            ? (folderUri == null ? "Shorts Browser downloads and previously accessible items" : "Shorts Browser downloads and your saved folder grant")
-                            : "the folder and/or individual documents you selected")
-                            + ". Android does not allow silent access to every phone folder.";
-                } else if (isAppCacheMode()) {
-                    scopeDescription = "Showing only files in Shorts Browser's own cache folders. Cache may be regenerated; downloads and personal files are excluded.";
-                } else {
-                    scopeDescription = "Showing files matching this review category from the folder and/or individual documents you selected. Check each item before moving it to Trash.";
-                }
-                content.addView(panel("Scan scope", scopeDescription));
-            }
-            content.addView(panel("Review files", isDuplicateMode() ?
-                    "Extra copies can be selected together. One file per matching group stays unselected." :
-                    (isAppCacheMode() ? "Select cache files to clear. App cache can be regenerated, but this does not remove downloads or private vault content." :
-                    "Select only the files you want to remove. Junk candidates can still be useful files, so review their names first.")));
+            // Explanations about scope, candidate types and safe deletion live in Help.
+            content.addView(text(isDuplicateMode() ? "Verified duplicate copies" :
+                    (isAppCacheMode() ? "App cache files" : "Review files"), 16, TEXT, true));
             LinearLayout bulk = new LinearLayout(this);
             bulk.setGravity(Gravity.CENTER_VERTICAL);
             if (isDuplicateMode()) {
@@ -1153,17 +1212,23 @@ public final class StorageCleanerActivity extends Activity {
     }
 
     private void renderTrash() {
+        hasRenderedResults = false;
         content.removeAllViews();
         selected.clear();
         resultChecks.clear();
         scanning = false;
         scanProgress.setVisibility(View.GONE);
         try {
+            // Undo copies expire after 30 days so they cannot quietly use up storage forever.
+            int expired = 0;
+            try { expired = CleanerTrashStore.purgeOlderThan(this, 30L * 24L * 60L * 60L * 1000L); }
+            catch (Exception ignored) { /* Listing below still works. */ }
             ArrayList<CleanerTrashStore.Record> records = CleanerTrashStore.list(this);
             long total = 0;
             for (CleanerTrashStore.Record record : records) total += record.size;
-            status.setText(records.size() + " items in Trash · " + humanBytes(total));
-            content.addView(panel("Trash & undo", "Items are kept inside Shorts Browser until restored or permanently removed. Retained files still use device storage. Media on Android 11+ uses Android's own Trash."));
+            status.setText(records.size() + " items in Trash · " + humanBytes(total)
+                    + (expired > 0 ? " · " + expired + " expired item" + (expired == 1 ? "" : "s") + " removed" : ""));
+            content.addView(text("Restore items or remove them permanently.", 12, MUTED, false));
             if (!records.isEmpty()) {
                 TextView empty = button("Empty Trash permanently");
                 empty.setBackground(touchBackground(SURFACE, 13));

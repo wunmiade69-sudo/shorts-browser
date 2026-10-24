@@ -16,7 +16,7 @@ class CleanerAndUpdateChecks(unittest.TestCase):
         cls.workflow=(ROOT/'.github/workflows/android.yml').read_text()
 
     def test_cleaner_boxed_responsive_modes(self):
-        for text in ('GridLayout chips','setColumnCount(usableDp >= 600 ? 3 : 2)','touchBackground','modeLabel','setStroke','ScrollView scroll'):
+        for text in ('modePicker = text', 'setItems(labels', 'touchBackground','modeLabel','setStroke','ScrollView scroll', 'openHelp()', 'closeHelp()'):
             self.assertIn(text,self.cleaner)
         self.assertEqual(self.settings.count('id="openUpdates"'),1)
 
@@ -55,7 +55,7 @@ class CleanerAndUpdateChecks(unittest.TestCase):
     def test_min_android_and_version_bump(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         self.assertIn('minSdk 24',gradle)
-        self.assertIn('versionCode 62',gradle)
-        self.assertIn('versionName "9.5.37"',gradle)
+        self.assertIn('versionCode 64',gradle)
+        self.assertIn('versionName "9.5.39"',gradle)
 
 if __name__=='__main__': unittest.main()

@@ -42,6 +42,9 @@ public final class PhotoStudioActivity extends Activity {
     private static final int PICK_IMAGE = 810;
     private static final int SAVE_IMAGE = 811;
     private static final int SAVE_PNG = 812;
+    private static final int SAVE_WEBP = 813;
+    /** Longest side written on export. The on-screen preview is smaller to save memory. */
+    private static final int EXPORT_MAX_SIDE = 4096;
     private static final int MAX_HISTORY_STATES = 30;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ArrayList<View> editingControls = new ArrayList<>();
@@ -61,6 +64,7 @@ public final class PhotoStudioActivity extends Activity {
     private Bitmap original;
     private Bitmap rendered;
     private Uri inputUri;
+    private volatile int sourceWidth, sourceHeight;
     private int rotation;
     private boolean flipped;
     private float cropAspect = 0f; // 0 keeps the source composition; otherwise width / height.
@@ -601,6 +605,7 @@ public final class PhotoStudioActivity extends Activity {
                 BitmapFactory.Options bounds = new BitmapFactory.Options(); bounds.inJustDecodeBounds = true;
                 try (InputStream in = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, bounds); }
                 if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IllegalArgumentException("This image format could not be read.");
+                sourceWidth = bounds.outWidth; sourceHeight = bounds.outHeight;
                 int sample = 1;
                 while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 2200) sample *= 2;
                 BitmapFactory.Options options = new BitmapFactory.Options(); options.inSampleSize = sample;
@@ -821,16 +826,23 @@ public final class PhotoStudioActivity extends Activity {
 
     private void saveCopy() {
         if (rendered == null || busy) { toast("Choose a photo and wait for the preview to finish."); return; }
-        new AlertDialog.Builder(this).setTitle("Save edited photo")
-                .setItems(new String[]{"JPEG · smaller file", "PNG · lossless"}, (dialog, which) -> {
+        final boolean webp = android.os.Build.VERSION.SDK_INT >= 30;
+        String[] choices = webp
+                ? new String[]{"JPEG · smaller file", "PNG · lossless", "WebP · small and sharp"}
+                : new String[]{"JPEG · smaller file", "PNG · lossless"};
+        new AlertDialog.Builder(this).setTitle("Save edited photo (full quality)")
+                .setItems(choices, (dialog, which) -> {
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     if (which == 0) {
                         intent.setType("image/jpeg"); intent.putExtra(Intent.EXTRA_TITLE, "shorts-photo-edited.jpg");
                         startActivityForResult(intent, SAVE_IMAGE);
-                    } else {
+                    } else if (which == 1) {
                         intent.setType("image/png"); intent.putExtra(Intent.EXTRA_TITLE, "shorts-photo-edited.png");
                         startActivityForResult(intent, SAVE_PNG);
+                    } else {
+                        intent.setType("image/webp"); intent.putExtra(Intent.EXTRA_TITLE, "shorts-photo-edited.webp");
+                        startActivityForResult(intent, SAVE_WEBP);
                     }
                 }).show();
     }
@@ -845,23 +857,65 @@ public final class PhotoStudioActivity extends Activity {
             loadImage(uri);
         } else if (request == SAVE_IMAGE) writeImage(uri, Bitmap.CompressFormat.JPEG);
         else if (request == SAVE_PNG) writeImage(uri, Bitmap.CompressFormat.PNG);
+        else if (request == SAVE_WEBP && android.os.Build.VERSION.SDK_INT >= 30)
+            writeImage(uri, Bitmap.CompressFormat.WEBP_LOSSY);
     }
 
     private void writeImage(Uri uri, Bitmap.CompressFormat format) {
-        final Bitmap bitmap = rendered;
-        if (bitmap == null) return;
-        status.setText("Saving edited photo…");
+        final Bitmap previewBitmap = rendered;
+        if (previewBitmap == null || original == null) return;
+        // Capture every edit now; the export re-applies them to a larger decode of the original file.
+        final Uri source = inputUri;
+        final int fullW = sourceWidth, fullH = sourceHeight;
+        final int previewSide = Math.max(original.getWidth(), original.getHeight());
+        final int r = rotation; final boolean f = flipped; final float ca = cropAspect;
+        final float br = brightness, sat = saturation, con = contrast, temp = temperature, vig = vignette;
+        final int frColor = frameColor;
+        final String txt = caption; final String preset = filterPreset;
+        final int textColor = captionColor, textPosition = captionPosition; final boolean usePlate = captionPlate;
+        busy = true;
+        status.setText("Saving edited photo at full quality…");
         worker.execute(() -> {
             String error = null;
-            try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
-                if (out == null) throw new IllegalStateException("Destination is not writable.");
-                int quality = format == Bitmap.CompressFormat.JPEG ? 94 : 100;
-                if (!bitmap.compress(format, quality, out)) throw new IllegalStateException("The image couldn't be encoded.");
+            boolean fullSize = false;
+            Bitmap exportBitmap = previewBitmap;
+            Bitmap full = null;
+            try {
+                // Only worth doing when the original is clearly larger than the preview.
+                if (source != null && Math.max(fullW, fullH) > previewSide * 1.2f) {
+                    Bitmap decoded = null;
+                    try {
+                        int sample = 1;
+                        while (Math.max(fullW / sample, fullH / sample) > EXPORT_MAX_SIDE) sample *= 2;
+                        BitmapFactory.Options options = new BitmapFactory.Options();
+                        options.inSampleSize = sample; options.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                        try (InputStream in = getContentResolver().openInputStream(source)) {
+                            decoded = BitmapFactory.decodeStream(in, null, options);
+                        }
+                        if (decoded != null) {
+                            full = transform(decoded, r, f, ca, br, sat, con, temp, vig, txt, preset, textColor, textPosition, usePlate, frColor);
+                            exportBitmap = full; fullSize = true;
+                        }
+                    } catch (OutOfMemoryError | Exception tooLarge) {
+                        // Not enough memory for the larger image: save the preview-size result instead.
+                        full = null; exportBitmap = previewBitmap; fullSize = false;
+                    } finally {
+                        if (decoded != null && decoded != full && !decoded.isRecycled()) decoded.recycle();
+                    }
+                }
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
+                    if (out == null) throw new IllegalStateException("Destination is not writable.");
+                    int quality = format == Bitmap.CompressFormat.PNG ? 100 : 94;
+                    if (!exportBitmap.compress(format, quality, out)) throw new IllegalStateException("The image couldn't be encoded.");
+                }
             } catch (Exception e) { error = e.getMessage() == null ? "Could not save this image." : e.getMessage(); }
-            final String issue = error;
+            finally { if (full != null && !full.isRecycled()) full.recycle(); }
+            final String issue = error; final boolean wasFull = fullSize;
             runOnUiThread(() -> {
-                String kind = format == Bitmap.CompressFormat.PNG ? "PNG" : "JPEG";
-                status.setText(issue == null ? ("Saved a new " + kind + " copy. Your original remains unchanged.") : issue);
+                busy = false;
+                String kind = format == Bitmap.CompressFormat.PNG ? "PNG" : (format == Bitmap.CompressFormat.JPEG ? "JPEG" : "WebP");
+                String note = wasFull ? " at full quality" : (Math.max(fullW, fullH) > previewSide * 1.2f ? " (reduced size: this phone ran low on memory)" : "");
+                status.setText(issue == null ? ("Saved a new " + kind + " copy" + note + ". Your original remains unchanged.") : issue);
                 toast(issue == null ? (kind + " photo saved.") : issue);
             });
         });

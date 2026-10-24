@@ -25,12 +25,39 @@ public final class VaultPinCrypto {
         return !same && !ascending && !descending;
     }
 
+    private static final byte[] PATTERN_AAD = "shorts-private-vault-pattern-v1".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+    /** A pattern is 6 to 9 distinct grid nodes, each written as the digit '0'..'8'. */
+    public static boolean validPattern(char[] pattern) {
+        if (pattern == null || pattern.length < 6 || pattern.length > 9) return false;
+        boolean[] seen = new boolean[9];
+        for (char node : pattern) {
+            if (node < '0' || node > '8' || seen[node - '0']) return false;
+            seen[node - '0'] = true;
+        }
+        return true;
+    }
+
+    public static byte[] wrapPattern(byte[] master, char[] pattern) throws GeneralSecurityException {
+        if (!validPattern(pattern)) throw new GeneralSecurityException("Pattern must connect 6 to 9 dots");
+        return wrapWith(master, pattern, PATTERN_AAD);
+    }
+
+    public static byte[] unwrapPattern(byte[] record, char[] pattern) throws GeneralSecurityException {
+        if (!validPattern(pattern)) throw new GeneralSecurityException("Invalid pattern or protected key");
+        return unwrapWith(record, pattern, PATTERN_AAD);
+    }
+
     public static byte[] wrap(byte[] master, char[] pin) throws GeneralSecurityException {
         if (!valid(pin)) throw new GeneralSecurityException("PIN must have exactly eight digits");
+        return wrapWith(master, pin, AAD);
+    }
+
+    private static byte[] wrapWith(byte[] master, char[] pin, byte[] aad) throws GeneralSecurityException {
         byte[] salt = new byte[16]; new SecureRandom().nextBytes(salt);
         byte[] derived = derive(pin, salt);
         try {
-            byte[] encrypted = VaultCrypto.encrypt(master, derived, AAD);
+            byte[] encrypted = VaultCrypto.encrypt(master, derived, aad);
             byte[] result = new byte[1 + salt.length + encrypted.length];
             result[0] = 1;
             System.arraycopy(salt, 0, result, 1, 16);
@@ -40,12 +67,17 @@ public final class VaultPinCrypto {
     }
 
     public static byte[] unwrap(byte[] record, char[] pin) throws GeneralSecurityException {
-        if (!valid(pin) || record == null || record.length < 40 || record.length > 200 || record[0] != 1)
+        if (!valid(pin)) throw new GeneralSecurityException("Invalid PIN or protected key");
+        return unwrapWith(record, pin, AAD);
+    }
+
+    private static byte[] unwrapWith(byte[] record, char[] pin, byte[] aad) throws GeneralSecurityException {
+        if (record == null || record.length < 40 || record.length > 200 || record[0] != 1)
             throw new GeneralSecurityException("Invalid PIN or protected key");
         byte[] salt = Arrays.copyOfRange(record, 1, 17);
         byte[] derived = derive(pin, salt);
         try {
-            byte[] master = VaultCrypto.decrypt(Arrays.copyOfRange(record, 17, record.length), derived, AAD);
+            byte[] master = VaultCrypto.decrypt(Arrays.copyOfRange(record, 17, record.length), derived, aad);
             if (master.length != 32) throw new GeneralSecurityException("Incorrect protected key");
             return master;
         } finally { Arrays.fill(derived, (byte) 0); Arrays.fill(salt, (byte) 0); }

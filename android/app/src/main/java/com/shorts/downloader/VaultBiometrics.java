@@ -31,6 +31,10 @@ public final class VaultBiometrics {
     // Android 11+: authenticate with BIOMETRIC_STRONG before using a short-lived
     // Keystore-authorized key. Some devices fail to finish cipher CryptoObjects.
     private static final String TIMED_ALIAS = "shorts_private_vault_fingerprint_v3";
+    // v4 "basic fingerprint": an ordinary Keystore key that is NOT bound to the fingerprint.
+    // The fingerprint prompt gates its use inside the app only. Offered only as an explicit,
+    // clearly labelled fallback for phones whose Keystore cannot do fingerprint-bound keys.
+    private static final String CONVENIENCE_ALIAS = "shorts_private_vault_fingerprint_v4";
 
     public interface Result {
         void approved(Cipher authenticatedCipher);
@@ -65,42 +69,128 @@ public final class VaultBiometrics {
         }
     }
 
+    /** Basic fingerprint needs only a secure lock screen and an enrolled fingerprint (Android 9+). */
+    public static boolean convenienceSupported(Activity activity) {
+        if (Build.VERSION.SDK_INT < 28) return false;
+        try {
+            KeyguardManager guard = (KeyguardManager) activity.getSystemService(Context.KEYGUARD_SERVICE);
+            if (guard == null || !guard.isDeviceSecure()) return false;
+            FingerprintManager fingerprints = (FingerprintManager) activity.getSystemService(Context.FINGERPRINT_SERVICE);
+            return fingerprints != null && fingerprints.isHardwareDetected() && fingerprints.hasEnrolledFingerprints();
+        } catch (Exception failure) {
+            return false;
+        }
+    }
+
+    /** AES-GCM with a plain Keystore key (no user-authentication binding). */
+    public static Cipher prepareConvenience(boolean encrypt, byte[] iv) throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        SecretKey key;
+        if (store.containsAlias(CONVENIENCE_ALIAS)) key = (SecretKey) store.getKey(CONVENIENCE_ALIAS, null);
+        else if (encrypt) {
+            KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            generator.init(new KeyGenParameterSpec.Builder(CONVENIENCE_ALIAS,
+                    KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true)
+                    .build());
+            key = generator.generateKey();
+        } else throw new GeneralSecurityException("Basic fingerprint key unavailable. Set it up again with your PIN.");
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        if (encrypt) cipher.init(Cipher.ENCRYPT_MODE, key);
+        else {
+            if (iv == null || iv.length != 12) throw new GeneralSecurityException("Invalid fingerprint data");
+            cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, iv));
+        }
+        return cipher;
+    }
+
+    /** Fingerprint prompt with no CryptoObject; strong or weak biometrics are accepted. */
+    public static void promptGate(Activity activity, Result result) {
+        if (Build.VERSION.SDK_INT < 28) {
+            result.cancelledOrFailed("Basic fingerprint needs Android 9 or newer.");
+            return;
+        }
+        try {
+            android.hardware.biometrics.BiometricPrompt.Builder builder =
+                    new android.hardware.biometrics.BiometricPrompt.Builder(activity)
+                            .setTitle("Private Vault")
+                            .setSubtitle("Confirm your fingerprint")
+                            .setNegativeButton("Use PIN", activity.getMainExecutor(),
+                                    (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"));
+            if (Build.VERSION.SDK_INT >= 30) {
+                builder.setAllowedAuthenticators(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG
+                                | android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_WEAK);
+            }
+            builder.build().authenticate(new CancellationSignal(), activity.getMainExecutor(),
+                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                        private boolean finished;
+                        @Override public void onAuthenticationSucceeded(
+                                android.hardware.biometrics.BiometricPrompt.AuthenticationResult auth) {
+                            if (finished) return;
+                            finished = true;
+                            result.approved(null);
+                        }
+                        @Override public void onAuthenticationError(int code, CharSequence error) {
+                            if (finished) return;
+                            finished = true;
+                            result.cancelledOrFailed("Fingerprint wasn't confirmed. Use PIN or try again.");
+                        }
+                    });
+        } catch (Exception e) {
+            result.cancelledOrFailed(failureExplanation("Fingerprint prompt", e));
+        }
+    }
+
     public static boolean available(Activity activity) {
         return availabilityIssue(activity) == null;
     }
 
-    /** Checks whether the saved wrapper's actual Keystore alias can still initialize.
-     * A newly enrolled fingerprint can invalidate a key while the wrapper file remains. */
+    /** Cheap check that the saved wrapper still has its Keystore alias. It deliberately does
+     * NOT start a Cipher: an unfinished Keystore operation holds a limited operation slot and
+     * on some phones makes a later real operation fail. A key invalidated by a new fingerprint
+     * is detected when unlocking (see {@link #isInvalidated}) and is then repaired. */
     public static boolean storedKeyUsable(byte[][] record) {
         if (record == null || record.length < 2 || record[0] == null) return false;
-        final boolean timed = record.length == 4;
-        final boolean compatible = record.length == 3;
-        final String alias = timed ? TIMED_ALIAS : (compatible ? COMPAT_ALIAS : ALIAS);
+        final String alias = aliasFor(record.length);
         try {
             KeyStore store = KeyStore.getInstance("AndroidKeyStore");
             store.load(null);
-            if (!store.containsAlias(alias)) return false;
-            SecretKey key = (SecretKey) store.getKey(alias, null);
-            if (key == null) return false;
-            Cipher cipher = Cipher.getInstance(compatible ? "AES/CBC/NoPadding" : "AES/GCM/NoPadding");
-            if (compatible) {
-                if (record[0].length != 16) return false;
-                cipher.init(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(record[0]));
-            } else {
-                if (record[0].length != 12) return false;
-                cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(128, record[0]));
-            }
-            return true;
-        } catch (android.security.keystore.UserNotAuthenticatedException stillRequiresPrompt) {
-            // This is a healthy key waiting for the next user-authentication prompt.
-            return true;
-        } catch (android.security.keystore.KeyPermanentlyInvalidatedException invalidated) {
-            return false;
-        } catch (java.security.InvalidKeyException invalidatedOrUnsupported) {
-            return false;
+            return store.containsAlias(alias) && store.getKey(alias, null) != null;
         } catch (Exception unavailable) {
             return false;
         }
+    }
+
+    /** 2 parts = SVB1 (GCM), 3 = SVB2 (CBC), 4 = SVB3 (timed), 5 = SVB4 (basic fingerprint). */
+    private static String aliasFor(int parts) {
+        if (parts == 5) return CONVENIENCE_ALIAS;
+        if (parts == 4) return TIMED_ALIAS;
+        if (parts == 3) return COMPAT_ALIAS;
+        return ALIAS;
+    }
+
+    public static boolean isInvalidated(Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause())
+            if (t instanceof android.security.keystore.KeyPermanentlyInvalidatedException) return true;
+        return false;
+    }
+
+    /** Full technical detail for the on-screen error, so a real device failure can be diagnosed. */
+    public static String technicalDetail(Throwable failure) {
+        StringBuilder out = new StringBuilder();
+        out.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
+                .append(" · Android ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")");
+        int depth = 0;
+        for (Throwable t = failure; t != null && depth < 4; t = t.getCause(), depth++) {
+            out.append(depth == 0 ? "\nError: " : "\nCaused by: ").append(t.getClass().getSimpleName());
+            String message = t.getMessage();
+            if (message != null && !message.isEmpty()) out.append(" — ").append(safeErrorText(message));
+        }
+        return out.toString();
     }
 
     /** A safe, on-device diagnostic. It never reads or exports biometric templates. */
@@ -268,6 +358,7 @@ public final class VaultBiometrics {
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
         if (store.containsAlias(TIMED_ALIAS)) store.deleteEntry(TIMED_ALIAS);
+        if (store.containsAlias(CONVENIENCE_ALIAS)) store.deleteEntry(CONVENIENCE_ALIAS);
     }
 
     private static void deleteKey(boolean compatible) throws Exception {

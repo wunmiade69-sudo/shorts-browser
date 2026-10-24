@@ -17,7 +17,9 @@ class BiometricFixChecks(unittest.TestCase):
         self.assertIn('store.hasBiometricKey()', self.activity)
 
     def test_failure_is_actionable_and_key_safe(self):
-        self.assertIn('showBiometricFailure("Creating fingerprint key", e)', self.activity)
+        # Failures retry once, then reach showBiometricFailure with the step name.
+        self.assertIn('handleEnrollFailure("Creating fingerprint key", e, retried)', self.activity)
+        self.assertIn('showBiometricFailure(step, cause)', self.activity)
         self.assertIn('failureExplanation("Decrypting vault key", e)', self.activity)
         self.assertIn('Your PIN and private files are still safe', self.biometrics)
         self.assertNotIn('store.resetVault()', self.activity)

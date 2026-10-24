@@ -39,6 +39,8 @@ public final class VideoStudioActivity extends Activity {
     private static final long MAX_PROJECT_BYTES = 1024L * 1024L;
     private static final long MAX_CLIP_MS = 30L * 60L * 1000L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /** Set when the screen closes so a long export stops instead of running unseen. */
+    private volatile boolean exportCancelled;
     private StudioVideoPreview videoView;
     private android.widget.Button playPauseButton;
     private final java.util.LinkedHashMap<String, View> toolPanels = new java.util.LinkedHashMap<>();
@@ -931,7 +933,7 @@ public final class VideoStudioActivity extends Activity {
                 trimSegmentsToFile(sourceVideo, soundtrack, temp, stableSegments, mute);
                 try (FileInputStream in = new FileInputStream(temp); OutputStream out = getContentResolver().openOutputStream(destination, "w")) {
                     if (out == null) throw new IllegalStateException("The save destination is not writable.");
-                    byte[] buffer = new byte[64 * 1024]; int n; while ((n = in.read(buffer)) >= 0) out.write(buffer, 0, n);
+                    byte[] buffer = new byte[64 * 1024]; int n; while ((n = in.read(buffer)) >= 0) { if (exportCancelled) throw new IllegalStateException("Export cancelled."); out.write(buffer, 0, n); }
                 }
             } catch (Exception e) { error = e.getMessage() == null ? "Could not export this video. Try an M4A/AAC soundtrack and a shorter clip." : e.getMessage(); }
             finally { if (temp.exists()) temp.delete(); }
@@ -1019,29 +1021,50 @@ public final class VideoStudioActivity extends Activity {
             for (ClipSegment segment : segments) {
                 long startUs = segment.startMs * 1000L;
                 long endUs = segment.endMs * 1000L;
+                // Video can only start on a keyframe, so the segment's true start is the first
+                // video keyframe at or after the requested time. Audio is aligned to that same
+                // moment, which removes the picture/sound drift a plain offset would cause.
                 extractor.seekTo(startUs, MediaExtractor.SEEK_TO_NEXT_SYNC);
+                long segmentStartUs = -1L;
+                boolean[] trackFinished = new boolean[count];
+                int activeTracks = 0;
+                for (int i = 0; i < count; i++) if (selectedInputTrack[i]) activeTracks++;
+                int finishedTracks = 0;
                 while (true) {
+                    if (exportCancelled) throw new IllegalStateException("Export cancelled.");
                     int track = extractor.getSampleTrackIndex();
                     if (track < 0) break;
                     long pts = extractor.getSampleTime();
-                    if (pts < 0 || pts >= endUs) break;
-                    if (pts < startUs) { if (!extractor.advance()) break; continue; }
+                    if (pts < 0) break;
+                    // Safety stop: never read far past the end if a track is sparse.
+                    if (pts >= endUs + 2_000_000L) break;
+                    if (track < trackFinished.length && !trackFinished[track] && pts >= endUs) {
+                        trackFinished[track] = true;
+                        if (++finishedTracks >= activeTracks) break;
+                    }
+                    boolean skip = pts < startUs || pts >= endUs
+                            || (track < trackFinished.length && trackFinished[track]);
+                    if (!skip && segmentStartUs < 0L) {
+                        if (track == videoInput) segmentStartUs = pts;
+                        else skip = true; // wait for the first video keyframe
+                    }
                     int mapped = track < mapping.length ? mapping[track] : -1;
-                    if (mapped >= 0) {
+                    if (!skip && mapped >= 0) {
                         SampleRead read = readSampleSafely(extractor, buffer);
                         buffer = read.buffer;
                         int size = read.size;
                         if (size > 0) {
                             info.offset = 0; info.size = size;
-                            info.presentationTimeUs = outputBaseUs + (pts - startUs);
+                            info.presentationTimeUs = outputBaseUs + Math.max(0L, pts - segmentStartUs);
                             info.flags = extractor.getSampleFlags();
                             muxer.writeSampleData(mapped, buffer, info); written += size; samples++;
                         }
                     }
                     if (!extractor.advance()) break;
                 }
-                outputBaseUs += segment.lengthMs() * 1000L;
+                outputBaseUs += segmentStartUs >= 0L ? Math.max(0L, endUs - segmentStartUs) : segment.lengthMs() * 1000L;
             }
+            totalDurationUs = outputBaseUs; // the real joined length, used to fit the soundtrack
 
             if (soundtrackExtractor != null && soundtrackOutputTrack >= 0) {
                 MediaFormat soundtrackFormat = soundtrackExtractor.getTrackFormat(soundtrackInputTrack);
@@ -1066,6 +1089,7 @@ public final class VideoStudioActivity extends Activity {
                     soundtrackExtractor.seekTo(0L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
                     long firstAudioPts = -1L;
                     while (true) {
+                        if (exportCancelled) throw new IllegalStateException("Export cancelled.");
                         int track = soundtrackExtractor.getSampleTrackIndex();
                         if (track < 0) break;
                         long pts = soundtrackExtractor.getSampleTime();
@@ -1091,6 +1115,12 @@ public final class VideoStudioActivity extends Activity {
                 } while (soundtrackBaseUs < totalDurationUs);
             }
             if (samples < 2 || written == 0) throw new IllegalArgumentException("No usable frames found in the selected cut(s). Try another start time.");
+            // A failed stop() means the MP4 index was never written: report it, never "success".
+            try { muxer.stop(); muxerStarted = false; }
+            catch (RuntimeException stopFailure) {
+                muxerStarted = false;
+                throw new IllegalStateException("The video could not be finalised. Try a different start or end point.");
+            }
             if (output.length() <= 0) throw new IllegalArgumentException("Android did not produce an MP4 file.");
         } finally {
             if (muxer != null) {
@@ -1142,6 +1172,7 @@ public final class VideoStudioActivity extends Activity {
     @Override protected void onDestroy() {
         uiHandler.removeCallbacks(playbackTicker); uiHandler.removeCallbacks(rangeStopper);
         uiHandler.removeCallbacks(previewFrameWatchdog);
+        exportCancelled = true;
         worker.shutdownNow();
         if (videoView != null) { try { videoView.stopPlayback(); } catch (Exception ignored) { } }
         super.onDestroy();

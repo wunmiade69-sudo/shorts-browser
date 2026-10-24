@@ -32,7 +32,10 @@ class StorageCleanerTests(unittest.TestCase):
         for label in ('Video copies', 'Music copies', 'File copies', 'ZIP copies', 'Junk review', 'App cache', 'Manual', 'Trash & undo'):
             self.assertIn('"'+label+'"', self.activity)
         self.assertIn('ScrollView scroll', self.activity)
-        self.assertIn('GridLayout chips', self.activity)
+        self.assertIn('modePicker = text', self.activity)
+        self.assertIn('setItems(labels', self.activity)
+        self.assertIn('openHelp()', self.activity)
+        self.assertIn('Storage Cleaner Help', self.activity)
 
     def test_duplicate_matching_checks_bytes_and_size(self):
         self.assertIn('Map<Long, ArrayList<Entry>> sameSize', self.activity)
@@ -103,8 +106,8 @@ class StorageCleanerTests(unittest.TestCase):
 
     def test_release_version_and_no_nodejs(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionName "9.5.37"', gradle)
-        self.assertIn('versionCode 62', gradle)
+        self.assertIn('versionName "9.5.39"', gradle)
+        self.assertIn('versionCode 64', gradle)
         self.assertNotIn('nodejs', self.activity.lower())
 
 if __name__ == '__main__':

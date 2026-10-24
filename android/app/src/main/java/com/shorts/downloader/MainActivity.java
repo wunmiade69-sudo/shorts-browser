@@ -104,6 +104,8 @@ public class MainActivity extends Activity {
     private final java.util.Set<WebView> loadingTabs =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final ArrayList<String> tabLabels = new ArrayList<>();
+    /** Last picture of each tab, taken while it was visible. Hidden WebViews cannot be drawn reliably. */
+    private final java.util.WeakHashMap<WebView, Bitmap> tabPreviews = new java.util.WeakHashMap<>();
     private int activeTabIndex = 0;
     private View fullScreenView;
     private WebChromeClient.CustomViewCallback fullScreenCallback;
@@ -873,6 +875,7 @@ public class MainActivity extends Activity {
             WebView closing = webTabs.remove(i);
             tabLabels.remove(i);
             webContainer.removeView(closing);
+            tabPreviews.remove(closing);
             closing.stopLoading(); closing.destroy();
         }
         activeTabIndex = 0;
@@ -936,7 +939,7 @@ public class MainActivity extends Activity {
 
     private void switchToTab(int index) {
         if (index < 0 || index >= webTabs.size()) return;
-        if (webView != null) webView.setVisibility(View.GONE);
+        if (webView != null) { rememberTabPreview(webView); webView.setVisibility(View.GONE); }
         activeTabIndex = index;
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
@@ -993,10 +996,16 @@ public class MainActivity extends Activity {
         scroll.addView(list);
         sheet.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        LinearLayout gridRow = null;
         for (int i = 0; i < webTabs.size(); i++) {
             final int which = i;
             WebView tab = webTabs.get(i);
             Uri uri = safeUri(tab.getUrl());
+            if (i % 2 == 0) {   // two tab cards per row
+                gridRow = new LinearLayout(this);
+                gridRow.setOrientation(LinearLayout.HORIZONTAL);
+                list.addView(gridRow, new LinearLayout.LayoutParams(-1, -2));
+            }
             LinearLayout cardView = new LinearLayout(this);
             cardView.setOrientation(LinearLayout.VERTICAL);
             cardView.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -1005,7 +1014,9 @@ public class MainActivity extends Activity {
             cardView.setBackground(background);
             ImageView preview = new ImageView(this);
             preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            preview.setImageBitmap(captureTabPreview(tab));
+            if (tab == webView) rememberTabPreview(tab);   // the visible tab is captured live
+            Bitmap cachedPreview = tabPreviews.get(tab);
+            preview.setImageBitmap(cachedPreview != null && !cachedPreview.isRecycled() ? cachedPreview : captureTabPreview(tab));
             preview.setBackgroundColor(Color.rgb(13, 16, 22));
             cardView.addView(preview, new LinearLayout.LayoutParams(-1, dp(112)));
             TextView name = sheetText(tabLabels.get(i), 14, ink);
@@ -1033,9 +1044,14 @@ public class MainActivity extends Activity {
             tabActions.addView(closeThis, new LinearLayout.LayoutParams(dp(46), dp(44)));
             cardView.addView(tabActions);
             cardView.setOnClickListener(v -> { dialog.dismiss(); switchToTab(which); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.setMargins(0, 0, 0, dp(10));
-            list.addView(cardView, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            lp.setMargins(i % 2 == 0 ? 0 : dp(5), 0, i % 2 == 0 ? dp(5) : 0, dp(10));
+            gridRow.addView(cardView, lp);
+        }
+        if (gridRow != null && webTabs.size() % 2 == 1) {   // keep a lone last card half width
+            LinearLayout.LayoutParams filler = new LinearLayout.LayoutParams(0, 1, 1f);
+            filler.leftMargin = dp(5);
+            gridRow.addView(new View(this), filler);
         }
 
         LinearLayout footer = new LinearLayout(this);
@@ -1071,8 +1087,18 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Saves a small picture of a visible tab for the tab switcher. */
+    private void rememberTabPreview(WebView tab) {
+        if (tab == null || tab.getWidth() <= 0 || tab.getHeight() <= 0) return;
+        try {
+            Bitmap picture = captureTabPreview(tab);
+            tabPreviews.put(tab, picture);   // the old picture is left to the garbage collector
+        } catch (Throwable ignored) { /* A missing preview just shows a blank card. */ }
+    }
+
     private Bitmap captureTabPreview(WebView tab) {
-        int width = Math.max(dp(180), Math.min(getResources().getDisplayMetrics().widthPixels - dp(56), dp(360)));
+        // Cards are about half the dialog width, so a modest bitmap is enough.
+        int width = Math.max(dp(160), Math.min(getResources().getDisplayMetrics().widthPixels / 2, dp(200)));
         int measuredWidth = tab.getWidth();
         int measuredHeight = tab.getHeight();
         float ratio = (measuredWidth > 0 && measuredHeight > 0) ? (measuredHeight / (float) measuredWidth) : (9f / 16f);
@@ -1103,6 +1129,7 @@ public class MainActivity extends Activity {
         if (webTabs.size() <= 1) { goHome(); toast("Kept the last tab open."); updateTabCountBadge(); return; }
         WebView closing = webTabs.remove(index);
         tabLabels.remove(index);
+        tabPreviews.remove(closing);
         webContainer.removeView(closing);
         closing.stopLoading();
         settingsOpenInTabs.remove(closing);

@@ -187,6 +187,25 @@ final class CleanerTrashStore {
         return removed;
     }
 
+    /** Permanently removes Trash copies older than {@code maxAgeMillis}, judged by when the
+     * copy was saved. Returns how many were removed. Items that cannot be deleted are kept. */
+    static int purgeOlderThan(Context context, long maxAgeMillis) throws IOException {
+        CleanerTrashStore store = new CleanerTrashStore(context);
+        ArrayList<Record> rows = store.readRecords();
+        long cutoff = System.currentTimeMillis() - maxAgeMillis;
+        ArrayList<Record> kept = new ArrayList<>();
+        int removed = 0;
+        for (Record row : rows) {
+            File object = store.objectFile(row.id);
+            long saved = object.exists() ? object.lastModified() : 0L;
+            boolean expired = object.exists() && saved > 0L && saved < cutoff;
+            if (expired && object.delete()) removed++;
+            else kept.add(row);
+        }
+        if (removed > 0) store.writeRecords(kept);
+        return removed;
+    }
+
     private File objectFile(String id) throws IOException {
         if (id == null || !id.matches("[a-fA-F0-9-]{36}")) throw new IOException("Invalid Trash item");
         return new File(objects, id + ".bin");

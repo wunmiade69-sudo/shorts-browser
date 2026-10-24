@@ -370,6 +370,17 @@ public final class VaultStorage {
         atomicWrite(biometricFile, out.toByteArray());
     }
 
+    /** SVB4 stores the "basic fingerprint" AES-GCM wrapper (Keystore key not bound to the fingerprint). */
+    public synchronized void saveBiometricBasic(byte[] iv, byte[] ciphertext) throws Exception {
+        if (iv == null || iv.length != 12 || ciphertext == null || ciphertext.length != 48)
+            throw new GeneralSecurityException("Invalid fingerprint record");
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write(new byte[]{'S','V','B','4'});
+        out.write(iv);
+        out.write(ciphertext);
+        atomicWrite(biometricFile, out.toByteArray());
+    }
+
     /** SVB1 stays readable so earlier vaults do not lose biometric access on upgrade. */
     public byte[][] readBiometric() throws IOException, GeneralSecurityException {
         byte[] data = readBounded(biometricFile, 128);
@@ -383,6 +394,10 @@ public final class VaultStorage {
             // the two legacy array shapes consumed by older vaults.
             return new byte[][]{Arrays.copyOfRange(data, 4, 16), Arrays.copyOfRange(data, 16, 64),
                     new byte[0], new byte[0]};
+        if (data.length == 64 && data[0] == 'S' && data[1] == 'V' && data[2] == 'B' && data[3] == '4')
+            // Five elements identify the basic-fingerprint (SVB4) format.
+            return new byte[][]{Arrays.copyOfRange(data, 4, 16), Arrays.copyOfRange(data, 16, 64),
+                    new byte[0], new byte[0], new byte[0]};
         throw new GeneralSecurityException("Invalid fingerprint record");
     }
 

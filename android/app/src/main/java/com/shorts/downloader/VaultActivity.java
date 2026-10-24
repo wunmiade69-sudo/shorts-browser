@@ -61,6 +61,7 @@ public class VaultActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private VaultStorage store;
     private VaultPin pinUnlock;
+    private VaultPin patternUnlock;
     private boolean securityScreen;
     private byte[] sessionKey;
     private byte[] previewBytes;
@@ -93,6 +94,7 @@ public class VaultActivity extends Activity {
         getWindow().setNavigationBarColor(bg);
         store = new VaultStorage(this);
         pinUnlock = new VaultPin(this);
+        patternUnlock = new VaultPin(this, true);
         lastInteraction = SystemClock.elapsedRealtime();
         handler.postDelayed(idleCheck, 10000);
         showCurrentScreen();
@@ -189,8 +191,9 @@ public class VaultActivity extends Activity {
         heading.setGravity(Gravity.CENTER);
         hero.addView(heading);
         boolean hasPin = pinUnlock != null && pinUnlock.configured();
+        boolean hasPattern = patternUnlock != null && patternUnlock.configured();
         TextView info = label(store.exists()
-                ? (hasPin ? "Enter your PIN or use fingerprint."
+                ? (hasPin || hasPattern ? "Enter your PIN, draw your pattern or use fingerprint."
                         : "Unlock once with your recovery password, then set an 8-digit PIN for everyday access.")
                 : "Set a recovery password, then choose a PIN.", 13, muted, false);
         info.setGravity(Gravity.CENTER);
@@ -201,11 +204,14 @@ public class VaultActivity extends Activity {
             button(hero, "Restore encrypted backup", false, this::pickVaultBackup);
         } else {
             if (hasPin) button(hero, "Unlock with PIN", true, this::askPin);
+            if (hasPattern) button(hero, "Unlock with pattern", !hasPin, this::askPattern);
             if (store.hasBiometricKey()) {
-                if (VaultBiometrics.available(this)) button(hero, "Unlock with fingerprint", !hasPin, this::unlockFingerprint);
+                boolean basic = basicFingerprintSaved();
+                boolean usable = basic ? VaultBiometrics.convenienceSupported(this) : VaultBiometrics.available(this);
+                if (usable) button(hero, "Unlock with fingerprint", !hasPin && !hasPattern, this::unlockFingerprint);
                 else button(hero, "Fingerprint help", false, this::showBiometricHelp);
             }
-            button(hero, hasPin ? "Use recovery password" : "Unlock with recovery password", !hasPin, this::askPassword);
+            button(hero, (hasPin || hasPattern) ? "Use recovery password" : "Unlock with recovery password", !hasPin && !hasPattern, this::askPassword);
         }
         root.addView(hero);
         spacer(18);
@@ -345,29 +351,41 @@ public class VaultActivity extends Activity {
                     if ("Unlocking vault…".equals(message) && pinUnlock.retryAfterMillis() > 0)
                         toast("Too many PIN attempts. Wait " + ((pinUnlock.retryAfterMillis()+999)/1000) + " seconds or use your recovery password.");
                     else if ("Unlocking vault…".equals(message)) toast("Incorrect PIN. Try again or use your recovery password.");
+                    else if ("Unlocking with pattern…".equals(message)) {
+                        if (patternUnlock.retryAfterMillis() > 0)
+                            toast("Too many pattern attempts. Wait " + ((patternUnlock.retryAfterMillis()+999)/1000) + " seconds or use your recovery password.");
+                        else toast("Incorrect pattern. Try again or use your recovery password.");
+                    }
                     else toast("Vault operation failed. Check your unlock details, file access or free space.");
                 } else { lastInteraction = SystemClock.elapsedRealtime(); onSuccess.show(completed); }
             });
         });
     }
 
+    private boolean basicFingerprintSaved() {
+        try { return store.hasBiometricKey() && store.readBiometric().length == 5; }
+        catch (Exception ignored) { return false; }
+    }
+
     private void unlockFingerprint() {
-        if (!VaultBiometrics.available(this) || !store.hasBiometricKey()) {
+        final boolean basic = basicFingerprintSaved();
+        if (!(basic ? VaultBiometrics.convenienceSupported(this) : VaultBiometrics.available(this)) || !store.hasBiometricKey()) {
             toast("Set up a compatible fingerprint on your phone and unlock with PIN or recovery password first."); return;
         }
         try {
             byte[][] parts = store.readBiometric();
             boolean timed = parts.length == 4;
             boolean compatible = parts.length == 3;
-            Cipher cipher = timed ? null : VaultBiometrics.prepare(false, parts[0], compatible);
+            Cipher cipher = (timed || basic) ? null : VaultBiometrics.prepare(false, parts[0], compatible);
             VaultBiometrics.Result callback = new VaultBiometrics.Result() {
                 @Override public void approved(Cipher authenticatedCipher) {
                     byte[] master = null;
                     try {
-                        // SVB3: Android authorizes a Keystore key for 15 seconds
-                        // after BIOMETRIC_STRONG. Cipher CryptoObjects remain for SVB1/2.
-                        Cipher decryptor = timed
-                                ? VaultBiometrics.prepareAfterStrongFingerprint(false, parts[0])
+                        // SVB3: Android authorizes a Keystore key for 15 seconds after BIOMETRIC_STRONG.
+                        // SVB4: basic fingerprint, the prompt gates an ordinary Keystore key.
+                        // SVB1/2: the Cipher CryptoObject was authorized by the prompt itself.
+                        Cipher decryptor = timed ? VaultBiometrics.prepareAfterStrongFingerprint(false, parts[0])
+                                : basic ? VaultBiometrics.prepareConvenience(false, parts[0])
                                 : authenticatedCipher;
                         master = decryptor.doFinal(parts[1]);
                         if (master.length != 32 || (compatible &&
@@ -380,8 +398,7 @@ public class VaultActivity extends Activity {
                         showVault(); runPendingFileAction();
                     } catch (Exception e) {
                         if (master != null) Arrays.fill(master, (byte) 0);
-                        styledNotice("Fingerprint unlock failed",
-                                VaultBiometrics.failureExplanation("Decrypting vault key", e), "Use PIN");
+                        handleUnlockFingerprintFailure(e);
                     }
                 }
                 @Override public void cancelledOrFailed(String explanation) {
@@ -390,11 +407,119 @@ public class VaultActivity extends Activity {
                 }
             };
             if (timed) VaultBiometrics.promptStrongFingerprint(this, callback);
+            else if (basic) VaultBiometrics.promptGate(this, callback);
             else VaultBiometrics.prompt(this, cipher, callback);
         } catch (Exception e) {
-            styledNotice("Fingerprint unlock failed",
-                    VaultBiometrics.failureExplanation("Preparing fingerprint unlock", e), "Use PIN");
+            handleUnlockFingerprintFailure(e);
         }
+    }
+
+    /** A key invalidated by a new fingerprint is removed so Settings offers a clean set-up. */
+    private void handleUnlockFingerprintFailure(Exception e) {
+        if (VaultBiometrics.isInvalidated(e)) {
+            try { store.disableBiometric(); VaultBiometrics.deleteKey(); } catch (Exception ignored) { }
+            showLocked();
+            styledNotice("Fingerprint needs set up again",
+                    "Your phone's fingerprints changed, so this vault fingerprint was switched off for safety. Unlock with your PIN or pattern, then enable fingerprint again in Vault settings.", "OK");
+            return;
+        }
+        styledNotice("Fingerprint unlock failed",
+                VaultBiometrics.failureExplanation("Decrypting vault key", e)
+                        + "\n\n" + VaultBiometrics.technicalDetail(e), "Use PIN");
+    }
+
+    private void askPattern() {
+        if (patternUnlock.retryAfterMillis() > 0) {
+            toast("Please wait " + ((patternUnlock.retryAfterMillis()+999)/1000) + " seconds before retrying."); return;
+        }
+        final PatternLockView pad = new PatternLockView(this);
+        final TextView hint = label("Draw your pattern", 13, muted, false);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(8), 0, dp(8), dp(4));
+        box.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams padParams = new LinearLayout.LayoutParams(-1, -2);
+        padParams.topMargin = dp(8);
+        box.addView(pad, padParams);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(formPanel("Unlock with pattern", "Your private files stay encrypted until you unlock them.", box))
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Recovery password", (d, w) -> askPassword())
+                .create();
+        pad.setListener(pattern -> {
+            if (!VaultPinCrypto.validPattern(pattern)) {
+                hint.setText("Connect at least 6 dots");
+                pad.showError();
+                pad.postDelayed(pad::reset, 700);
+                Arrays.fill(pattern, '\0');
+                return;
+            }
+            dialog.dismiss();
+            job("Unlocking with pattern…", () -> {
+                byte[] master = patternUnlock.unlock(pattern);
+                try { store.list(master); return master; }
+                catch (Exception e) { Arrays.fill(master, (byte) 0); throw e; }
+            }, master -> { failures = 0; sessionKey = master; showVault(); runPendingFileAction(); }, pattern);
+        });
+        dialog.show();
+    }
+
+    private void askSetPattern() {
+        if (sessionKey == null) return;
+        final PatternLockView pad = new PatternLockView(this);
+        final TextView hint = label("Draw a pattern connecting 6 to 9 dots", 13, muted, false);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(8), 0, dp(8), dp(4));
+        box.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams padParams = new LinearLayout.LayoutParams(-1, -2);
+        padParams.topMargin = dp(8);
+        box.addView(pad, padParams);
+        final AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(formPanel("Set your vault pattern", "Avoid simple shapes such as a letter or the outline of the grid. The recovery password is still needed for backups.", box))
+                .setNegativeButton("Cancel", null)
+                .create();
+        final char[][] first = new char[1][];
+        pad.setListener(pattern -> {
+            if (!VaultPinCrypto.validPattern(pattern)) {
+                hint.setText("Connect at least 6 dots. Try again.");
+                pad.showError();
+                pad.postDelayed(pad::reset, 700);
+                Arrays.fill(pattern, '\0');
+                return;
+            }
+            if (first[0] == null) {
+                first[0] = pattern;
+                hint.setText("Draw the same pattern again to confirm");
+                pad.postDelayed(pad::reset, 300);
+                return;
+            }
+            if (!Arrays.equals(first[0], pattern)) {
+                Arrays.fill(first[0], '\0'); first[0] = null;
+                Arrays.fill(pattern, '\0');
+                hint.setText("Patterns did not match. Start again.");
+                pad.showError();
+                pad.postDelayed(pad::reset, 700);
+                return;
+            }
+            Arrays.fill(first[0], '\0'); first[0] = null;
+            dialog.dismiss();
+            final byte[] key = sessionKey == null ? null : sessionKey.clone();
+            if (key == null) { Arrays.fill(pattern, '\0'); return; }
+            job("Securing pattern…", () -> {
+                try { patternUnlock.configure(key, pattern); return Boolean.TRUE; }
+                finally { Arrays.fill(key, (byte) 0); }
+            }, success -> {
+                showSecurity();
+                styledNotice("Pattern enabled", "You can now unlock the vault by drawing your pattern.", "Done");
+            }, pattern);
+        });
+        dialog.setOnDismissListener(d -> { if (first[0] != null) { Arrays.fill(first[0], '\0'); first[0] = null; } });
+        dialog.show();
     }
 
     private void showVault() {
@@ -663,8 +788,14 @@ public class VaultActivity extends Activity {
                 "Unlock with your 8-digit PIN. Too many wrong attempts will temporarily lock PIN entry.");
         button(root,pinUnlock.configured()?"Change vault PIN":"Set up 8-digit PIN",true,this::askSetPin);
         spacer(12);
+        boolean patternReady = patternUnlock.configured();
+        infoPanel("Pattern", patternReady ? "Ready to use" : "Not set up",
+                "Draw a pattern across a 3×3 grid of dots (6 to 9 dots). It is protected like your PIN and has the same wrong-attempt delay.");
+        button(root, patternReady ? "Change pattern" : "Set up pattern", false, this::askSetPattern);
+        if (patternReady) button(root, "Remove pattern", false, () -> { patternUnlock.clear(); showSecurity(); });
+        spacer(12);
         String biometricState = fingerprintStateLabel();
-        infoPanel("Fingerprint", biometricState,
+        infoPanel("Fingerprint", biometricState + ("On".equals(biometricState) && basicFingerprintSaved() ? " · basic mode" : ""),
                 "Unlock using the fingerprint saved on your phone. If Android invalidated its key, repair it here after unlocking with PIN.");
         button(root,"Check fingerprint compatibility",false,this::showFingerprintDiagnostics);
         button(root,"On".equals(biometricState) ? "Disable fingerprint" :
@@ -679,6 +810,8 @@ public class VaultActivity extends Activity {
                         }).show();
             } else enableFingerprint();
         });
+        if (!"On".equals(biometricState) && VaultBiometrics.convenienceSupported(this))
+            button(root, "Enable basic fingerprint (less secure)", false, () -> offerBasicFingerprint(null));
         spacer(12);
         infoPanel("Recovery password", "Needed to restore your backup",
                 "Keep this password safe. You will need it to restore your vault.");
@@ -712,21 +845,79 @@ public class VaultActivity extends Activity {
     private void showBiometricFailure(String step, Exception cause) {
         String detail = VaultBiometrics.failureExplanation(step, cause)
                 + "\n\nStep: " + step
-                + "\nError type: " + (cause == null ? "Unknown" : cause.getClass().getSimpleName());
-        styledNotice("Fingerprint setup failed", detail, "Use PIN");
+                + "\nError type: " + (cause == null ? "Unknown" : cause.getClass().getSimpleName())
+                + "\n" + VaultBiometrics.technicalDetail(cause);
+        if (VaultBiometrics.convenienceSupported(this)) offerBasicFingerprint(detail);
+        else styledNotice("Fingerprint setup failed", detail, "Use PIN");
     }
 
-    private void enableFingerprint() {
+    /** Explains the trade-off in plain words, then enables only if the user agrees. */
+    private void offerBasicFingerprint(String reason) {
+        String text = (reason == null ? "" : reason + "\n\n")
+                + "Basic fingerprint asks for your fingerprint inside the app, but Android does not lock the vault key to it. "
+                + "It is less secure than standard fingerprint if the phone is rooted or compromised. "
+                + "Your PIN, pattern and recovery password are not affected.";
+        new AlertDialog.Builder(this)
+                .setView(formPanel(reason == null ? "Basic fingerprint" : "Fingerprint setup failed", text, null))
+                .setNegativeButton("Use PIN", null)
+                .setPositiveButton("Use basic fingerprint", (d, w) -> enableBasicFingerprint())
+                .show();
+    }
+
+    private void enableBasicFingerprint() {
+        if (sessionKey == null) return;
+        try {
+            store.disableBiometric();
+            VaultBiometrics.deleteKey();
+            VaultBiometrics.promptGate(this, new VaultBiometrics.Result() {
+                @Override public void approved(Cipher ignored) {
+                    if (sessionKey == null) return;
+                    try {
+                        Cipher encrypt = VaultBiometrics.prepareConvenience(true, null);
+                        byte[] encrypted = encrypt.doFinal(sessionKey);
+                        store.saveBiometricBasic(encrypt.getIV(), encrypted);
+                        showSecurity();
+                        styledNotice("Basic fingerprint ready", "You can now unlock with fingerprint, PIN or pattern.", "Done");
+                    } catch (Exception e) {
+                        try { VaultBiometrics.deleteKey(); } catch (Exception ignoredCleanup) { }
+                        styledNotice("Basic fingerprint failed",
+                                VaultBiometrics.failureExplanation("Saving fingerprint protection", e)
+                                        + "\n\n" + VaultBiometrics.technicalDetail(e), "Use PIN");
+                    }
+                }
+                @Override public void cancelledOrFailed(String error) {
+                    if (!"Fingerprint cancelled".equals(error))
+                        styledNotice("Fingerprint not verified", error, "Use PIN");
+                }
+            });
+        } catch (Exception e) {
+            styledNotice("Basic fingerprint failed", VaultBiometrics.technicalDetail(e), "Use PIN");
+        }
+    }
+
+    private void enableFingerprint() { enableFingerprint(false); }
+
+    /** On a Keystore failure the key is recreated and the attempt repeated once automatically. */
+    private void handleEnrollFailure(String step, Exception cause, boolean retried) {
+        if (!retried) {
+            try { VaultBiometrics.deleteKey(); } catch (Exception ignored) { }
+            toast("Retrying fingerprint setup…");
+            enableFingerprint(true);
+            return;
+        }
+        showBiometricFailure(step, cause);
+    }
+
+    private void enableFingerprint(final boolean retried) {
         if (sessionKey == null) return;
         if (!VaultBiometrics.available(this)) {
-            showBiometricHelp();
+            if (VaultBiometrics.convenienceSupported(this)) offerBasicFingerprint(VaultBiometrics.availabilityIssue(this));
+            else showBiometricHelp();
             return;
         }
         try {
-            // A failed earlier enrollment can leave an orphaned Keystore alias.
-            // There is NO stored biometric wrapper to decrypt at this point, and
-            // the password/PIN-unlocked master remains untouched. Recreate only
-            // the fingerprint alias for a clean, authenticated enrollment.
+            // A failed earlier enrollment can leave an orphaned Keystore alias. There is no stored
+            // wrapper to decrypt here, and the PIN/password-unlocked master stays untouched.
             if (store.hasBiometricKey()) {
                 try {
                     if (!VaultBiometrics.storedKeyUsable(store.readBiometric())) store.disableBiometric();
@@ -735,11 +926,7 @@ public class VaultActivity extends Activity {
                 }
             }
             if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
-            // Use a per-operation CryptoObject on all Android versions. Android 15 on
-            // some devices did not authorize the timed key after a non-cryptographic prompt,
-            // throwing UserNotAuthenticatedException while saving the wrapper. The CBC wrapper
-            // plus keyed integrity tag avoids the GCM CryptoObject provider issue and binds the
-            // Keystore operation to this exact biometric prompt.
+            // Per-operation CryptoObject with a CBC wrapper plus keyed integrity tag.
             final boolean compatible = true;
             Cipher encrypt = VaultBiometrics.prepare(true, null, compatible);
             VaultBiometrics.Result callback = new VaultBiometrics.Result() {
@@ -751,7 +938,7 @@ public class VaultActivity extends Activity {
                         byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
                         store.saveBiometricCompatible(iv, encrypted, tag);
                         showSecurity(); styledNotice("Fingerprint ready", "You can now unlock with fingerprint or PIN.", "Done");
-                    } catch (Exception e) { showBiometricFailure("Saving fingerprint protection", e); }
+                    } catch (Exception e) { handleEnrollFailure("Saving fingerprint protection", e, retried); }
                 }
                 @Override public void cancelledOrFailed(String error) {
                     if (!"Fingerprint cancelled".equals(error))
@@ -759,7 +946,7 @@ public class VaultActivity extends Activity {
                 }
             };
             VaultBiometrics.prompt(this, encrypt, callback);
-        } catch (Exception e) { showBiometricFailure("Creating fingerprint key", e); }
+        } catch (Exception e) { handleEnrollFailure("Creating fingerprint key", e, retried); }
     }
 
     private void askChangePassword() {

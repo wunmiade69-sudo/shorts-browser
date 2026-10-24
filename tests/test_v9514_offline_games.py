@@ -65,8 +65,8 @@ class OfflineGamesTests(unittest.TestCase):
 
     def test_version(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 62',gradle)
-        self.assertIn('versionName "9.5.37"',gradle)
-        self.assertIn('Version 9.5.37',(ROOT/'android/app/src/main/assets/browser.html').read_text())
+        self.assertIn('versionCode 64',gradle)
+        self.assertIn('versionName "9.5.39"',gradle)
+        self.assertIn('Version 9.5.39',(ROOT/'android/app/src/main/assets/browser.html').read_text())
 
 if __name__=='__main__':unittest.main()
