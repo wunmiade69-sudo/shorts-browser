@@ -698,6 +698,10 @@ public class MainActivity extends Activity {
             return;
         }
         if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
+        if ("studio".equals(action)) { startActivity(new Intent(this, MediaStudioActivity.class)); return; }
+        if ("photo".equals(action)) { startActivity(new Intent(this, PhotoStudioActivity.class)); return; }
+        if ("video".equals(action)) { startActivity(new Intent(this, VideoStudioActivity.class)); return; }
+        if ("archives".equals(action)) { startActivity(new Intent(this, ArchiveManagerActivity.class)); return; }
         if ("reading".equals(action)) { startActivity(new Intent(this, BibleActivity.class)); return; }
         if ("bible".equals(action) || "quran".equals(action) || "notes".equals(action)) {
             Intent reader = new Intent(this, BibleActivity.class);

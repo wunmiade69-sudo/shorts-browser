@@ -966,6 +966,8 @@ public class LibraryActivity extends Activity {
         }
         DownloadFileType.Kind fileKind = row.detectedKind != null ? row.detectedKind
                 : DownloadFileType.fromMetadata(row.item.mime, row.item.title);
+        row.openButton.setText("application/vnd.android.package-archive".equals(fileKind.mime) ? "Install APK  ↗"
+                : "application/zip".equals(fileKind.mime) ? "Open ZIP  ↗" : "Open file  ↗");
         row.kindLabel.setText(fileKind.label);
         int fallback = fileKind.mime.startsWith("video/") ? R.drawable.ic_file_video
                 : fileKind.mime.startsWith("audio/") ? R.drawable.ic_file_audio
@@ -1042,6 +1044,17 @@ public class LibraryActivity extends Activity {
                         .setNegativeButton("Cancel", null)
                         .setPositiveButton("View file", (d, w) -> openDocumentUri(saved, item.title, kind.mime))
                         .show();
+                return;
+            }
+            if ("application/vnd.android.package-archive".equals(kind.mime)) {
+                ApkInstaller.install(this, saved);
+                return;
+            }
+            if ("application/zip".equals(kind.mime)) {
+                Intent archive = new Intent(this, ArchiveManagerActivity.class).setData(saved)
+                        .putExtra("displayName", item.title)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(archive);
                 return;
             }
             if ("application/octet-stream".equals(kind.mime)) {

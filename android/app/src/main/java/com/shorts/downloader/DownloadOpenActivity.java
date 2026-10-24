@@ -29,10 +29,27 @@ public final class DownloadOpenActivity extends Activity {
                         } catch (Exception ignored) { /* Use the declared MIME if header cannot be read. */ }
                         type = DownloadFileType.classify(mime == null ? item.mime : mime,
                                 item.title, header, count);
+                        if ("application/vnd.android.package-archive".equals(type.mime)) {
+                            ApkInstaller.install(this, uri);
+                            finish();
+                            return;
+                        }
+                        if ("application/zip".equals(type.mime)) {
+                            Intent archive = new Intent(this, ArchiveManagerActivity.class).setData(uri)
+                                    .putExtra("displayName", item.title)
+                                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            startActivity(archive);
+                            finish();
+                            return;
+                        }
                         Intent open;
                         if (type.mime.startsWith("audio/")) open = new Intent(this, MusicPlayerActivity.class);
                         else if (type.mime.startsWith("video/")) open = new Intent(this, VideoPlayerActivity.class);
-                        else if (type.mime.equals("application/pdf")) open = new Intent(this, PdfViewerActivity.class);
+                        else if (type.mime.startsWith("image/")) {
+                            // Photos can be opened normally; editing is always a deliberate Studio action.
+                            open = new Intent(Intent.ACTION_VIEW);
+                            open.setDataAndType(uri, type.mime);
+                        } else if (type.mime.equals("application/pdf")) open = new Intent(this, PdfViewerActivity.class);
                         else {
                             open = new Intent(Intent.ACTION_VIEW);
                             open.setDataAndType(uri, type.mime.equals("application/octet-stream") ? "*/*" : type.mime);

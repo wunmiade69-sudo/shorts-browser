@@ -33,4 +33,6 @@ dist/
 *.keystore
 *.p12
 *.b64
+
+# Termux local bootstrap folder (never a project submodule)
 /termux-setup-storage/

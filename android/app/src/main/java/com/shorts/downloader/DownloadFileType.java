@@ -12,6 +12,11 @@ final class DownloadFileType {
     }
 
     static Kind classify(String mime, String filename, byte[] header, int count) {
+        String lowerName = filename == null ? "" : filename.toLowerCase(Locale.ROOT);
+        String lowerMime = mime == null ? "" : mime.toLowerCase(Locale.ROOT).split(";", 2)[0].trim();
+        // APKs are ZIP containers too; identify the explicit package type/extension before generic ZIP magic.
+        if (lowerMime.equals("application/vnd.android.package-archive") || lowerName.endsWith(".apk"))
+            return new Kind("APP · APK installer", "application/vnd.android.package-archive");
         if (header != null && count >= 4) {
             if (count >= 8 && ascii(header, 4, "ftyp")) return new Kind("VIDEO · MP4", "video/mp4");
             if (ascii(header, 0, "ID3") || (count >= 2 && (header[0] & 0xff) == 0xff
@@ -52,6 +57,8 @@ final class DownloadFileType {
         if (m.equals("application/zip")) return new Kind("ARCHIVE · ZIP", m);
         if (m.equals("text/html")) return new Kind("WEBPAGE · Not media", m);
         if (m.equals("application/epub+zip")) return new Kind("BOOK · EPUB", m);
+        if (m.equals("application/vnd.android.package-archive") || n.endsWith(".apk"))
+            return new Kind("APP · APK installer", "application/vnd.android.package-archive");
         if (m.equals("application/octet-stream") || m.isEmpty()) {
             // The filename alone does not verify the content of an untyped server response.
             if (n.endsWith(".bin") || n.endsWith(".dat"))

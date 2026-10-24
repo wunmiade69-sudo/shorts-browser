@@ -1,3 +1,11 @@
+# Shorts Browser v9.5.28 — Downloads & Media Studio
+
+This source update adds a ZIP viewer/extractor with safe path and size limits, APK detection through Android's installer, an offline photo editor, and a lightweight local video trimmer/exporter. Open **Media Studio** from the Home screen. No backend or Node.js is required.
+
+Validation: 318 Python regression tests and the browser source checker pass in the current source environment. The Android SDK is not installed in this workspace, so a native APK build and phone test still must pass through GitHub Actions and on-device testing. The CI workflow also downloads/validates the full KJV Bible data. See [`V9_5_28_MEDIA_STUDIO_RELEASE_NOTES.md`](V9_5_28_MEDIA_STUDIO_RELEASE_NOTES.md) and [`TERMUX_V9528_RELEASE_GUIDE.md`](TERMUX_V9528_RELEASE_GUIDE.md).
+
+---
+
 # Current update: Shorts Browser v9.5.26 — animated reading and usability upgrades
 
 The Reading Library now remembers the last chapter, surah or hymn you opened and offers a one-tap **Continue reading** card. While reading, users can search within the current chapter/surah/hymn, tap verses to add or remove local highlights, adjust text size, and switch between persistent dark and light reading themes. Reader, home launcher and games screens use lightweight entrance/touch animations and respect Android/browser reduced-motion preferences.
