@@ -121,7 +121,8 @@ public final class VideoStudioActivity extends Activity {
         // TextureView avoids SurfaceView z-order/clipping artefacts inside this scrolling editor.
         playerFrame.setClipToOutline(false);
         videoView = new StudioVideoPreview(this);
-        videoView.setBackgroundColor(StudioUi.PREVIEW_BG);
+        // TextureView does not support background drawables/colors on Android 15.
+        // The rounded playerFrame behind this transparent preview supplies the background.
         playerFrame.addView(videoView, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
         previewPrompt = StudioUi.text(this, "Select a video to preview", 14, StudioUi.MUTED, true);
         previewPrompt.setGravity(Gravity.CENTER);

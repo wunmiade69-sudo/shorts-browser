@@ -26,8 +26,9 @@ class BiometricFixChecks(unittest.TestCase):
         self.assertIn('.setUserAuthenticationRequired(true)', self.biometrics)
         self.assertIn('KeyProperties.AUTH_BIOMETRIC_STRONG', self.biometrics)
         self.assertIn('BiometricPrompt.CryptoObject(cipher)', self.biometrics)
-        self.assertIn('wrapping.doFinal(sessionKey)', self.activity)
-        self.assertIn('promptStrongFingerprint(this, callback)', self.activity)
+        self.assertIn('authenticatedCipher.doFinal(sessionKey)', self.activity)
+        self.assertIn('VaultBiometrics.prompt(this, encrypt, callback)', self.activity)
+        self.assertIn('store.saveBiometricCompatible(iv, encrypted, tag)', self.activity)
 
     def test_password_and_pin_remain_available(self):
         self.assertIn('askSetPin', self.activity)

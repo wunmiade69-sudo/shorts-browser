@@ -735,24 +735,21 @@ public class VaultActivity extends Activity {
                 }
             }
             if (!store.hasBiometricKey()) VaultBiometrics.deleteKey();
-            // API 30+: biometric authorization first, then a short-lived Keystore
-            // operation. Avoid CryptoObject doFinal failures on some Android providers.
-            final boolean timed = android.os.Build.VERSION.SDK_INT >= 30;
-            Cipher encrypt = timed ? null : VaultBiometrics.prepare(true, null, true);
+            // Use a per-operation CryptoObject on all Android versions. Android 15 on
+            // some devices did not authorize the timed key after a non-cryptographic prompt,
+            // throwing UserNotAuthenticatedException while saving the wrapper. The CBC wrapper
+            // plus keyed integrity tag avoids the GCM CryptoObject provider issue and binds the
+            // Keystore operation to this exact biometric prompt.
+            final boolean compatible = true;
+            Cipher encrypt = VaultBiometrics.prepare(true, null, compatible);
             VaultBiometrics.Result callback = new VaultBiometrics.Result() {
                 @Override public void approved(Cipher authenticatedCipher) {
-                    if (sessionKey == null) return;
+                    if (sessionKey == null || authenticatedCipher == null) return;
                     try {
-                        Cipher wrapping = timed
-                                ? VaultBiometrics.prepareAfterStrongFingerprint(true, null)
-                                : authenticatedCipher;
-                        byte[] encrypted = wrapping.doFinal(sessionKey);
-                        byte[] iv = wrapping.getIV();
-                        if (timed) store.saveBiometricTimed(iv, encrypted);
-                        else {
-                            byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
-                            store.saveBiometricCompatible(iv, encrypted, tag);
-                        }
+                        byte[] encrypted = authenticatedCipher.doFinal(sessionKey);
+                        byte[] iv = authenticatedCipher.getIV();
+                        byte[] tag = VaultBiometrics.integrityTag(sessionKey, iv, encrypted);
+                        store.saveBiometricCompatible(iv, encrypted, tag);
                         showSecurity(); styledNotice("Fingerprint ready", "You can now unlock with fingerprint or PIN.", "Done");
                     } catch (Exception e) { showBiometricFailure("Saving fingerprint protection", e); }
                 }
@@ -761,8 +758,7 @@ public class VaultActivity extends Activity {
                         styledNotice("Fingerprint not verified", error, "Use PIN");
                 }
             };
-            if (timed) VaultBiometrics.promptStrongFingerprint(this, callback);
-            else VaultBiometrics.prompt(this, encrypt, callback);
+            VaultBiometrics.prompt(this, encrypt, callback);
         } catch (Exception e) { showBiometricFailure("Creating fingerprint key", e); }
     }
 

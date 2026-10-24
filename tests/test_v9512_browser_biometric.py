@@ -37,10 +37,10 @@ class BrowserAndBiometricTests(unittest.TestCase):
     def test_version_and_assets(self):
         gradle = (ROOT/'android/app/build.gradle').read_text()
         html = (SRC/'assets/browser.html').read_text()
-        self.assertIn('versionCode 61', gradle)
-        self.assertIn('versionName "9.5.36"', gradle)
-        self.assertIn('browser.js?v=9.5.36', html)
-        self.assertIn('browser.css?v=9.5.36', html)
+        self.assertIn('versionCode 62', gradle)
+        self.assertIn('versionName "9.5.37"', gradle)
+        self.assertIn('browser.js?v=9.5.37', html)
+        self.assertIn('browser.css?v=9.5.37', html)
 
     def test_fingerprint_strong_keystore_gate_and_previous_data(self):
         b = (JAVA/'VaultBiometrics.java').read_text()
@@ -54,9 +54,9 @@ class BrowserAndBiometricTests(unittest.TestCase):
         self.assertIn('saveBiometricTimed(', s)
         for marker in ("data[3] == '1'", "data[3] == '2'", "data[3] == '3'"):
             self.assertIn(marker, s)
-        self.assertIn('store.saveBiometricTimed(iv, encrypted)', activity)
+        self.assertIn('store.saveBiometricCompatible(iv, encrypted, tag)', activity)
         self.assertIn('store.list(master)', activity)
         self.assertIn('store.saveBiometricCompatible(iv, encrypted, tag)', activity)
-        self.assertIn('VaultBiometrics.promptStrongFingerprint(this, callback)', activity)
+        self.assertIn('VaultBiometrics.prompt(this, encrypt, callback)', activity)
 
 if __name__ == '__main__': unittest.main()

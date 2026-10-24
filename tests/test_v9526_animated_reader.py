@@ -61,8 +61,8 @@ class AnimatedReaderTests(unittest.TestCase):
         self.assertIn('@keyframes game-tile-rise', self.games_css)
 
     def test_version_is_bumped_and_node_is_not_added(self):
-        self.assertIn('versionCode 61', self.gradle)
-        self.assertIn('versionName "9.5.36"', self.gradle)
+        self.assertIn('versionCode 62', self.gradle)
+        self.assertIn('versionName "9.5.37"', self.gradle)
         self.assertNotIn('package.json', [p.name for p in ROOT.rglob('package.json')])
 
 if __name__ == '__main__':

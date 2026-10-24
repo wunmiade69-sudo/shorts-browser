@@ -296,13 +296,17 @@ public final class VaultBiometrics {
 
     public static void prompt(Activity activity, Cipher cipher, Result result) {
         if (Build.VERSION.SDK_INT >= 28) {
-            android.hardware.biometrics.BiometricPrompt prompt =
+            android.hardware.biometrics.BiometricPrompt.Builder builder =
                     new android.hardware.biometrics.BiometricPrompt.Builder(activity)
                             .setTitle("Unlock Private Vault")
                             .setSubtitle("Confirm your fingerprint")
                             .setNegativeButton("Use PIN", activity.getMainExecutor(),
-                                    (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"))
-                            .build();
+                                    (dialog, which) -> result.cancelledOrFailed("Fingerprint cancelled"));
+            if (Build.VERSION.SDK_INT >= 30) {
+                builder.setAllowedAuthenticators(
+                        android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG);
+            }
+            android.hardware.biometrics.BiometricPrompt prompt = builder.build();
             CancellationSignal signal = new CancellationSignal();
             try {
                 prompt.authenticate(new android.hardware.biometrics.BiometricPrompt.CryptoObject(cipher),

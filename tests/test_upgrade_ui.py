@@ -55,7 +55,7 @@ class CleanerAndUpdateChecks(unittest.TestCase):
     def test_min_android_and_version_bump(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         self.assertIn('minSdk 24',gradle)
-        self.assertIn('versionCode 61',gradle)
-        self.assertIn('versionName "9.5.36"',gradle)
+        self.assertIn('versionCode 62',gradle)
+        self.assertIn('versionName "9.5.37"',gradle)
 
 if __name__=='__main__': unittest.main()
