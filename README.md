@@ -1,9 +1,12 @@
-# Shorts Browser v9.5.28 — Downloads & Media Studio
+# Shorts Browser v9.5.32 — Edit History & Project Drafts
 
-This source update adds a ZIP viewer/extractor with safe path and size limits, APK detection through Android's installer, an offline photo editor, and a lightweight local video trimmer/exporter. Open **Media Studio** from the Home screen. No backend or Node.js is required.
+The v9.5.32 native Media Studio update adds **Photo Studio undo/redo** (up to 30 compact edit states), warm/cool colour-temperature adjustment and white/black/gold/teal frame presets. These additions join existing filters, crop ratios, rotation/flip, brightness/contrast/saturation, vignette, caption styling, original comparison and JPEG/PNG export. Undo history stores edit settings rather than extra bitmap copies to reduce memory use.
 
-Validation: 318 Python regression tests and the browser source checker pass in the current source environment. The Android SDK is not installed in this workspace, so a native APK build and phone test still must pass through GitHub Actions and on-device testing. The CI workflow also downloads/validates the full KJV Bible data. See [`V9_5_28_MEDIA_STUDIO_RELEASE_NOTES.md`](V9_5_28_MEDIA_STUDIO_RELEASE_NOTES.md) and [`TERMUX_V9528_RELEASE_GUIDE.md`](TERMUX_V9528_RELEASE_GUIDE.md).
+Video Studio now lets users save and load a small JSON **project draft** containing the video/soundtrack document references, mute preference, selected IN/OUT range and ordered cut list. Cut segments can be moved earlier/later or removed individually. Project drafts reference media rather than embedding it, so the original files must remain accessible on the same device/account. The existing stream-copy export remains keyframe-aligned; soundtrack export still replaces rather than mixes the original audio and accepts compatible AAC/M4A sources only.
 
+Validation: run `python -m unittest discover -s tests -q`, `python scripts/check_browser_only.py`, and the Java syntax audit, then verify the GitHub Actions Android build and test the APK on a real phone. This workspace has no configured Android SDK, so source tests are not a substitute for an APK/device test. The local KJV checker still reports 0/66 complete book files; the GitHub scripture-preparation stage must pass before the APK is considered complete.
+
+See [`V9_5_32_EDIT_HISTORY_AND_PROJECT_DRAFTS.md`](V9_5_32_EDIT_HISTORY_AND_PROJECT_DRAFTS.md) and [`TERMUX_V9532_RELEASE_GUIDE.md`](TERMUX_V9532_RELEASE_GUIDE.md).
 ---
 
 # Current update: Shorts Browser v9.5.26 — animated reading and usability upgrades
@@ -12,7 +15,7 @@ The Reading Library now remembers the last chapter, surah or hymn you opened and
 
 The Reading Library keeps separate **Christian Section** and **Muslim Section** areas. Christian Section contains the KJV book/chapter reader, 26 English public-domain hymn-text entries, 10 original Yoruba hymn selections, official C&S hymn-source links, church notes and saved readings. The app does **not** bundle the C&S collection after the rights holder said it cannot be shared or redistributed. Import only hymn files you are authorised to store. Muslim Section contains Arabic Quran text for 114 surahs and 6,236 ayahs offline.
 
-The full KJV verse files are downloaded and validated by GitHub Actions before APK compilation; they are not all embedded in this source ZIP. **Validation in this workspace:** 309 automated tests pass, JavaScript syntax checks pass, the standalone-browser checker passes, and the asset checker confirms the Quran data. The local asset checker reports 0/66 KJV files because it has not run the network download step; the GitHub Actions workflow must pass `prepare_kjv.py` and complete-KJV validation before its APK artifact is considered ready. APK compilation and physical-device UX are not verified in this workspace.
+The full KJV verse files are downloaded and validated by GitHub Actions before APK compilation; they are not all embedded in this source ZIP. **At the v9.5.26 release checkpoint:** 309 automated tests passed, JavaScript syntax checks passed, the standalone-browser checker passed, and the asset checker confirmed the Quran data. The local asset checker reports 0/66 KJV files because it has not run the network download step; the GitHub Actions workflow must pass `prepare_kjv.py` and complete-KJV validation before its APK artifact is considered ready. APK compilation and physical-device UX are not verified in this workspace.
 
 See [`V9_5_26_ANIMATED_READER_UPGRADES.md`](V9_5_26_ANIMATED_READER_UPGRADES.md) and [`TERMUX_V9526_RELEASE_GUIDE.md`](TERMUX_V9526_RELEASE_GUIDE.md) for changes and install/push instructions.
 

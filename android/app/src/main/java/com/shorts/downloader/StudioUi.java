@@ -6,29 +6,31 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Small, dependency-free design helpers shared by the offline media tools. */
+/** Lightweight, consistent visual system for offline tools; no external UI dependency. */
 final class StudioUi {
-    static final int BG = Color.rgb(15, 17, 22);
-    static final int CARD = Color.rgb(25, 30, 39);
-    static final int CARD_ALT = Color.rgb(31, 37, 48);
-    static final int TEXT = Color.rgb(244, 246, 250);
-    static final int MUTED = Color.rgb(166, 176, 190);
-    static final int GOLD = Color.rgb(232, 190, 91);
-    static final int GREEN = Color.rgb(120, 222, 166);
-    static final int RED = Color.rgb(245, 127, 137);
-    static final int STROKE = Color.rgb(55, 63, 78);
+    // Match the main browser's reading surfaces for a coherent app-wide identity.
+    static final int BG = Color.rgb(11, 19, 27);
+    static final int CARD = Color.rgb(24, 36, 49);
+    static final int CARD_ALT = Color.rgb(34, 47, 60);
+    static final int TEXT = Color.rgb(245, 247, 246);
+    static final int MUTED = Color.rgb(180, 194, 207);
+    static final int GOLD = Color.rgb(236, 201, 129);
+    static final int GREEN = Color.rgb(130, 207, 183);
+    static final int RED = Color.rgb(255, 176, 166);
+    static final int STROKE = Color.rgb(52, 67, 81);
+    static final int PREVIEW_BG = Color.rgb(8, 14, 20);
 
     static LinearLayout root(Activity activity) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(activity, 18), dp(activity, 14), dp(activity, 18), dp(activity, 18));
+        root.setPadding(dp(activity, 16), dp(activity, 12), dp(activity, 16), dp(activity, 24));
         return root;
     }
 
@@ -36,6 +38,8 @@ final class StudioUi {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
         return scroll;
     }
@@ -45,70 +49,160 @@ final class StudioUi {
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setFontFeatureSettings("kern");
+        t.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setIncludeFontPadding(true);
         return t;
     }
 
     static TextView heading(Activity activity, String value) {
-        TextView t = text(activity, value, 25, TEXT, true);
-        t.setPadding(0, dp(activity, 8), 0, dp(activity, 4));
+        TextView t = text(activity, value, 28, TEXT, true);
+        t.setLetterSpacing(-.025f);
+        t.setPadding(0, dp(activity, 4), 0, dp(activity, 3));
         return t;
     }
 
     static TextView paragraph(Activity activity, String value) {
-        TextView t = text(activity, value, 13, MUTED, false);
+        TextView t = text(activity, value, 14, MUTED, false);
         t.setGravity(Gravity.TOP);
-        t.setLineSpacing(dp(activity, 2), 1f);
-        t.setPadding(0, dp(activity, 2), 0, dp(activity, 8));
+        t.setLineSpacing(dp(activity, 3), 1.03f);
+        t.setPadding(0, dp(activity, 2), 0, dp(activity, 4));
         return t;
     }
 
     static TextView label(Activity activity, String value) {
-        TextView t = text(activity, value, 12, GOLD, true);
-        t.setLetterSpacing(.04f);
+        TextView t = text(activity, value, 11, GREEN, true);
+        t.setLetterSpacing(.12f);
         t.setPadding(0, dp(activity, 14), 0, dp(activity, 7));
+        return t;
+    }
+
+    static TextView backLink(Activity activity, String value, Runnable action) {
+        TextView back = text(activity, "‹   " + value, 14, GOLD, true);
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setPadding(dp(activity, 12), 0, dp(activity, 14), 0);
+        back.setMinHeight(dp(activity, 42));
+        back.setBackground(shape(CARD, STROKE, 14, activity));
+        back.setFocusable(true);
+        back.setClickable(true);
+        back.setOnClickListener(v -> action.run());
+        back.setContentDescription("Go back to " + value);
+        return back;
+    }
+
+    static LinearLayout hero(Activity activity, String eyebrow, String title, String subtitle) {
+        LinearLayout hero = new LinearLayout(activity);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(activity, 19), dp(activity, 18), dp(activity, 19), dp(activity, 18));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(38, 61, 58), Color.rgb(28, 43, 56), Color.rgb(23, 34, 48)});
+        bg.setCornerRadius(dp(activity, 23));
+        bg.setStroke(dp(activity, 1), Color.rgb(69, 94, 88));
+        hero.setBackground(bg);
+        TextView kicker = text(activity, eyebrow, 10, GOLD, true);
+        kicker.setLetterSpacing(.16f);
+        hero.addView(kicker);
+        TextView titleView = text(activity, title, 29, TEXT, true);
+        titleView.setLetterSpacing(-.035f);
+        titleView.setPadding(0, dp(activity, 7), 0, dp(activity, 5));
+        hero.addView(titleView);
+        TextView desc = paragraph(activity, subtitle);
+        desc.setTextColor(Color.rgb(213, 225, 224));
+        desc.setPadding(0, dp(activity, 2), 0, 0);
+        hero.addView(desc);
+        return hero;
+    }
+
+    static TextView pill(Activity activity, String value, int foreground, int background) {
+        TextView t = text(activity, value, 11, foreground, true);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 10), dp(activity, 6));
+        t.setBackground(shape(background, background, 30, activity));
         return t;
     }
 
     static LinearLayout card(Activity activity) {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(activity, 15), dp(activity, 14), dp(activity, 15), dp(activity, 14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(CARD);
-        bg.setCornerRadius(dp(activity, 19));
-        bg.setStroke(dp(activity, 1), STROKE);
-        card.setBackground(bg);
-        card.setElevation(dp(activity, 2));
+        card.setPadding(dp(activity, 16), dp(activity, 15), dp(activity, 16), dp(activity, 15));
+        card.setBackground(shape(CARD, STROKE, 19, activity));
+        card.setElevation(dp(activity, 1));
         return card;
+    }
+
+    static TextView iconTile(Activity activity, String symbol, int foreground, int background) {
+        TextView icon = text(activity, symbol, 25, foreground, true);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(shape(background, background, 16, activity));
+        icon.setContentDescription(symbol + " tool icon");
+        return icon;
+    }
+
+    static LinearLayout section(Activity activity, String title, String subtitle) {
+        LinearLayout section = new LinearLayout(activity);
+        section.setOrientation(LinearLayout.VERTICAL);
+        TextView h = text(activity, title, 17, TEXT, true);
+        h.setPadding(0, dp(activity, 2), 0, dp(activity, 3));
+        section.addView(h);
+        if (subtitle != null && !subtitle.trim().isEmpty()) {
+            TextView s = text(activity, subtitle, 12, MUTED, false);
+            s.setGravity(Gravity.TOP);
+            s.setLineSpacing(dp(activity, 2), 1f);
+            section.addView(s);
+        }
+        return section;
+    }
+
+    static TextView status(Activity activity, String value) {
+        TextView t = text(activity, value, 13, MUTED, false);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setLineSpacing(dp(activity, 2), 1f);
+        t.setPadding(dp(activity, 13), dp(activity, 12), dp(activity, 13), dp(activity, 12));
+        t.setBackground(shape(CARD_ALT, STROKE, 14, activity));
+        t.setMinHeight(dp(activity, 44));
+        return t;
     }
 
     static Button button(Activity activity, String value, boolean primary) {
         Button b = new Button(activity);
         b.setText(value);
-        b.setTextSize(13);
+        b.setTextSize(14);
         b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        b.setTextColor(primary ? BG : TEXT);
-        b.setPadding(dp(activity, 12), dp(activity, 8), dp(activity, 12), dp(activity, 8));
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(primary ? GOLD : CARD_ALT);
-        shape.setCornerRadius(dp(activity, 13));
-        if (!primary) shape.setStroke(dp(activity, 1), STROKE);
-        b.setBackground(shape);
-        b.setMinHeight(dp(activity, 46));
+        b.setGravity(Gravity.CENTER);
+        b.setTextColor(primary ? Color.rgb(22, 32, 37) : TEXT);
+        b.setPadding(dp(activity, 14), dp(activity, 8), dp(activity, 14), dp(activity, 8));
+        b.setBackground(shape(primary ? GOLD : CARD_ALT, primary ? GOLD : STROKE, 14, activity));
+        b.setMinHeight(dp(activity, 48));
+        b.setMinimumHeight(dp(activity, 48));
+        b.setIncludeFontPadding(true);
+        b.setStateListAnimator(null);
         b.setOnTouchListener((v, event) -> {
+            if (!animationsAllowed(activity)) return false;
             if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
-                if (animationsAllowed(activity)) v.animate().scaleX(.975f).scaleY(.975f).setDuration(70).start();
+                v.animate().scaleX(.985f).scaleY(.985f).setDuration(70).start();
             } else if (event.getAction() == android.view.MotionEvent.ACTION_UP
                     || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
-                if (animationsAllowed(activity)) v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(100).start();
             }
             return false;
         });
         return b;
+    }
+
+    static EditText field(Activity activity, String hint) {
+        EditText input = new EditText(activity);
+        input.setSingleLine(true);
+        input.setTextSize(16);
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        input.setHint(hint);
+        input.setPadding(dp(activity, 14), 0, dp(activity, 14), 0);
+        input.setBackground(shape(CARD_ALT, STROKE, 13, activity));
+        input.setSelectAllOnFocus(true);
+        input.setMinHeight(dp(activity, 50));
+        return input;
     }
 
     static void add(LinearLayout parent, View child, Activity activity, int bottomDp) {
@@ -119,10 +213,10 @@ final class StudioUi {
 
     static void animateIn(Activity activity, View view, int delay) {
         view.setAlpha(0f);
-        view.setTranslationY(dp(activity, 10));
+        view.setTranslationY(dp(activity, 8));
         view.postDelayed(() -> {
             if (!view.isAttachedToWindow()) return;
-            if (animationsAllowed(activity)) view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(220).start();
+            if (animationsAllowed(activity)) view.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(200).start();
             else { view.setAlpha(1f); view.setTranslationY(0f); }
         }, 8);
     }
@@ -154,6 +248,14 @@ final class StudioUi {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
         p.rightMargin = dp(activity, endMarginDp);
         row.addView(child, p);
+    }
+
+    static GradientDrawable shape(int color, int stroke, int radiusDp, Activity activity) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(activity, radiusDp));
+        if (stroke != color) bg.setStroke(dp(activity, 1), stroke);
+        return bg;
     }
 
     private StudioUi() {}

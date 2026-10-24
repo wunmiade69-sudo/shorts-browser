@@ -1,15 +1,14 @@
 package com.shorts.downloader;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,6 +39,9 @@ public final class ArchiveManagerActivity extends Activity {
     private final ArrayList<EntryInfo> entries = new ArrayList<>();
     private LinearLayout content;
     private LinearLayout entryList;
+    private LinearLayout actionsRow;
+    private android.widget.Button extractAllButton;
+    private android.widget.Button extractApkButton;
     private TextView status;
     private TextView chosenName;
     private File cachedZip;
@@ -53,49 +55,59 @@ public final class ArchiveManagerActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(StudioUi.BG);
         getWindow().setNavigationBarColor(StudioUi.BG);
-        content = StudioUi.root(this);
-        TextView back = StudioUi.text(this, "‹   Media Studio", 14, StudioUi.GOLD, true);
-        back.setPadding(0, 0, 0, StudioUi.dp(this, 8));
-        back.setOnClickListener(v -> finish());
-        content.addView(back);
-        StudioUi.add(content, StudioUi.heading(this, "ZIP & APK tools"), this, 2);
-        StudioUi.add(content, StudioUi.paragraph(this,
-                "Open an archive to inspect its files. Extraction is limited to a folder you choose. APKs are never installed automatically."), this, 12);
 
+        content = StudioUi.root(this);
+        StudioUi.add(content, StudioUi.backLink(this, "Media Studio", this::finish), this, 14);
+        StudioUi.add(content, StudioUi.hero(this, "FILE MANAGEMENT", "ZIP & APK tools",
+                "Inspect archive contents before extracting. Choose the destination yourself; APK installation always requires your confirmation."), this, 14);
+
+        StudioUi.add(content, StudioUi.section(this, "Select an archive", "ZIP files only. The source archive is not modified."), this, 9);
         LinearLayout selectCard = StudioUi.card(this);
+        LinearLayout fileRow = StudioUi.row(this);
+        TextView zipIcon = StudioUi.iconTile(this, "▤", Color.rgb(183, 196, 245), Color.rgb(38, 47, 72));
+        fileRow.addView(zipIcon, new LinearLayout.LayoutParams(StudioUi.dp(this, 48), StudioUi.dp(this, 48)));
+        LinearLayout fileCopy = new LinearLayout(this);
+        fileCopy.setOrientation(LinearLayout.VERTICAL);
+        fileCopy.setPadding(StudioUi.dp(this, 12), 0, 0, 0);
         chosenName = StudioUi.text(this, "No ZIP selected", 15, StudioUi.TEXT, true);
-        StudioUi.add(selectCard, chosenName, this, 8);
+        chosenName.setMaxLines(2);
+        chosenName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        StudioUi.add(fileCopy, chosenName, this, 3);
+        StudioUi.add(fileCopy, StudioUi.text(this, "ZIP ARCHIVE", 10, StudioUi.MUTED, true), this, 0);
+        fileRow.addView(fileCopy, new LinearLayout.LayoutParams(0, -2, 1f));
+        selectCard.addView(fileRow);
         StudioUi.add(selectCard, StudioUi.paragraph(this,
-                "ZIP archives only. Other formats are left untouched. Large or suspicious archives may be refused to protect your storage."), this, 4);
-        StudioUi.add(selectCard, StudioUi.button(this, "Choose ZIP file", true), this, 0);
-        View selectButton = selectCard.getChildAt(selectCard.getChildCount() - 1);
-        selectButton.setOnClickListener(v -> pickZip());
+                "Archives above 250 MB, very large files or suspicious paths may be refused to protect your phone."), this, 9);
+        android.widget.Button chooseZip = StudioUi.button(this, "Choose ZIP file", true);
+        chooseZip.setOnClickListener(v -> pickZip());
+        selectCard.addView(chooseZip, new LinearLayout.LayoutParams(-1, -2));
         StudioUi.add(content, selectCard, this, 12);
 
-        status = StudioUi.text(this, "Choose a ZIP to see its contents.", 12, StudioUi.MUTED, false);
-        status.setPadding(StudioUi.dp(this, 2), StudioUi.dp(this, 6), StudioUi.dp(this, 2), StudioUi.dp(this, 10));
-        content.addView(status);
-        LinearLayout actions = StudioUi.row(this);
-        android.widget.Button extractAll = StudioUi.button(this, "Extract all", true);
-        extractAll.setOnClickListener(v -> requestFolder("all"));
-        android.widget.Button extractApk = StudioUi.button(this, "Extract APK", false);
-        extractApk.setEnabled(false);
-        extractApk.setOnClickListener(v -> requestFolder("apk"));
-        StudioUi.equalWeight(actions, extractAll, this, 8);
-        StudioUi.equalWeight(actions, extractApk, this, 0);
-        StudioUi.add(content, actions, this, 10);
+        status = StudioUi.status(this, "Choose a ZIP to inspect its contents.");
+        StudioUi.add(content, status, this, 12);
+
+        actionsRow = StudioUi.row(this);
+        extractAllButton = StudioUi.button(this, "Extract all", true);
+        extractAllButton.setEnabled(false); extractAllButton.setAlpha(.48f);
+        extractAllButton.setOnClickListener(v -> requestFolder("all"));
+        extractApkButton = StudioUi.button(this, "Extract APK", false);
+        extractApkButton.setEnabled(false); extractApkButton.setAlpha(.48f);
+        extractApkButton.setOnClickListener(v -> requestFolder("apk"));
+        StudioUi.equalWeight(actionsRow, extractAllButton, this, 8);
+        StudioUi.equalWeight(actionsRow, extractApkButton, this, 0);
+        StudioUi.add(content, actionsRow, this, 10);
 
         android.widget.Button install = StudioUi.button(this, "Install extracted APK", false);
         install.setVisibility(View.GONE);
         install.setOnClickListener(v -> ApkInstaller.install(this, extractedApkUri));
-        StudioUi.add(content, install, this, 10);
+        StudioUi.add(content, install, this, 12);
         installButton = install;
 
         entryList = new LinearLayout(this);
         entryList.setOrientation(LinearLayout.VERTICAL);
         StudioUi.add(content, entryList, this, 10);
         setContentView(StudioUi.scroll(this, content));
-        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), i * 28);
+        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(150, i * 20));
 
         Uri incoming = getIntent() == null ? null : getIntent().getData();
         if (incoming != null) readArchive(incoming);
@@ -125,6 +137,8 @@ public final class ArchiveManagerActivity extends Activity {
         archiveUri = uri;
         extractedApkUri = null;
         installButton.setVisibility(View.GONE);
+        extractAllButton.setEnabled(false); extractAllButton.setAlpha(.48f);
+        extractApkButton.setEnabled(false); extractApkButton.setAlpha(.48f);
         chosenName.setText(queryName(uri));
         status.setText("Checking archive…");
         entryList.removeAllViews();
@@ -171,8 +185,10 @@ public final class ArchiveManagerActivity extends Activity {
                 cachedZip = result;
                 entries.clear(); entries.addAll(found);
                 if (issue != null) { status.setText("Couldn't open this ZIP: " + issue); toast("Couldn't read ZIP archive."); return; }
-                status.setText(found.size() + " safe item(s) found. Choose Extract all or Extract APK.");
+                status.setText(found.size() + " safe item(s) found. Choose an extraction option below.");
+                extractAllButton.setEnabled(!found.isEmpty()); extractAllButton.setAlpha(found.isEmpty() ? .48f : 1f);
                 if (found.isEmpty()) status.setText("No safe files were found in this archive.");
+                StudioUi.add(entryList, StudioUi.section(ArchiveManagerActivity.this, "Archive contents", "Showing up to 120 entries. Unsafe paths are ignored."), ArchiveManagerActivity.this, 8);
                 int shown = 0;
                 for (EntryInfo item : found) {
                     if (shown++ >= 120) {
@@ -180,26 +196,33 @@ public final class ArchiveManagerActivity extends Activity {
                         break;
                     }
                     LinearLayout card = StudioUi.card(this);
-                    StudioUi.add(card, StudioUi.text(this, (item.directory ? "▰  " : item.name.toLowerCase(Locale.ROOT).endsWith(".apk") ? "▣  " : "▤  ") + item.name,
-                            12, StudioUi.TEXT, false), this, 3);
-                    StudioUi.add(card, StudioUi.text(this, item.directory ? "Folder" : humanBytes(item.size), 10, StudioUi.MUTED, false), this, 0);
-                    StudioUi.add(entryList, card, this, 6);
-                    StudioUi.animateIn(this, card, Math.min(200, shown * 7));
+                    LinearLayout itemRow = StudioUi.row(this);
+                    boolean apkItem = !item.directory && item.name.toLowerCase(Locale.ROOT).endsWith(".apk");
+                    TextView itemIcon = StudioUi.iconTile(this, item.directory ? "▰" : apkItem ? "APK" : "▤",
+                            apkItem ? StudioUi.GOLD : StudioUi.GREEN,
+                            apkItem ? Color.rgb(55, 49, 36) : Color.rgb(25, 55, 50));
+                    itemRow.addView(itemIcon, new LinearLayout.LayoutParams(StudioUi.dp(this, 42), StudioUi.dp(this, 42)));
+                    LinearLayout itemCopy = new LinearLayout(this);
+                    itemCopy.setOrientation(LinearLayout.VERTICAL);
+                    itemCopy.setPadding(StudioUi.dp(this, 11), 0, 0, 0);
+                    TextView name = StudioUi.text(this, item.name, 13, StudioUi.TEXT, true);
+                    name.setMaxLines(3);
+                    name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    StudioUi.add(itemCopy, name, this, 3);
+                    StudioUi.add(itemCopy, StudioUi.text(this, item.directory ? "FOLDER" : humanBytes(item.size), 10, StudioUi.MUTED, true), this, 0);
+                    itemRow.addView(itemCopy, new LinearLayout.LayoutParams(0, -2, 1f));
+                    card.addView(itemRow);
+                    StudioUi.add(entryList, card, this, 7);
+                    if (shown <= 12) StudioUi.animateIn(this, card, Math.min(100, shown * 6));
                 }
                 boolean hasApk = false;
                 for (EntryInfo e : found) if (!e.directory && e.name.toLowerCase(Locale.ROOT).endsWith(".apk")) { hasApk = true; break; }
-                for (int i = 0; i < ((LinearLayout) actionsParent()).getChildCount(); i++) {
-                    View v = ((LinearLayout) actionsParent()).getChildAt(i);
-                    if (v instanceof android.widget.Button && "Extract APK".contentEquals(((android.widget.Button) v).getText())) v.setEnabled(hasApk);
-                }
+                extractApkButton.setEnabled(hasApk);
+                extractApkButton.setAlpha(hasApk ? 1f : .48f);
             });
         });
     }
 
-    private View actionsParent() {
-        // The actions row is child 4: back, heading, paragraph, select card, status, action row.
-        return content.getChildAt(5);
-    }
 
     private void requestFolder(String mode) {
         if (busy) { toast("Please wait for the archive check to finish."); return; }
