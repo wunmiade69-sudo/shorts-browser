@@ -20,7 +20,7 @@ import android.widget.SeekBar;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
+import android.widget.ScrollView;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -39,7 +39,13 @@ public final class VideoStudioActivity extends Activity {
     private static final long MAX_PROJECT_BYTES = 1024L * 1024L;
     private static final long MAX_CLIP_MS = 30L * 60L * 1000L;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private VideoView videoView;
+    private StudioVideoPreview videoView;
+    private android.widget.Button playPauseButton;
+    private final java.util.LinkedHashMap<String, View> toolPanels = new java.util.LinkedHashMap<>();
+    private final java.util.LinkedHashMap<String, View> toolDockItems = new java.util.LinkedHashMap<>();
+    private LinearLayout editorPanelHost;
+    private ScrollView editorScroll;
+    private String activeToolPanel;
     private TextView selectedLabel;
     private TextView status;
     private TextView previewPrompt;
@@ -116,14 +122,20 @@ public final class VideoStudioActivity extends Activity {
         LinearLayout previewCard = StudioUi.card(this);
         FrameLayout playerFrame = new FrameLayout(this);
         playerFrame.setBackground(StudioUi.shape(StudioUi.PREVIEW_BG, StudioUi.STROKE, 16, this));
-        playerFrame.setClipToOutline(true);
-        videoView = new VideoView(this);
+        // TextureView avoids SurfaceView z-order/clipping artefacts inside this scrolling editor.
+        playerFrame.setClipToOutline(false);
+        videoView = new StudioVideoPreview(this);
         videoView.setBackgroundColor(StudioUi.PREVIEW_BG);
         playerFrame.addView(videoView, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
-        previewPrompt = StudioUi.text(this, "▶\nChoose a video to preview", 14, StudioUi.MUTED, true);
+        previewPrompt = StudioUi.text(this, "Select a video to preview", 14, StudioUi.MUTED, true);
         previewPrompt.setGravity(Gravity.CENTER);
         previewPrompt.setLineSpacing(StudioUi.dp(this, 7), 1f);
         playerFrame.addView(previewPrompt, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 218), Gravity.CENTER));
+        videoView.setOnFirstFrameRenderedListener(() -> {
+            uiHandler.removeCallbacks(previewFrameWatchdog);
+            previewPrompt.setVisibility(View.GONE);
+            status.setText("Video frame rendering correctly.");
+        });
         previewCard.addView(playerFrame, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
         selectedLabel = StudioUi.text(this, "NO VIDEO SELECTED", 11, StudioUi.MUTED, true);
         selectedLabel.setLetterSpacing(.075f);
@@ -156,7 +168,7 @@ public final class VideoStudioActivity extends Activity {
             }
         });
         timelineCard.addView(timelineSeek, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 42)));
-        StudioUi.add(timelineCard, StudioUi.paragraph(this, "Drag to inspect a moment. Set your in/out points from the playhead, then preview the selected range before exporting."), this, 9);
+        StudioUi.add(timelineCard, StudioUi.paragraph(this, "Scrub to a moment, then mark the IN and OUT points."), this, 9);
         LinearLayout markerRow = StudioUi.row(this);
         markStartButton = StudioUi.button(this, "Set IN point", false); markStartButton.setEnabled(false); markStartButton.setAlpha(.48f);
         markEndButton = StudioUi.button(this, "Set OUT point", false); markEndButton.setEnabled(false); markEndButton.setAlpha(.48f);
@@ -171,6 +183,10 @@ public final class VideoStudioActivity extends Activity {
 
         android.widget.Button choose = StudioUi.button(this, "Choose video", true);
         choose.setOnClickListener(v -> pickVideo());
+        playPauseButton = StudioUi.button(this, "Play preview", false);
+        playPauseButton.setEnabled(false); playPauseButton.setAlpha(.48f);
+        playPauseButton.setOnClickListener(v -> togglePreviewPlayback());
+        videoView.setOnClickListener(v -> togglePreviewPlayback());
         StudioUi.add(content, choose, this, 10);
 
         StudioUi.add(content, StudioUi.section(this, "Project draft", "Save your cut list and settings so you can continue editing later on this device."), this, 8);
@@ -292,8 +308,118 @@ public final class VideoStudioActivity extends Activity {
         status = StudioUi.status(this, "Nothing exported yet. Large clips need free storage space; keep the app open while exporting.");
         StudioUi.add(content, status, this, 8);
 
-        setContentView(StudioUi.scroll(this, content));
-        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(150, i * 19));
+        content.removeAllViews();
+        StudioUi.add(content, StudioUi.compactHeader(this, "Video Studio", this::finish,
+                () -> startActivity(new Intent(this, MediaToolsGuideActivity.class))), this, 8);
+        StudioUi.add(content, previewCard, this, 8);
+        LinearLayout previewActions = StudioUi.row(this);
+        StudioUi.equalWeight(previewActions, choose, this, 7);
+        StudioUi.equalWeight(previewActions, playPauseButton, this, 0);
+        StudioUi.add(content, previewActions, this, 10);
+        StudioUi.add(content, timelineCard, this, 10);
+        TextView toolsLabel = StudioUi.text(this, "EDITING TOOLS", 10, StudioUi.GREEN, true);
+        toolsLabel.setLetterSpacing(.15f);
+        toolsLabel.setPadding(StudioUi.dp(this, 2), StudioUi.dp(this, 2), 0, StudioUi.dp(this, 7));
+        StudioUi.add(content, toolsLabel, this, 0);
+        HorizontalScrollView toolRail = new HorizontalScrollView(this);
+        toolRail.setHorizontalScrollBarEnabled(false);
+        toolRail.setClipToPadding(false);
+        LinearLayout toolRow = StudioUi.row(this);
+        addDockTool(toolRow, "trim", R.drawable.ic_tool_crop, "Trim");
+        addDockTool(toolRow, "cuts", R.drawable.ic_tool_cut, "Cut & join");
+        addDockTool(toolRow, "audio", R.drawable.ic_tool_audio, "Audio");
+        addDockTool(toolRow, "project", R.drawable.ic_tool_project, "Drafts");
+        toolRail.addView(toolRow);
+        StudioUi.add(content, toolRail, this, 10);
+        editorPanelHost = new LinearLayout(this);
+        editorPanelHost.setOrientation(LinearLayout.VERTICAL);
+        registerToolPanel("trim", "Trim range", R.drawable.ic_tool_crop, trimCard);
+        registerToolPanel("cuts", "Cut & join segments", R.drawable.ic_tool_cut, cutsCard);
+        registerToolPanel("audio", "Soundtrack", R.drawable.ic_tool_audio, soundtrackCard);
+        registerToolPanel("project", "Project drafts", R.drawable.ic_tool_project, projectCard);
+        StudioUi.add(content, editorPanelHost, this, 9);
+        StudioUi.add(content, exportButton, this, 7);
+        StudioUi.add(content, rangePreviewButton, this, 7);
+        StudioUi.add(content, status, this, 8);
+
+        editorScroll = StudioUi.scroll(this, content);
+        setContentView(editorScroll);
+        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(120, i * 15));
+    }
+
+    private void addDockTool(LinearLayout row, String key, int icon, String title) {
+        LinearLayout item = StudioUi.dockItem(this, icon, title);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.rightMargin = StudioUi.dp(this, 7);
+        row.addView(item, params);
+        toolDockItems.put(key, item);
+        item.setOnClickListener(v -> toggleToolPanel(key));
+    }
+
+    private void registerToolPanel(String key, String title, int icon, View controls) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header = StudioUi.row(this);
+        header.setPadding(StudioUi.dp(this, 3), StudioUi.dp(this, 3), StudioUi.dp(this, 2), StudioUi.dp(this, 8));
+        header.addView(StudioUi.iconImage(this, icon, title),
+                new LinearLayout.LayoutParams(StudioUi.dp(this, 23), StudioUi.dp(this, 23)));
+        TextView heading = StudioUi.text(this, title, 16, StudioUi.TEXT, true);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        headingParams.leftMargin = StudioUi.dp(this, 9);
+        header.addView(heading, headingParams);
+        TextView close = StudioUi.text(this, "Close  ×", 11, StudioUi.GOLD, true);
+        close.setGravity(Gravity.CENTER);
+        header.addView(close);
+        close.setOnClickListener(v -> toggleToolPanel(key));
+        panel.addView(header);
+        if (controls.getParent() instanceof LinearLayout) ((LinearLayout) controls.getParent()).removeView(controls);
+        panel.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+        panel.setVisibility(View.GONE);
+        toolPanels.put(key, panel);
+        editorPanelHost.addView(panel, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void toggleToolPanel(String key) {
+        View requested = toolPanels.get(key);
+        if (requested == null) return;
+        boolean show = !key.equals(activeToolPanel) || requested.getVisibility() != View.VISIBLE;
+        for (java.util.Map.Entry<String, View> entry : toolPanels.entrySet())
+            entry.getValue().setVisibility(show && key.equals(entry.getKey()) ? View.VISIBLE : View.GONE);
+        for (java.util.Map.Entry<String, View> entry : toolDockItems.entrySet()) {
+            boolean selected = show && key.equals(entry.getKey());
+            entry.getValue().setBackground(StudioUi.shape(selected ? StudioUi.CARD : StudioUi.CARD_ALT,
+                    selected ? StudioUi.GOLD : StudioUi.STROKE, 15, this));
+            entry.getValue().setAlpha(selected ? 1f : .88f);
+        }
+        activeToolPanel = show ? key : null;
+        if (show && editorScroll != null) editorPanelHost.post(() -> {
+            if (editorScroll != null) editorScroll.smoothScrollTo(0, editorPanelHost.getTop());
+        });
+    }
+
+    private final Runnable previewFrameWatchdog = () -> {
+        if (selectedVideo != null && videoView != null && videoView.isPlaying()
+                && previewPrompt != null && previewPrompt.getVisibility() == View.VISIBLE) {
+            videoView.pause();
+            if (playPauseButton != null) playPauseButton.setText("Play preview");
+            previewPrompt.setText("No picture appeared\nTry another MP4 file");
+            previewPrompt.setVisibility(View.VISIBLE);
+            status.setText("Playback started but no video frame rendered. Try an H.264 MP4 or another source file.");
+        }
+    };
+
+    private void togglePreviewPlayback() {
+        if (selectedVideo == null || activePlayer == null) return;
+        if (videoView.isPlaying()) {
+            videoView.pause();
+            uiHandler.removeCallbacks(previewFrameWatchdog);
+            if (playPauseButton != null) playPauseButton.setText("Play preview");
+        } else {
+            videoView.start();
+            if (playPauseButton != null) playPauseButton.setText("Pause preview");
+            if (previewPrompt != null && previewPrompt.getVisibility() == View.VISIBLE)
+                uiHandler.postDelayed(previewFrameWatchdog, 3500);
+        }
     }
 
     private void pickVideo() {
@@ -539,7 +665,11 @@ public final class VideoStudioActivity extends Activity {
         if (pendingDraft == null) { selectedSoundtrack = null; refreshSoundtrackLabel(); }
         keptSegments.clear();
         refreshCutList();
+        previewPrompt.setText("Loading video details…");
         previewPrompt.setVisibility(View.VISIBLE);
+        videoView.stopPlayback();
+        videoView.setVideoURI(null);
+        if (playPauseButton != null) { playPauseButton.setEnabled(false); playPauseButton.setAlpha(.48f); playPauseButton.setText("Play preview"); }
         startSeconds.setEnabled(false); startSeconds.setAlpha(.5f);
         endSeconds.setEnabled(false); endSeconds.setAlpha(.5f);
         muteAudio.setEnabled(false); muteAudio.setAlpha(.5f);
@@ -572,7 +702,7 @@ public final class VideoStudioActivity extends Activity {
             runOnUiThread(() -> {
                 busy = false;
                 if (issue != null) {
-                    selectedVideo = null; pendingDraft = null; previewPrompt.setVisibility(View.VISIBLE);
+                    selectedVideo = null; pendingDraft = null; previewPrompt.setText("Video could not be loaded"); previewPrompt.setVisibility(View.VISIBLE);
                     if (saveProjectButton != null) { saveProjectButton.setEnabled(false); saveProjectButton.setAlpha(.48f); }
                     startSeconds.setEnabled(false); startSeconds.setAlpha(.5f);
                     endSeconds.setEnabled(false); endSeconds.setAlpha(.5f);
@@ -583,7 +713,8 @@ public final class VideoStudioActivity extends Activity {
                 durationMs = d;
                 selectedVideo = uri;
                 selectedLabel.setText((queryName(uri) + "  ·  " + ww + " × " + hh + "  ·  " + time(d)).toUpperCase(Locale.ROOT));
-                previewPrompt.setVisibility(View.GONE);
+                previewPrompt.setText("Loading preview…");
+                previewPrompt.setVisibility(View.VISIBLE);
                 startSeconds.setEnabled(true); startSeconds.setAlpha(1f);
                 endSeconds.setEnabled(true); endSeconds.setAlpha(1f);
                 muteAudio.setEnabled(true); muteAudio.setAlpha(1f);
@@ -622,9 +753,6 @@ public final class VideoStudioActivity extends Activity {
                 refreshCutList();
                 long previewStart = parseSeconds(startSeconds, 0L), previewEnd = parseSeconds(endSeconds, d);
                 playheadLabel.setText(time(previewStart) + " / " + time(d)); updateRangeLabel(previewStart, previewEnd);
-                android.widget.MediaController controller = new android.widget.MediaController(this);
-                controller.setAnchorView(videoView);
-                videoView.setMediaController(controller);
                 activePlayer = null;
                 videoView.setOnPreparedListener(mp -> {
                     activePlayer = mp;
@@ -632,10 +760,27 @@ public final class VideoStudioActivity extends Activity {
                     if (android.os.Build.VERSION.SDK_INT >= 23) {
                         try { mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(previewSpeed)); } catch (Exception ignored) { }
                     }
+                    previewPrompt.setText("Ready to preview\nTap Play preview");
+                    previewPrompt.setVisibility(View.VISIBLE);
+                    if (playPauseButton != null) { playPauseButton.setEnabled(true); playPauseButton.setAlpha(1f); playPauseButton.setText("Play preview"); }
+                    videoView.setOnCompletionListener(done -> {
+                        uiHandler.removeCallbacks(rangeStopper);
+                        uiHandler.removeCallbacks(previewFrameWatchdog);
+                        if (playPauseButton != null) playPauseButton.setText("Play preview");
+                        status.setText("Playback finished.");
+                    });
                     uiHandler.removeCallbacks(playbackTicker); uiHandler.post(playbackTicker);
+                    status.setText("Preview ready. Tap Play preview to start playback.");
+                });
+                videoView.setOnErrorListener((mp, what, extra) -> {
+                    previewPrompt.setText("Preview unavailable\nTry another video file");
+                    previewPrompt.setVisibility(View.VISIBLE);
+                    if (playPauseButton != null) { playPauseButton.setEnabled(false); playPauseButton.setAlpha(.48f); playPauseButton.setText("Preview unavailable"); }
+                    status.setText("The phone could read the file details but could not decode its video preview. Try a standard H.264 MP4.");
+                    return true;
                 });
                 videoView.setVideoURI(uri);
-                status.setText("Video ready. Use the preview controls to check the clip.");
+                status.setText("Loading video preview…");
             });
         });
     }
@@ -654,9 +799,12 @@ public final class VideoStudioActivity extends Activity {
         videoView.seekTo((int)Math.min(Integer.MAX_VALUE, start));
         videoView.setOnCompletionListener(mp -> {
             uiHandler.removeCallbacks(rangeStopper);
+            if (playPauseButton != null) playPauseButton.setText("Play preview");
             status.setText("Playback reached the end of the video.");
         });
         videoView.start();
+        if (previewPrompt.getVisibility() == View.VISIBLE) uiHandler.postDelayed(previewFrameWatchdog, 3500);
+        if (playPauseButton != null) playPauseButton.setText("Pause preview");
         status.setText("Previewing the selected clip range.");
         rangeStopRunnableEnd = end;
         uiHandler.removeCallbacks(rangeStopper); uiHandler.postDelayed(rangeStopper, 100);
@@ -1011,6 +1159,7 @@ public final class VideoStudioActivity extends Activity {
 
     @Override protected void onDestroy() {
         uiHandler.removeCallbacks(playbackTicker); uiHandler.removeCallbacks(rangeStopper);
+        uiHandler.removeCallbacks(previewFrameWatchdog);
         worker.shutdownNow();
         if (videoView != null) { try { videoView.stopPlayback(); } catch (Exception ignored) { } }
         super.onDestroy();

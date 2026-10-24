@@ -1,4 +1,4 @@
-"""v9.5.32 professional photo composition and video timeline contracts."""
+"""v9.5.33 professional photo composition and video timeline contracts."""
 import unittest
 from pathlib import Path
 
@@ -13,11 +13,11 @@ class V9530ProEditingTests(unittest.TestCase):
     def test_release_is_incremented_and_cache_keys_match(self):
         gradle = (ROOT / "android/app/build.gradle").read_text()
         html = (ROOT / "android/app/src/main/assets/browser.html").read_text()
-        self.assertIn("versionCode 57", gradle)
-        self.assertIn('versionName "9.5.32"', gradle)
-        self.assertIn("Version 9.5.32", html)
-        self.assertIn("browser.css?v=9.5.32", html)
-        self.assertIn("browser.js?v=9.5.32", html)
+        self.assertIn("versionCode 58", gradle)
+        self.assertIn('versionName "9.5.33"', gradle)
+        self.assertIn("Version 9.5.33", html)
+        self.assertIn("browser.css?v=9.5.33", html)
+        self.assertIn("browser.js?v=9.5.33", html)
 
     def test_photo_editor_has_filter_presets_standard_crop_ratios_and_reset(self):
         photo = self.read("PhotoStudioActivity.java")

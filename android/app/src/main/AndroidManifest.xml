@@ -60,6 +60,7 @@
         <activity android:name=".DownloadOpenActivity" android:exported="false" />
         <activity android:name=".ArchiveManagerActivity" android:exported="false" />
         <activity android:name=".MediaStudioActivity" android:exported="false" />
+        <activity android:name=".MediaToolsGuideActivity" android:exported="false" />
         <activity android:name=".PhotoStudioActivity" android:exported="false" />
         <activity android:name=".VideoStudioActivity" android:exported="false" />
         <activity android:name=".LibraryActivity" android:exported="false" />

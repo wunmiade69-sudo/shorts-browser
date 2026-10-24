@@ -1,4 +1,4 @@
-"""v9.5.32 pro-media editing feature contracts."""
+"""v9.5.33 pro-media editing feature contracts."""
 import unittest
 from pathlib import Path
 
@@ -11,13 +11,13 @@ class V9531MediaEditorUpgradeTests(unittest.TestCase):
         gradle = (ROOT / "android/app/build.gradle").read_text()
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text()
         reader = (ROOT / "android/app/src/main/assets/reading/index.html").read_text()
-        self.assertIn("versionCode 57", gradle)
-        self.assertIn('versionName "9.5.32"', gradle)
-        self.assertIn("Version 9.5.32", browser)
-        self.assertIn("browser.css?v=9.5.32", browser)
-        self.assertIn("browser.js?v=9.5.32", browser)
-        self.assertIn("reading.css?v=9.5.32", reader)
-        self.assertIn("reader.js?v=9.5.32", reader)
+        self.assertIn("versionCode 58", gradle)
+        self.assertIn('versionName "9.5.33"', gradle)
+        self.assertIn("Version 9.5.33", browser)
+        self.assertIn("browser.css?v=9.5.33", browser)
+        self.assertIn("browser.js?v=9.5.33", browser)
+        self.assertIn("reading.css?v=9.5.33", reader)
+        self.assertIn("reader.js?v=9.5.33", reader)
 
     def test_video_editor_supports_multi_cut_and_soundtrack_muxing(self):
         video = (JAVA / "VideoStudioActivity.java").read_text()

@@ -1,6 +1,6 @@
-# Shorts Browser v9.5.32 — Edit History & Project Drafts
+# Shorts Browser v9.5.33 — Edit History & Project Drafts
 
-The v9.5.32 native Media Studio update adds **Photo Studio undo/redo** (up to 30 compact edit states), warm/cool colour-temperature adjustment and white/black/gold/teal frame presets. These additions join existing filters, crop ratios, rotation/flip, brightness/contrast/saturation, vignette, caption styling, original comparison and JPEG/PNG export. Undo history stores edit settings rather than extra bitmap copies to reduce memory use.
+The v9.5.33 native Media Studio update adds **Photo Studio undo/redo** (up to 30 compact edit states), warm/cool colour-temperature adjustment and white/black/gold/teal frame presets. These additions join existing filters, crop ratios, rotation/flip, brightness/contrast/saturation, vignette, caption styling, original comparison and JPEG/PNG export. Undo history stores edit settings rather than extra bitmap copies to reduce memory use.
 
 Video Studio now lets users save and load a small JSON **project draft** containing the video/soundtrack document references, mute preference, selected IN/OUT range and ordered cut list. Cut segments can be moved earlier/later or removed individually. Project drafts reference media rather than embedding it, so the original files must remain accessible on the same device/account. The existing stream-copy export remains keyframe-aligned; soundtrack export still replaces rather than mixes the original audio and accepts compatible AAC/M4A sources only.
 
@@ -178,3 +178,13 @@ The Cleaner now separates **Duplicates** from **All files**, combines ZIP archiv
 
 
 **v9.5.25 UI polish (previous release):** Tic-Tac-Toe supports a local two-player match with alternating starters across five rounds by default, editable player labels, and settings under an SVG gear icon. Reading Library opens with Christian/Muslim choices. Send & Receive uses shorter labels with the longer connection and privacy notes in its Help dialog. No backend or Node.js runtime is added.
+
+## v9.5.33 media editor refresh
+
+- Replaced the Video Studio's scrolling `VideoView` preview with a native `TextureView`/`MediaPlayer` preview surface, aspect-fit sizing, explicit load/error states, and a first-frame watchdog. If playback audio starts but a video frame never arrives, playback is paused and an actionable message is shown.
+- Redesigned Media Studio as a compact icon-led launcher; editing instructions are moved to the dedicated, expandable Media Tools Guide.
+- Photo Studio uses a horizontal tool dock and reveals one category panel at a time (Transform, Crop, Looks, Adjust, Frame, Text).
+- Video Studio keeps its preview and timeline visible while Trim, Cut & Join, Audio and Drafts controls live in separate focused panels.
+- Added Android VectorDrawable XML artwork with consistent size and palette; no Node.js or extra UI framework is required.
+
+Source checks and automated tests cover the new view hierarchy, preview failure states, vector resources, and help routing. A full Android Gradle build and actual-device rendering test are still required before release.

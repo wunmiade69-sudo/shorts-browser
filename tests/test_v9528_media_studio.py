@@ -23,11 +23,11 @@ class V9528MediaStudioTests(unittest.TestCase):
         cls.main = (ANDROID / "java/com/shorts/downloader/MainActivity.java").read_text()
 
     def test_release_version_incremented(self):
-        self.assertIn('versionCode 57', self.gradle)
-        self.assertIn('versionName "9.5.32"', self.gradle)
-        self.assertIn('Version 9.5.32', self.html)
-        self.assertIn('browser.css?v=9.5.32', self.html)
-        self.assertIn('browser.js?v=9.5.32', self.html)
+        self.assertIn('versionCode 58', self.gradle)
+        self.assertIn('versionName "9.5.33"', self.gradle)
+        self.assertIn('Version 9.5.33', self.html)
+        self.assertIn('browser.css?v=9.5.33', self.html)
+        self.assertIn('browser.js?v=9.5.33', self.html)
 
     def test_studio_activities_registered_and_linked(self):
         for name in ("ArchiveManagerActivity", "MediaStudioActivity", "PhotoStudioActivity", "VideoStudioActivity"):

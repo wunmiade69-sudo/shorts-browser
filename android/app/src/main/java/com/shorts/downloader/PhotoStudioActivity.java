@@ -1,6 +1,5 @@
 package com.shorts.downloader;
 
-import java.util.Locale;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -28,10 +27,13 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ScrollView;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -80,6 +82,11 @@ public final class PhotoStudioActivity extends Activity {
     private EditState lastRenderedState;
     private final ArrayList<EditState> undoHistory = new ArrayList<>();
     private final ArrayList<EditState> redoHistory = new ArrayList<>();
+    private final LinkedHashMap<String, View> toolPanels = new LinkedHashMap<>();
+    private final LinkedHashMap<String, View> toolDockItems = new LinkedHashMap<>();
+    private LinearLayout editorPanelHost;
+    private ScrollView editorScroll;
+    private String activeToolPanel;
 
     /** A compact, bitmap-free snapshot makes undo safe on low-memory Android phones. */
     private static final class EditState {
@@ -223,6 +230,11 @@ public final class PhotoStudioActivity extends Activity {
         LinearLayout.LayoutParams styleRowParams = new LinearLayout.LayoutParams(-1, -2);
         styleRowParams.topMargin = StudioUi.dp(this, 9);
         transformCard.addView(styleRow, styleRowParams);
+        transformCard.removeView(textRow);
+        transformCard.removeView(styleRow);
+        LinearLayout textCard = StudioUi.card(this);
+        textCard.addView(textRow);
+        textCard.addView(styleRow);
         StudioUi.add(content, transformCard, this, 15);
 
         StudioUi.add(content, StudioUi.section(this, "Crop & composition", "Use a standard frame for social posts, stories or landscape images."), this, 8);
@@ -278,16 +290,109 @@ public final class PhotoStudioActivity extends Activity {
         StudioUi.add(content, frameCard, this, 13);
 
         StudioUi.add(content, StudioUi.section(this, "Light & colour", "Changes appear in the preview after you release each slider."), this, 8);
+        int sliderCardsStart = content.getChildCount();
         addSlider(content, "Brightness", -60, 60, 100, (value) -> { brightness = value; });
         addSlider(content, "Contrast", 0, 200, 100, (value) -> { contrast = value / 100f; });
         addSlider(content, "Saturation", 0, 200, 100, (value) -> { saturation = value / 100f; });
         addSlider(content, "Temperature", -45f, 45f, 100, (value) -> { temperature = value; });
         addSlider(content, "Vignette", 0f, .82f, 0, (value) -> { vignette = value; });
-        status = StudioUi.status(this, "Ready when you are. Select a photo to unlock editing and export.");
+        LinearLayout adjustCard = StudioUi.card(this);
+        ArrayList<View> sliderCards = new ArrayList<>();
+        for (int i = sliderCardsStart; i < content.getChildCount(); i++) sliderCards.add(content.getChildAt(i));
+        for (View sliderCard : sliderCards) {
+            content.removeView(sliderCard);
+            adjustCard.addView(sliderCard);
+        }
+        status = StudioUi.status(this, "Choose a photo to unlock editing and export.");
+
+        // Rebuild the screen around the image preview and a compact tool dock. Keep detailed controls
+        // in one-at-a-time panels instead of exposing every slider and description on first entry.
+        content.removeAllViews();
+        StudioUi.add(content, StudioUi.compactHeader(this, "Photo Studio", this::finish,
+                () -> startActivity(new Intent(this, MediaToolsGuideActivity.class))), this, 10);
+        StudioUi.add(content, imageCard, this, 8);
+        StudioUi.add(content, primary, this, 7);
+        StudioUi.add(content, historyRow, this, 9);
+        TextView toolsLabel = StudioUi.text(this, "TOOLS", 10, StudioUi.GREEN, true);
+        toolsLabel.setLetterSpacing(.15f);
+        toolsLabel.setPadding(StudioUi.dp(this, 2), StudioUi.dp(this, 2), 0, StudioUi.dp(this, 7));
+        StudioUi.add(content, toolsLabel, this, 0);
+        HorizontalScrollView toolRail = new HorizontalScrollView(this);
+        toolRail.setHorizontalScrollBarEnabled(false);
+        toolRail.setClipToPadding(false);
+        LinearLayout toolRow = StudioUi.row(this);
+        addDockTool(toolRow, "transform", R.drawable.ic_tool_transform, "Transform");
+        addDockTool(toolRow, "crop", R.drawable.ic_tool_crop, "Crop");
+        addDockTool(toolRow, "looks", R.drawable.ic_tool_looks, "Looks");
+        addDockTool(toolRow, "adjust", R.drawable.ic_tool_adjust, "Adjust");
+        addDockTool(toolRow, "frame", R.drawable.ic_tool_frame, "Frame");
+        addDockTool(toolRow, "text", R.drawable.ic_tool_text, "Text");
+        toolRail.addView(toolRow);
+        StudioUi.add(content, toolRail, this, 11);
+        editorPanelHost = new LinearLayout(this);
+        editorPanelHost.setOrientation(LinearLayout.VERTICAL);
+        registerToolPanel("transform", "Transform", R.drawable.ic_tool_transform, transformCard);
+        registerToolPanel("crop", "Crop & composition", R.drawable.ic_tool_crop, cropCard);
+        registerToolPanel("looks", "Looks", R.drawable.ic_tool_looks, filterCard);
+        registerToolPanel("adjust", "Light & colour", R.drawable.ic_tool_adjust, adjustCard);
+        registerToolPanel("frame", "Frames", R.drawable.ic_tool_frame, frameCard);
+        registerToolPanel("text", "Text & captions", R.drawable.ic_tool_text, textCard);
+        StudioUi.add(content, editorPanelHost, this, 9);
         StudioUi.add(content, status, this, 8);
 
-        setContentView(StudioUi.scroll(this, content));
-        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(160, i * 18));
+        editorScroll = StudioUi.scroll(this, content);
+        setContentView(editorScroll);
+        for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(120, i * 15));
+    }
+
+    private void addDockTool(LinearLayout row, String key, int icon, String title) {
+        LinearLayout item = StudioUi.dockItem(this, icon, title);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.rightMargin = StudioUi.dp(this, 7);
+        row.addView(item, params);
+        toolDockItems.put(key, item);
+        item.setOnClickListener(v -> toggleToolPanel(key));
+    }
+
+    private void registerToolPanel(String key, String title, int icon, View controls) {
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout header = StudioUi.row(this);
+        header.setPadding(StudioUi.dp(this, 3), StudioUi.dp(this, 3), StudioUi.dp(this, 2), StudioUi.dp(this, 8));
+        header.addView(StudioUi.iconImage(this, icon, title),
+                new LinearLayout.LayoutParams(StudioUi.dp(this, 23), StudioUi.dp(this, 23)));
+        TextView heading = StudioUi.text(this, title, 16, StudioUi.TEXT, true);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        headingParams.leftMargin = StudioUi.dp(this, 9);
+        header.addView(heading, headingParams);
+        TextView close = StudioUi.text(this, "Close  ×", 11, StudioUi.GOLD, true);
+        close.setGravity(Gravity.CENTER);
+        header.addView(close);
+        close.setOnClickListener(v -> toggleToolPanel(key));
+        panel.addView(header);
+        if (controls.getParent() instanceof LinearLayout) ((LinearLayout) controls.getParent()).removeView(controls);
+        panel.addView(controls, new LinearLayout.LayoutParams(-1, -2));
+        panel.setVisibility(View.GONE);
+        toolPanels.put(key, panel);
+        editorPanelHost.addView(panel, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void toggleToolPanel(String key) {
+        View requested = toolPanels.get(key);
+        if (requested == null) return;
+        boolean show = !key.equals(activeToolPanel) || requested.getVisibility() != View.VISIBLE;
+        for (java.util.Map.Entry<String, View> entry : toolPanels.entrySet())
+            entry.getValue().setVisibility(show && key.equals(entry.getKey()) ? View.VISIBLE : View.GONE);
+        for (java.util.Map.Entry<String, View> entry : toolDockItems.entrySet()) {
+            boolean selected = show && key.equals(entry.getKey());
+            entry.getValue().setBackground(StudioUi.shape(selected ? StudioUi.CARD : StudioUi.CARD_ALT,
+                    selected ? StudioUi.GOLD : StudioUi.STROKE, 15, this));
+            entry.getValue().setAlpha(selected ? 1f : .88f);
+        }
+        activeToolPanel = show ? key : null;
+        if (show && editorScroll != null) editorPanelHost.post(() -> {
+            if (editorScroll != null) editorScroll.smoothScrollTo(0, editorPanelHost.getTop());
+        });
     }
 
     private interface SliderChange { void set(float value); }

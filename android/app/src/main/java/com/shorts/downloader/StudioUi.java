@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -112,6 +113,63 @@ final class StudioUi {
         desc.setPadding(0, dp(activity, 2), 0, 0);
         hero.addView(desc);
         return hero;
+    }
+
+
+    static ImageView iconImage(Activity activity, int drawableResource, String description) {
+        ImageView image = new ImageView(activity);
+        image.setImageResource(drawableResource);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setContentDescription(description);
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        return image;
+    }
+
+    static LinearLayout dockItem(Activity activity, int drawableResource, String title) {
+        LinearLayout item = new LinearLayout(activity);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(activity, 10), dp(activity, 9), dp(activity, 10), dp(activity, 8));
+        item.setMinimumWidth(dp(activity, 72));
+        item.setMinimumHeight(dp(activity, 66));
+        item.setBackground(shape(CARD_ALT, STROKE, 15, activity));
+        ImageView image = iconImage(activity, drawableResource, title);
+        item.addView(image, new LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24)));
+        TextView label = text(activity, title, 10, TEXT, true);
+        label.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
+        labelParams.topMargin = dp(activity, 5);
+        item.addView(label, labelParams);
+        item.setFocusable(true);
+        item.setClickable(true);
+        item.setContentDescription(title + " editing tools");
+        return item;
+    }
+
+    static LinearLayout compactHeader(Activity activity, String title, Runnable onBack, Runnable onHelp) {
+        LinearLayout header = row(activity);
+        TextView back = text(activity, "‹", 30, GOLD, false);
+        back.setGravity(Gravity.CENTER);
+        back.setMinWidth(dp(activity, 42));
+        back.setMinHeight(dp(activity, 46));
+        back.setBackground(shape(CARD_ALT, STROKE, 14, activity));
+        back.setContentDescription("Back to Media Studio");
+        back.setOnClickListener(v -> onBack.run());
+        header.addView(back, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 46)));
+        TextView heading = text(activity, title, 23, TEXT, true);
+        heading.setLetterSpacing(-.025f);
+        LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        headingParams.leftMargin = dp(activity, 12);
+        header.addView(heading, headingParams);
+        TextView help = text(activity, "?", 18, GOLD, true);
+        help.setGravity(Gravity.CENTER);
+        help.setMinWidth(dp(activity, 42));
+        help.setMinHeight(dp(activity, 42));
+        help.setBackground(shape(CARD_ALT, STROKE, 14, activity));
+        help.setContentDescription("Media tools help");
+        help.setOnClickListener(v -> onHelp.run());
+        header.addView(help, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 42)));
+        return header;
     }
 
     static TextView pill(Activity activity, String value, int foreground, int background) {
