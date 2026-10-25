@@ -17,8 +17,8 @@ GRADLE = (ROOT / 'android/app/build.gradle').read_text()
 
 class NativeTransferTests(unittest.TestCase):
     def test_product_version_and_android_permissions(self):
-        self.assertIn('versionCode 66', GRADLE)
-        self.assertIn('versionName "9.5.41"', GRADLE)
+        self.assertIn('versionCode 68', GRADLE)
+        self.assertIn('versionName "9.5.43"', GRADLE)
         root=ET.fromstring(MANIFEST)
         android='{http://schemas.android.com/apk/res/android}'
         permissions={e.attrib.get(android+'name') for e in root.findall('uses-permission')}

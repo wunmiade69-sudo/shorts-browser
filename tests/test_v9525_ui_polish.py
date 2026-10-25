@@ -52,9 +52,9 @@ class V9525UiPolishTests(unittest.TestCase):
     def test_version_increment_and_no_node_runtime_added(self):
         gradle=(ROOT/'android/app/build.gradle').read_text()
         html=(ASSETS/'browser.html').read_text()
-        self.assertIn('versionCode 66',gradle)
-        self.assertIn('versionName "9.5.41"',gradle)
-        self.assertIn('Version 9.5.41',html)
+        self.assertIn('versionCode 68',gradle)
+        self.assertIn('versionName "9.5.43"',gradle)
+        self.assertIn('Version 9.5.43',html)
         workflow=(ROOT/'.github/workflows/android.yml').read_text().lower()
         self.assertNotRegex(workflow,r'(?m)^\s*(?:node|npm|npx)\s')
         self.assertFalse((ROOT/'package.json').exists())

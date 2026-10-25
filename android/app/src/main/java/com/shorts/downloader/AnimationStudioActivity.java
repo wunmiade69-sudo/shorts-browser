@@ -69,6 +69,12 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
     private TextView modeButton;
     private TextView selectedLabel;
     private TextView timeReadout;
+    private TextView autoKeyButton;
+    private LinearLayout autoKeyRow;
+    private LinearLayout objectActionsBar;
+    private HorizontalScrollView keyframeScroll;
+    private LinearLayout keyframeStrip;
+    private boolean autoKey = true;
     private final Runnable autosaveTask = () -> saveProject(false);
     private boolean advancedMode;
     private boolean drawMode;
@@ -91,6 +97,8 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Activity Context is not attached during field initialization. Create the store
+        // only after super.onCreate(), then retain the application Context for persistence.
         store = new AnimationProjectStore(getApplicationContext());
         getWindow().setStatusBarColor(StudioUi.BG);
         getWindow().setNavigationBarColor(StudioUi.BG);
@@ -117,8 +125,8 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         content.getChildAt(content.getChildCount() - 1).setOnClickListener(v -> chooseImportPackage());
 
         StudioUi.add(content, StudioUi.section(this, "Choose a starting point", "You can change your approach inside the same project."), this, 8);
-        addHomeChoice(content, "✎", "Draw a cartoon", "Make a hand-drawn clip one frame at a time.", () -> promptNewProject());
-        addHomeChoice(content, "◉", "Motion graphics", "Animate text, shapes, images and simple characters.", () -> promptNewProject());
+        addHomeChoice(content, "✎", "Draw a cartoon", "Open directly into drawing with a frame-ready canvas.", () -> promptNewProject("DRAWING"));
+        addHomeChoice(content, "◉", "Motion graphics", "Start with animated sample text you can edit.", () -> promptNewProject("MOTION"));
         StudioUi.add(content, StudioUi.section(this, "Recent projects", "Saved locally · Editable"), this, 8);
         List<AnimationProjectStore.ProjectSummary> projects = store.list();
         if (projects.isEmpty()) {
@@ -163,20 +171,61 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         StudioUi.add(content, card, this, 8);
     }
 
-    private void promptNewProject() {
-        EditText name = StudioUi.field(this, "My first animation");
-        name.setText("My first animation");
+    private void promptNewProject() { promptNewProject("BLANK"); }
+
+    private void promptNewProject(String template) {
+        String suggestedName = "DRAWING".equals(template) ? "My cartoon" : "MOTION".equals(template) ? "Motion graphic" : "My first animation";
+        EditText name = StudioUi.field(this, suggestedName);
+        name.setText(suggestedName);
         LinearLayout body = new LinearLayout(this); body.setPadding(StudioUi.dp(this, 20), StudioUi.dp(this, 8), StudioUi.dp(this, 20), 0);
         body.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        String message = "DRAWING".equals(template)
+                ? "Creates a portrait canvas and opens drawing mode. Add frames as your cartoon changes."
+                : "MOTION".equals(template)
+                ? "Creates editable sample text with a simple entrance animation. Preview it, then change the words and motion."
+                : "Starts with a portrait 720 × 1280 canvas. Add text, shapes or a drawing clip to begin.";
         new AlertDialog.Builder(this).setTitle("New animation project").setView(body)
-                .setMessage("Starts with a portrait 720 × 1280 canvas. Canvas settings can be expanded later.")
+                .setMessage(message)
                 .setNegativeButton("Cancel", null).setPositiveButton("Create", (dialog, which) -> {
                     project = new AnimationProject(name.getText().toString());
                     project.firstScene().backgroundColor = project.backgroundColor;
                     activeLayer = project.firstLayer();
-                    currentTimeMs = 0L; selectedObject = null; advancedMode = false;
-                    showEditor(); saveProject(false);
+                    currentTimeMs = 0L; selectedObject = null; advancedMode = "DRAWING".equals(template);
+                    drawMode = "DRAWING".equals(template);
+                    if ("DRAWING".equals(template)) {
+                        ensureDrawingObject();
+                    } else if ("MOTION".equals(template)) {
+                        AnimationProject.AnimObject sample = AnimationProject.AnimObject.text("Make it move!");
+                        sample.name = "Sample title";
+                        sample.width = project.canvasWidth * .86f;
+                        sample.x = 0f; sample.y = 0f;
+                        activeLayer.objects.add(sample);
+                        selectedObject = sample;
+                        replaceKeyframe(sample, "x", 0L, -project.canvasWidth * .28f, "EASE_OUT");
+                        replaceKeyframe(sample, "x", 700L, 0f, "EASE_OUT");
+                        replaceKeyframe(sample, "opacity", 0L, 0f, "LINEAR");
+                        replaceKeyframe(sample, "opacity", 600L, 1f, "EASE_OUT");
+                        remember(new AddObjectCommand(activeLayer, sample));
+                    }
+                    showEditor(); saveProject(false); showFirstRunGuide(template);
                 }).show();
+    }
+
+    private void showFirstRunGuide(String template) {
+        android.content.SharedPreferences prefs = getSharedPreferences("animation_studio_help", MODE_PRIVATE);
+        if (prefs.getBoolean("first_run_guide_seen", false)) return;
+        prefs.edit().putBoolean("first_run_guide_seen", true).apply();
+        String message;
+        if ("DRAWING".equals(template)) {
+            message = "1. Draw directly on the canvas.\n2. Tap + Frame to add the next drawing.\n3. Tap Preview to play your cartoon.\n\nTip: Onion skin helps you compare the current drawing with nearby frames.";
+        } else if ("MOTION".equals(template)) {
+            message = "1. Your sample title is already selected.\n2. Tap Fade or Slide to try another motion preset.\n3. Tap Preview to watch it move.\n\nUse Edit to change the text, and the timeline diamonds to jump to keyframes.";
+        } else {
+            message = "1. Add text, a shape, an image or a drawing.\n2. Select the object and choose a motion preset.\n3. Tap Preview to watch it move.\n\nEnable Auto-key before dragging an animated object to record its position at the playhead.";
+        }
+        new AlertDialog.Builder(this).setTitle("Your first animation · Add → Move → Preview")
+                .setMessage(message).setPositiveButton("Got it", null)
+                .setNeutralButton("Preview now", (dialog, which) -> togglePlayback()).show();
     }
 
     private void openProject(String id) {
@@ -222,12 +271,18 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         modeRow.addView(selectedLabel, new LinearLayout.LayoutParams(0, StudioUi.dp(this, 40), 1.1f));
         modeButton.setOnClickListener(v -> chooseMode());
         StudioUi.add(root, modeRow, this, 8);
+        objectActionsBar = StudioUi.row(this);
+        addSmallButton(objectActionsBar, "Delete", this::deleteSelectedObject);
+        addSmallButton(objectActionsBar, "Duplicate", this::duplicateSelectedObject);
+        addSmallButton(objectActionsBar, "Edit", this::editSelectedObject);
+        objectActionsBar.setVisibility(selectedObject == null ? View.GONE : View.VISIBLE);
+        StudioUi.add(root, objectActionsBar, this, 5);
 
         preview = new AnimationPreviewView();
         preview.setBackground(StudioUi.shape(StudioUi.PREVIEW_BG, StudioUi.STROKE, 18, this));
         preview.setContentDescription("Animation canvas preview. Draw on it when Draw mode is active.");
         LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, 0, 1f);
-        previewParams.height = StudioUi.dp(this, advancedMode ? 260 : 310);
+        previewParams.height = StudioUi.dp(this, advancedMode ? 180 : 200);
         previewParams.weight = 0f;
         root.addView(preview, previewParams);
 
@@ -237,7 +292,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         toolsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tools = new LinearLayout(this); tools.setOrientation(LinearLayout.HORIZONTAL);
         addToolButton(tools, drawMode ? "✓ Drawing" : "✎ Draw", this::toggleDrawMode);
-        if (advancedMode) {
+        if (advancedMode || drawMode || (selectedObject != null && "DRAWING".equals(selectedObject.type))) {
             addToolButton(tools, "＋ Frame", this::addDrawingFrame);
             addToolButton(tools, onionSkin ? "Onion ✓" : "Onion", this::toggleOnionSkin);
             addToolButton(tools, "Brush", this::chooseBrush);
@@ -250,11 +305,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         addToolButton(tools, "Image", this::pickImage);
         addToolButton(tools, "Keyframe", this::addKeyframeAtPlayhead);
         addToolButton(tools, "Audio", this::manageAudioTracks);
-        addToolButton(tools, "Export", this::chooseExportFormat);
         if (advancedMode) addToolButton(tools, "Layers", this::manageLayers);
-        addToolButton(tools, playing ? "Pause" : "Preview", this::togglePlayback);
-        addToolButton(tools, "Undo", this::undoEdit);
-        addToolButton(tools, "Redo", this::redoEdit);
         toolsScroll.addView(tools, new HorizontalScrollView.LayoutParams(-2, -2));
         root.addView(toolsScroll);
 
@@ -295,13 +346,40 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
         StudioUi.add(root, timeline, this, 4);
+        autoKeyRow = StudioUi.row(this);
+        autoKeyButton = StudioUi.text(this, autoKey ? "AUTO-KEY  ON" : "AUTO-KEY  OFF", 11, autoKey ? StudioUi.GREEN : StudioUi.MUTED, true);
+        autoKeyButton.setGravity(Gravity.CENTER);
+        autoKeyButton.setPadding(StudioUi.dp(this, 12), 0, StudioUi.dp(this, 12), 0);
+        autoKeyButton.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 10, this));
+        autoKeyButton.setOnClickListener(v -> {
+            autoKey = !autoKey;
+            autoKeyButton.setText(autoKey ? "AUTO-KEY  ON" : "AUTO-KEY  OFF");
+            autoKeyButton.setTextColor(autoKey ? StudioUi.GREEN : StudioUi.MUTED);
+            toast(autoKey ? "Dragging records a keyframe at the playhead." : "Dragging moves the whole animation path.");
+        });
+        LinearLayout.LayoutParams autoParams = new LinearLayout.LayoutParams(-2, StudioUi.dp(this, 34));
+        autoKeyRow.addView(autoKeyButton, autoParams);
+        TextView laneHint = StudioUi.text(this, "Tap a diamond to jump to a keyframe", 10, StudioUi.MUTED, false);
+        laneHint.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        autoKeyRow.addView(laneHint, new LinearLayout.LayoutParams(0, StudioUi.dp(this, 34), 1f));
+        autoKeyRow.setVisibility(selectedObject == null ? View.GONE : View.VISIBLE);
+        StudioUi.add(root, autoKeyRow, this, 3);
+        keyframeScroll = new HorizontalScrollView(this);
+        keyframeScroll.setVisibility(View.GONE);
+        keyframeScroll.setHorizontalScrollBarEnabled(false);
+        keyframeStrip = new LinearLayout(this); keyframeStrip.setOrientation(LinearLayout.HORIZONTAL);
+        keyframeScroll.addView(keyframeStrip, new HorizontalScrollView.LayoutParams(-2, -2));
+        StudioUi.add(root, keyframeScroll, this, 2);
+        LinearLayout quickActions = StudioUi.row(this);
+        addSmallButton(quickActions, playing ? "Pause" : "▶ Preview", this::togglePlayback);
+        addSmallButton(quickActions, "Undo", this::undoEdit);
+        addSmallButton(quickActions, "Redo", this::redoEdit);
+        addSmallButton(quickActions, "Export", this::chooseExportFormat);
+        StudioUi.add(root, quickActions, this, 5);
         addAudioTimeline(root);
-        TextView tip = StudioUi.paragraph(this, advancedMode
-                ? "Advanced: draw frame by frame, add onion skin, and place transform keyframes on the timeline."
-                : "Simple: add an object and tap a motion preset. Switch to Advanced Mode for frames, layers and keyframes.");
-        StudioUi.add(root, tip, this, 0);
         setContentView(root);
         refreshSelectionStatus();
+        updateKeyframeStrip();
         scheduleAutosave();
     }
 
@@ -478,6 +556,176 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         showEditor(); status.setText("Editable character added with movable parts and a simple wave animation.");
     }
 
+    private AnimationProject.Layer findOwningLayer(AnimationProject.AnimObject object) {
+        if (project == null || object == null) return null;
+        for (AnimationProject.Layer layer : project.firstScene().layers) if (layer.objects.contains(object)) return layer;
+        return null;
+    }
+
+    private List<AnimationProject.AnimObject> groupMembers(AnimationProject.Layer layer, AnimationProject.AnimObject rootObject) {
+        List<AnimationProject.AnimObject> members = new ArrayList<>();
+        if (rootObject == null) return members;
+        members.add(rootObject);
+        if ("GROUP".equals(rootObject.type) && layer != null) {
+            for (AnimationProject.AnimObject object : layer.objects) {
+                if (rootObject.id.equals(object.parentId)) members.add(object);
+            }
+        }
+        return members;
+    }
+
+    private void deleteSelectedObject() {
+        if (selectedObject == null) return;
+        AnimationProject.Layer layer = findOwningLayer(selectedObject);
+        if (layer == null) { toast("Could not find the selected object's layer."); return; }
+        List<AnimationProject.AnimObject> members = groupMembers(layer, selectedObject);
+        String label = selectedObject.name;
+        List<Integer> positions = new ArrayList<>();
+        for (AnimationProject.AnimObject object : members) positions.add(layer.objects.indexOf(object));
+        for (AnimationProject.AnimObject object : members) layer.objects.remove(object);
+        remember(new RemoveObjectsCommand(layer, members, positions));
+        selectedObject = null; drawMode = false; scheduleAutosave(); showEditor(); toast("Deleted " + label + " · Undo restores it");
+    }
+
+    private void duplicateSelectedObject() {
+        if (selectedObject == null) return;
+        AnimationProject.Layer layer = findOwningLayer(selectedObject);
+        if (layer == null) { toast("Could not find the selected object's layer."); return; }
+        AnimationProject.AnimObject source = selectedObject;
+        List<AnimationProject.AnimObject> copies = new ArrayList<>();
+        List<AnimationProject.AnimObject> originals = groupMembers(layer, source);
+        Map<String, String> ids = new HashMap<>();
+        for (AnimationProject.AnimObject original : originals) {
+            AnimationProject.AnimObject copy = copyObject(original);
+            copy.x += 32f; copy.y += 32f;
+            for (AnimationProject.Keyframe key : copy.keyframes) {
+                if ("x".equals(key.property)) key.value += 32f;
+                else if ("y".equals(key.property)) key.value += 32f;
+            }
+            ids.put(original.id, copy.id); copies.add(copy);
+        }
+        for (int i = 0; i < copies.size(); i++) {
+            AnimationProject.AnimObject original = originals.get(i);
+            AnimationProject.AnimObject copy = copies.get(i);
+            if (copy.parentId != null && ids.containsKey(copy.parentId)) copy.parentId = ids.get(copy.parentId);
+        }
+        layer.objects.addAll(copies);
+        selectedObject = copies.get(0);
+        if ("GROUP".equals(source.type)) {
+            List<AnimationProject.AnimObject> parts = new ArrayList<>(copies.subList(1, copies.size()));
+            remember(new AddCharacterCommand(layer, copies.get(0), parts));
+        } else {
+            remember(new AddObjectCommand(layer, copies.get(0)));
+        }
+        scheduleAutosave(); showEditor(); toast("Duplicated " + source.name);
+    }
+
+    private AnimationProject.AnimObject copyObject(AnimationProject.AnimObject source) {
+        AnimationProject.AnimObject copy = new AnimationProject.AnimObject();
+        copy.type = source.type; copy.name = source.name + " copy"; copy.text = source.text; copy.shape = source.shape;
+        copy.parentId = source.parentId; copy.imageUri = source.imageUri; copy.color = source.color;
+        copy.x = source.x; copy.y = source.y; copy.width = source.width; copy.height = source.height;
+        copy.scaleX = source.scaleX; copy.scaleY = source.scaleY; copy.rotation = source.rotation; copy.opacity = source.opacity;
+        copy.strokeWidth = source.strokeWidth; copy.startMs = source.startMs; copy.durationMs = source.durationMs; copy.visible = source.visible;
+        copy.keyframes.addAll(copyKeyframes(source.keyframes));
+        for (AnimationProject.DrawingFrame frame : source.drawingFrames) copy.drawingFrames.add(new AnimationProject.DrawingFrame(frame));
+        return copy;
+    }
+
+    private void editSelectedObject() {
+        if (selectedObject == null) return;
+        List<String> actions = new ArrayList<>();
+        if ("TEXT".equals(selectedObject.type)) actions.add("Edit text");
+        actions.add("Change colour"); actions.add("Resize object"); actions.add("Rename object");
+        String[] labels = actions.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle("Edit " + selectedObject.name).setItems(labels, (dialog, which) -> {
+            String action = labels[which];
+            if ("Edit text".equals(action)) editSelectedText();
+            else if ("Change colour".equals(action)) chooseObjectColour();
+            else if ("Resize object".equals(action)) resizeSelectedObject();
+            else renameSelectedObject();
+        }).setNegativeButton("Close", null).show();
+    }
+
+    private void editSelectedText() {
+        AnimationProject.AnimObject target = selectedObject;
+        if (target == null) return;
+        EditText field = StudioUi.field(this, "Text content"); field.setText(target.text);
+        LinearLayout body = new LinearLayout(this); body.setPadding(StudioUi.dp(this, 20), StudioUi.dp(this, 8), StudioUi.dp(this, 20), 0);
+        body.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this).setTitle("Edit text").setView(body).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> { target.text = field.getText().toString(); scheduleAutosave(); showEditor(); toast("Text updated"); }).show();
+    }
+
+    private void chooseObjectColour() {
+        AnimationProject.AnimObject target = selectedObject;
+        if (target == null) return;
+        String[] names = {"White", "Gold", "Teal", "Coral", "Blue", "Black"};
+        int[] colors = {Color.WHITE, 0xFFE7C774, 0xFF80CFB7, 0xFFFFB0A6, 0xFF6A8DDE, Color.BLACK};
+        new AlertDialog.Builder(this).setTitle("Object colour").setItems(names, (d, which) -> {
+            target.color = colors[which]; scheduleAutosave(); if (preview != null) preview.invalidate(); showEditor();
+        }).show();
+    }
+
+    private void resizeSelectedObject() {
+        AnimationProject.AnimObject target = selectedObject;
+        if (target == null) return;
+        LinearLayout fields = new LinearLayout(this); fields.setOrientation(LinearLayout.VERTICAL);
+        fields.setPadding(StudioUi.dp(this, 20), StudioUi.dp(this, 8), StudioUi.dp(this, 20), 0);
+        EditText width = numberField("Width", target.width), height = numberField("Height", target.height);
+        addLabeledField(fields, "Width", width); addLabeledField(fields, "Height", height);
+        new AlertDialog.Builder(this).setTitle("Resize object").setView(fields).setNegativeButton("Cancel", null)
+                .setPositiveButton("Apply", (d, w) -> {
+                    try {
+                        float newWidth = Float.parseFloat(width.getText().toString().trim());
+                        float newHeight = Float.parseFloat(height.getText().toString().trim());
+                        if (!Float.isFinite(newWidth) || !Float.isFinite(newHeight) || newWidth <= 0 || newHeight <= 0) throw new NumberFormatException();
+                        target.width = Math.min(project.canvasWidth * 4f, newWidth); target.height = Math.min(project.canvasHeight * 4f, newHeight);
+                        scheduleAutosave(); showEditor();
+                    } catch (NumberFormatException ex) { toast("Enter positive width and height values."); }
+                }).show();
+    }
+
+    private void renameSelectedObject() {
+        AnimationProject.AnimObject target = selectedObject;
+        if (target == null) return;
+        EditText field = StudioUi.field(this, "Object name"); field.setText(target.name);
+        LinearLayout body = new LinearLayout(this); body.setPadding(StudioUi.dp(this, 20), StudioUi.dp(this, 8), StudioUi.dp(this, 20), 0);
+        body.addView(field, new LinearLayout.LayoutParams(-1, -2));
+        new AlertDialog.Builder(this).setTitle("Rename object").setView(body).setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> { String value = field.getText().toString().trim(); if (!value.isEmpty()) target.name = value; scheduleAutosave(); showEditor(); }).show();
+    }
+
+    private void updateKeyframeStrip() {
+        if (keyframeStrip == null) return;
+        keyframeStrip.removeAllViews();
+        if (selectedObject == null || selectedObject.keyframes.isEmpty()) {
+            if (keyframeScroll != null) keyframeScroll.setVisibility(View.GONE);
+            return;
+        }
+        if (keyframeScroll != null) keyframeScroll.setVisibility(View.VISIBLE);
+        List<AnimationProject.Keyframe> keys = copyKeyframes(selectedObject.keyframes);
+        keys.sort((a, b) -> { int time = Long.compare(a.timeMs, b.timeMs); return time != 0 ? time : a.property.compareTo(b.property); });
+        AnimationProject.AnimObject laneObject = selectedObject;
+        for (AnimationProject.Keyframe key : keys) {
+            String prop = key.property == null ? "?" : key.property.toUpperCase(Locale.ROOT);
+            TextView marker = StudioUi.text(this, "◆ " + prop + " " + formatTime(key.timeMs), 10, StudioUi.GOLD, true);
+            marker.setGravity(Gravity.CENTER); marker.setPadding(StudioUi.dp(this, 9), 0, StudioUi.dp(this, 9), 0);
+            marker.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 9, this));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, StudioUi.dp(this, 30));
+            params.rightMargin = StudioUi.dp(this, 5);
+            keyframeStrip.addView(marker, params);
+            marker.setOnClickListener(v -> {
+                if (selectedObject != laneObject) return;
+                currentTimeMs = Math.min(project.durationMs, Math.max(0L, laneObject.startMs + key.timeMs));
+                if (timeline != null) timeline.setProgress((int) Math.min(timeline.getMax(), currentTimeMs));
+                if (timeReadout != null) timeReadout.setText(formatTime(currentTimeMs) + " / " + formatTime(project.durationMs));
+                if (preview != null) preview.invalidate(); syncAudioAtCurrentTime();
+                if (status != null) status.setText("At " + formatTime(currentTimeMs) + " · " + prop + " keyframe");
+            });
+        }
+    }
+
     private void addKeyframeAtPlayhead() {
         if (selectedObject == null) { toast("Select or add an object first."); return; }
         String[] properties = {"Position X", "Position Y", "Scale X", "Scale Y", "Rotation", "Opacity"};
@@ -510,7 +758,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
                         replaceKeyframe(object, property, Math.max(0L, currentTimeMs - object.startMs), parsed, "LINEAR");
                         remember(new KeyframesCommand(object, before, copyKeyframes(object.keyframes)));
                         status.setText(label + " keyframe added at " + formatTime(currentTimeMs));
-                        scheduleAutosave(); if (preview != null) preview.invalidate();
+                        scheduleAutosave(); if (preview != null) preview.invalidate(); updateKeyframeStrip();
                     } catch (NumberFormatException ex) { toast("Enter a valid number."); }
                 }).show();
     }
@@ -1060,6 +1308,23 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         @Override public void undo() { layer.objects.remove(root); layer.objects.removeAll(parts); }
         @Override public void redo() { if (!layer.objects.contains(root)) layer.objects.add(root); for (AnimationProject.AnimObject p : parts) if (!layer.objects.contains(p)) layer.objects.add(p); }
     }
+    private static final class RemoveObjectsCommand implements EditCommand {
+        final AnimationProject.Layer layer;
+        final List<AnimationProject.AnimObject> objects;
+        final List<Integer> positions;
+        RemoveObjectsCommand(AnimationProject.Layer layer, List<AnimationProject.AnimObject> objects, List<Integer> positions) {
+            this.layer = layer; this.objects = new ArrayList<>(objects); this.positions = new ArrayList<>(positions);
+        }
+        @Override public void undo() {
+            for (int i = 0; i < objects.size(); i++) {
+                AnimationProject.AnimObject object = objects.get(i);
+                if (layer.objects.contains(object)) continue;
+                int position = Math.max(0, Math.min(positions.get(i), layer.objects.size()));
+                layer.objects.add(position, object);
+            }
+        }
+        @Override public void redo() { layer.objects.removeAll(objects); }
+    }
     private static final class AddFrameCommand implements EditCommand {
         final AnimationProject.AnimObject object; final AnimationProject.DrawingFrame frame;
         AddFrameCommand(AnimationProject.AnimObject object, AnimationProject.DrawingFrame frame) { this.object = object; this.frame = frame; }
@@ -1069,6 +1334,9 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
 
     private void refreshSelectionStatus() {
         if (selectedLabel != null) selectedLabel.setText(selectedObject == null ? "No object selected" : selectedObject.name);
+        if (objectActionsBar != null) objectActionsBar.setVisibility(selectedObject == null ? View.GONE : View.VISIBLE);
+        if (autoKeyRow != null) autoKeyRow.setVisibility(selectedObject == null ? View.GONE : View.VISIBLE);
+        updateKeyframeStrip();
         if (status == null) return;
         if (selectedObject == null) status.setText(drawMode ? "DRAW MODE · Touch and drag on the canvas" : "Select a tool, then preview your animation.");
         else status.setText("Selected: " + selectedObject.name + (drawMode ? " · draw mode enabled" : " · editable"));
@@ -1137,7 +1405,8 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
             } catch (Exception ignored) { return null; }
         }
         private AnimationProject.AnimObject movingObject;
-        private float downSceneX, downSceneY, originalX, originalY;
+        private float downSceneX, downSceneY, originalX, originalY, dragStartX, dragStartY;
+        private long dragLocalTime;
         private List<AnimationProject.Keyframe> originalKeyframes = new ArrayList<>();
         private boolean hasMoved;
 
@@ -1157,20 +1426,29 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
                         downSceneX = x; downSceneY = y; hasMoved = false;
                         originalX = movingObject == null ? 0f : movingObject.x;
                         originalY = movingObject == null ? 0f : movingObject.y;
+                        dragLocalTime = movingObject == null ? 0L : Math.max(0L, currentTimeMs - movingObject.startMs);
+                        dragStartX = movingObject == null ? 0f : AnimationEvaluator.valueAt(movingObject, "x", dragLocalTime, movingObject.x);
+                        dragStartY = movingObject == null ? 0f : AnimationEvaluator.valueAt(movingObject, "y", dragLocalTime, movingObject.y);
                         originalKeyframes = movingObject == null ? new ArrayList<>() : copyKeyframes(movingObject.keyframes);
-                        refreshSelectionStatus(); invalidate(); return true;
+                        refreshSelectionStatus(); updateKeyframeStrip(); invalidate(); return true;
                     case MotionEvent.ACTION_MOVE:
                         if (movingObject != null && event.getPointerCount() == 1) {
                             float dx = x - downSceneX, dy = y - downSceneY;
                             if (Math.abs(dx) > 2f || Math.abs(dy) > 2f) hasMoved = true;
                             if (hasMoved) {
-                                movingObject.x = originalX + dx; movingObject.y = originalY + dy;
-                                movingObject.keyframes.clear();
-                                for (AnimationProject.Keyframe key : originalKeyframes) {
-                                    float shifted = key.value;
-                                    if ("x".equals(key.property)) shifted += dx;
-                                    else if ("y".equals(key.property)) shifted += dy;
-                                    movingObject.keyframes.add(new AnimationProject.Keyframe(key.property, key.timeMs, shifted, key.easing));
+                                if (autoKey) {
+                                    movingObject.keyframes.clear(); movingObject.keyframes.addAll(copyKeyframes(originalKeyframes));
+                                    replaceKeyframe(movingObject, "x", dragLocalTime, dragStartX + dx, "LINEAR");
+                                    replaceKeyframe(movingObject, "y", dragLocalTime, dragStartY + dy, "LINEAR");
+                                } else {
+                                    movingObject.x = originalX + dx; movingObject.y = originalY + dy;
+                                    movingObject.keyframes.clear();
+                                    for (AnimationProject.Keyframe key : originalKeyframes) {
+                                        float shifted = key.value;
+                                        if ("x".equals(key.property)) shifted += dx;
+                                        else if ("y".equals(key.property)) shifted += dy;
+                                        movingObject.keyframes.add(new AnimationProject.Keyframe(key.property, key.timeMs, shifted, key.easing));
+                                    }
                                 }
                                 invalidate(); refreshSelectionStatus();
                             }
@@ -1183,7 +1461,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
                                     movingObject.x, movingObject.y, copyKeyframes(movingObject.keyframes)));
                             scheduleAutosave();
                         }
-                        movingObject = null; performClick(); return true;
+                        movingObject = null; updateKeyframeStrip(); performClick(); return true;
                     default: return true;
                 }
             }
@@ -1213,6 +1491,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
         }
         private AnimationProject.AnimObject hitTest(float x, float y) {
             List<AnimationEvaluator.EvaluatedObject> items = AnimationEvaluator.at(project, currentTimeMs).objects;
+            // Prefer concrete parts when the user taps an actual part.
             for (int i = items.size() - 1; i >= 0; i--) {
                 AnimationEvaluator.EvaluatedObject item = items.get(i);
                 AnimationProject.AnimObject object = item.source;
@@ -1220,6 +1499,22 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
                 float halfW = Math.max(22f, Math.abs(object.width * item.scaleX) / 2f);
                 float halfH = Math.max(22f, Math.abs(object.height * item.scaleY) / 2f);
                 if (Math.abs(x - item.x) <= halfW && Math.abs(y - item.y) <= halfH) return object;
+            }
+            // Empty space within a character's visible bounds selects its root, so the
+            // whole character can be repositioned without stealing direct limb taps.
+            for (int i = items.size() - 1; i >= 0; i--) {
+                AnimationProject.AnimObject rootObject = items.get(i).source;
+                if (!"GROUP".equals(rootObject.type)) continue;
+                float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
+                float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+                for (AnimationEvaluator.EvaluatedObject child : items) {
+                    if (!rootObject.id.equals(child.source.parentId)) continue;
+                    float halfW = Math.max(22f, Math.abs(child.source.width * child.scaleX) / 2f);
+                    float halfH = Math.max(22f, Math.abs(child.source.height * child.scaleY) / 2f);
+                    minX = Math.min(minX, child.x - halfW); maxX = Math.max(maxX, child.x + halfW);
+                    minY = Math.min(minY, child.y - halfH); maxY = Math.max(maxY, child.y + halfH);
+                }
+                if (minX != Float.POSITIVE_INFINITY && x >= minX && x <= maxX && y >= minY && y <= maxY) return rootObject;
             }
             return null;
         }

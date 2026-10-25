@@ -1,4 +1,4 @@
-"""v9.5.41 Animation Studio engine, exports and packaging source contracts."""
+"""v9.5.43 Animation Studio engine, exports and packaging source contracts."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -99,11 +99,11 @@ class AnimationStudioEngineTests(unittest.TestCase):
     def test_release_version_incremented_and_cache_busted(self):
         build = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 66', build)
-        self.assertIn('versionName "9.5.41"', build)
-        self.assertIn('Version 9.5.41', html)
-        self.assertIn('browser.css?v=9.5.41', html)
-        self.assertIn('browser.js?v=9.5.41', html)
+        self.assertIn('versionCode 68', build)
+        self.assertIn('versionName "9.5.43"', build)
+        self.assertIn('Version 9.5.43', html)
+        self.assertIn('browser.css?v=9.5.43', html)
+        self.assertIn('browser.js?v=9.5.43', html)
 
 if __name__ == '__main__':
     unittest.main()
