@@ -1,10 +1,10 @@
-# Shorts Browser v9.5.39 — Storage Cleaner compact UI and Help page
+# Shorts Browser v9.5.40 — Animation Studio engine foundation
 
-The v9.5.39 update replaces the crowded grid of Storage Cleaner scan modes with one compact Scan type selector and moves mode descriptions, safe-review guidance, Trash/undo details and scan limits into an in-app Help page. Automatic ZIP duplicate scanning, scoped storage access, duplicate hashing, selection safety and delete confirmations are preserved.
+The v9.5.40 source adds a native Animation Studio editor foundation to Media Studio. It includes a deterministic keyframe evaluator, shared Canvas renderer, editable project model, local autosaving, freehand frame clips, basic character parts, text/shapes/images, motion presets, timeline scrubbing and local audio preview. Existing Photo Studio and Video Studio remain separate. **MP4/GIF encoding, full audio mixing during export and device validation are not part of this milestone yet.**
 
-**Validation:** 375 automated tests passed, the standalone-browser checker passed, and the Java syntax audit checked 52 Java files with zero syntax errors. A complete Android APK build and real-device layout checks still need GitHub Actions and phone verification.
+**Validation:** pure-Java animation evaluator tests, Python source-contract tests and the Java syntax audit are run for this source. A full Android APK build and real-device tests still require a configured Android SDK/GitHub Actions build and phone verification.
 
-See [`V9_5_39_STORAGE_CLEANER_COMPACT_HELP.md`](V9_5_39_STORAGE_CLEANER_COMPACT_HELP.md) and [`TERMUX_V9539_STORAGE_CLEANER_HELP.md`](TERMUX_V9539_STORAGE_CLEANER_HELP.md) for details and Termux steps.
+See [`V9_5_40_ANIMATION_STUDIO_ENGINE.md`](V9_5_40_ANIMATION_STUDIO_ENGINE.md) and [`TERMUX_V9540_ANIMATION_STUDIO.md`](TERMUX_V9540_ANIMATION_STUDIO.md) for scope, limitations and Termux steps. The previous v9.5.39 Storage Cleaner update remains documented in [`V9_5_39_STORAGE_CLEANER_COMPACT_HELP.md`](V9_5_39_STORAGE_CLEANER_COMPACT_HELP.md).
 
 ---
 

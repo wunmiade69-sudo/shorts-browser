@@ -327,6 +327,18 @@ public final class VideoStudioActivity extends Activity {
 
         editorScroll = StudioUi.scroll(this, content);
         setContentView(editorScroll);
+        // Animation Studio can hand off a rendered MP4 directly without making users browse for it.
+        Uri animationExport = null;
+        String animationExportText = getIntent().getStringExtra("animation_export_uri");
+        if (animationExportText != null && !animationExportText.trim().isEmpty()) {
+            try { animationExport = Uri.parse(animationExportText); } catch (RuntimeException ignored) { }
+        } else if (getIntent().getData() != null) {
+            animationExport = getIntent().getData();
+        }
+        if (animationExport != null) {
+            final Uri launchVideo = animationExport;
+            editorScroll.post(() -> loadVideo(launchVideo));
+        }
         // Keep editor launch deterministic on lower-memory devices. Animated parent transforms
         // around TextureView can interfere with video surfaces on some OEM builds.
     }

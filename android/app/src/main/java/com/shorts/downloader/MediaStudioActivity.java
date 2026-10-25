@@ -53,6 +53,9 @@ public final class MediaStudioActivity extends Activity {
         addTool(content, R.drawable.ic_media_video, "Video Studio",
                 "Cut clips, join segments and add sound", "VIDEO EDITOR",
                 () -> startActivity(new Intent(this, VideoStudioActivity.class)));
+        addTool(content, R.drawable.ic_tool_frame, "Animation Studio",
+                "Draw cartoons, animate characters, text and shapes", "ANIMATION EDITOR",
+                () -> startActivity(new Intent(this, AnimationStudioActivity.class)));
         addTool(content, R.drawable.ic_media_archive, "ZIP & APK tools",
                 "Inspect archives and install APKs", "FILE TOOLS",
                 () -> startActivity(new Intent(this, ArchiveManagerActivity.class)));

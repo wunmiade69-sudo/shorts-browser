@@ -45,7 +45,7 @@ def main() -> int:
     parser.feed(html)
     ids = parser.ids
     require("meta name=\"viewport\"" in html or "name=\"viewport\"" in html, "Mobile viewport metadata missing")
-    require("browser.css?v=9.5.39" in html and "browser.js?v=9.5.39" in html, "Cache-busted browser assets missing")
+    require("browser.css?v=9.5.41" in html and "browser.js?v=9.5.41" in html, "Cache-busted browser assets missing")
 
     # Every direct DOM id reference from JS must be represented in the HTML.
     literal_ids = set(re.findall(r"\$\(['\"]#([A-Za-z][A-Za-z0-9_-]*)['\"]\)", js))
@@ -97,14 +97,14 @@ def main() -> int:
     require("android.permission.READ_MEDIA_VIDEO" in permissions and "android.permission.READ_MEDIA_AUDIO" in permissions,
             "Scoped video/audio permissions missing")
     activities = {e.attrib.get(f"{{{ns['android']}}}name", "") for e in manifest.find("application").findall("activity")}
-    for activity in (".MainActivity", ".LibraryActivity", ".StorageCleanerActivity", ".UpdateActivity", ".VideoPlayerActivity", ".MusicPlayerActivity", ".PdfViewerActivity", ".BookReaderActivity", ".ArchiveManagerActivity", ".MediaStudioActivity", ".PhotoStudioActivity", ".VideoStudioActivity"):
+    for activity in (".MainActivity", ".LibraryActivity", ".StorageCleanerActivity", ".UpdateActivity", ".VideoPlayerActivity", ".MusicPlayerActivity", ".PdfViewerActivity", ".BookReaderActivity", ".ArchiveManagerActivity", ".MediaStudioActivity", ".AnimationStudioActivity", ".PhotoStudioActivity", ".VideoStudioActivity"):
         require(activity in activities, f"Activity missing from manifest: {activity}")
     ET.parse(icon_path)
 
     gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
-    require('versionCode 64' in gradle and 'versionName "9.5.39"' in gradle, "Expected Android release version is not set")
-    require("9.5.39" in html and "v=9.5.39" in html, "Browser UI release version/cache keys don't match")
-    require("Version 9.5.39" in html, "Visible app version is stale")
+    require('versionCode 66' in gradle and 'versionName "9.5.41"' in gradle, "Expected Android release version is not set")
+    require("9.5.41" in html and "v=9.5.41" in html, "Browser UI release version/cache keys don't match")
+    require("Version 9.5.41" in html, "Visible app version is stale")
     for legacy in (ROOT / "app.py", ROOT / "requirements.txt", ROOT / "templates", ROOT / "static"):
         require(not legacy.exists(), f"Legacy downloader source is still present: {legacy.relative_to(ROOT)}")
     require("short-link" in (ROOT / "README.md").read_text(encoding="utf-8").lower(), "README should document removal of the old link downloader")
