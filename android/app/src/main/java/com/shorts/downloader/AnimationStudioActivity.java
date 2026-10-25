@@ -54,7 +54,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean exportCancelled = new AtomicBoolean(false);
     private final AnimationRenderer renderer = new AnimationRenderer();
-    private final AnimationProjectStore store = new AnimationProjectStore(this);
+    private AnimationProjectStore store;
     private final Map<String, MediaPlayer> audioPlayers = new HashMap<>();
     private final Map<String, MediaPlayer> preparingPlayers = new HashMap<>();
     private final ArrayDeque<EditCommand> undo = new ArrayDeque<>();
@@ -91,6 +91,7 @@ public final class AnimationStudioActivity extends Activity implements Choreogra
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        store = new AnimationProjectStore(getApplicationContext());
         getWindow().setStatusBarColor(StudioUi.BG);
         getWindow().setNavigationBarColor(StudioUi.BG);
         String projectId = getIntent().getStringExtra("project_id");
