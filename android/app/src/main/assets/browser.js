@@ -1,0 +1,252 @@
+(() => {
+  'use strict';
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const ENGINE_KEY = 'shorts-browser-search-engine-v1';
+  const THEME_KEY = 'shorts-browser-theme-v1';
+  const RECENTS_KEY = 'shorts-browser-recent-sites-v1';
+  const GUIDE_KEY = 'shorts-browser-guide-done-v2';
+  let toastTimer = null;
+
+  function toast(message) {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function validEngine(value) {
+    return ['google','bing','brave','duckduckgo','yahoo','ecosia','startpage','ask','yandex','aol','qwant','mojeek','wikipedia','youtube'].includes(value);
+  }
+
+  function loadPreferences() {
+    let engine = 'google';
+    let theme = 'dark';
+    try {
+      const storedEngine = localStorage.getItem(ENGINE_KEY);
+      if (validEngine(storedEngine)) engine = storedEngine;
+      theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+    } catch (_) {}
+    $('#settingsSearchEngine').value = engine;
+    document.documentElement.dataset.theme = theme;
+    document.body.classList.toggle('light', theme === 'light');
+    setThemeIcon(theme);
+  }
+
+  function saveEngine(value) {
+    const engine = validEngine(value) ? value : 'google';
+    $('#settingsSearchEngine').value = engine;
+    try { localStorage.setItem(ENGINE_KEY, engine); } catch (_) {}
+    location.href = `shorts://setsearch?engine=${encodeURIComponent(engine)}`;
+  }
+
+  function setThemeIcon(theme) {
+    const button = $('#themeSettingsButton');
+    const reference = button.querySelector('use');
+    if (reference) reference.setAttribute('href', theme === 'dark' ? '#icon-moon' : '#icon-sun');
+    const label = button.querySelector('.theme-label');
+    if (label) label.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+    button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+
+  function setTheme() {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    document.body.classList.toggle('light', next === 'light');
+    setThemeIcon(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+  }
+
+  function showPanel(panelId) {
+    $$('.panel').forEach(panel => panel.classList.toggle('active', panel.id === panelId));
+    const settings = panelId === 'mePanel';
+    document.body.classList.toggle('settings-view', settings);
+    // The local page is trusted by MainActivity; the native navigation must
+    // disappear on Settings, not float above app preferences.
+    location.href = 'shorts://screen?view=' + (settings ? 'settings' : 'browse');
+    $$('.bottom-item[data-panel]').forEach(item => {
+      const active = item.dataset.panel === panelId;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
+    });
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function getRecents() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(RECENTS_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item.url === 'string').slice(0, 8) : [];
+    } catch (_) { return []; }
+  }
+
+  function saveRecent(url, title) {
+    try {
+      const entries = [{url, title: title || url} , ...getRecents().filter(item => item.url !== url)].slice(0, 8);
+      localStorage.setItem(RECENTS_KEY, JSON.stringify(entries));
+    } catch (_) {}
+  }
+
+  function renderRecents() {
+    const list = $('#recentSites');
+    const items = getRecents();
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'Pages you visit will show up here.';
+      list.append(empty);
+      return;
+    }
+    items.forEach(item => {
+      let host = item.url;
+      try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (_) {}
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'recent-item';
+      const icon = document.createElement('span'); icon.className = 'recent-favicon'; icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external"></use></svg>'; 
+      const copy = document.createElement('span'); copy.className = 'recent-copy';
+      const title = document.createElement('b'); title.textContent = item.title || host;
+      const subtitle = document.createElement('small'); subtitle.textContent = host;
+      copy.append(title, subtitle); button.append(icon, copy);
+      button.addEventListener('click', () => location.href = `shorts://open?url=${encodeURIComponent(item.url)}`);
+      list.append(button);
+    });
+  }
+
+  $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
+  $('#themeSettingsButton').addEventListener('click', setTheme);
+  $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
+  $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
+  $$('[data-action="open-downloads"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=downloads'; }));
+  $('#clearRecentSites').addEventListener('click', () => {
+    try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
+    renderRecents(); toast('Recently visited pages cleared.');
+  });
+  $('#clearHistoryButton').addEventListener('click', () => {
+    try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
+    renderRecents(); location.href = 'shorts://clearhistory';
+  });
+  $('#clearBrowserDataButton').addEventListener('click', () => { location.href = 'shorts://cleardata'; });
+  $('#chooseDefaultBrowser').addEventListener('click', () => { location.href = 'shorts://defaultbrowser'; });
+  $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
+  $('#openDiagnostics').addEventListener('click', () => { location.href = 'shorts://diagnostics'; });
+  $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });
+  $('#wifiOnlyDownloads').addEventListener('change', event => { location.href = 'shorts://downloadpolicy?wifi=' + (event.target.checked ? '1' : '0'); });
+  $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
+  $('#openVault').addEventListener('click', () => { location.href = 'shorts://vault'; });
+  $('#openBackup').addEventListener('click', () => { location.href = 'shorts://backup'; });
+  $('#openFullGuide').addEventListener('click', openGuide);
+  $('#openPrivateBrowsing').addEventListener('click', () => { location.href = 'shorts://private'; });
+  document.addEventListener('click', event => {
+    const anchor = event.target.closest('a[href]');
+    if (!anchor || anchor.target === '_blank' || event.defaultPrevented || event.button !== 0) return;
+    const href = anchor.getAttribute('href') || '';
+    if (href.startsWith('shorts://')) { event.preventDefault(); location.href = href; }
+  });
+  function setNativeRecents(encoded) {
+    try {
+      const parsed = typeof encoded === 'string' ? JSON.parse(encoded) : encoded;
+      if (Array.isArray(parsed)) localStorage.setItem(RECENTS_KEY, JSON.stringify(parsed.filter(item => item && typeof item.url === 'string').slice(0, 8)));
+    } catch (_) {}
+    renderRecents();
+  }
+  function setNativeSearchEngine(engine) {
+    if (!validEngine(engine)) return;
+    try { localStorage.setItem(ENGINE_KEY, engine); } catch (_) {}
+    $('#settingsSearchEngine').value = engine;
+  }
+  function setNativeCookiePolicy(block) {
+    $('#blockThirdPartyCookies').checked = Boolean(block);
+  }
+  function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
+  // Local-only first-run guide: never asks for a login or collects personal data.
+  const guideSlides = [
+    {title: 'Browse and search', description: 'Use the address bar for websites and searches. Switch tabs and manage history from the browser controls.', icon: '#icon-search', accent: 'gold'},
+    {title: 'Download files', description: 'Save supported files and check their progress in Downloads. Some websites restrict downloads; only save files you have permission to use.', icon: '#icon-download', accent: 'mint'},
+    {title: 'Organize your library', description: 'Open the Library to sort, share, rename or remove downloaded files. Use the cleaner carefully; review what will be deleted.', icon: '#icon-book', accent: 'blue'},
+    {title: 'Send and receive', description: 'Send files directly over local Wi-Fi. On the receiving phone, tap Receive over Wi-Fi, keep both phones on the same Wi-Fi or hotspot, tap Copy connection details, then use Paste receiver details on the sending phone. The receiver must approve incoming files. Use a trusted Wi-Fi network: local transfers are not encrypted in transit. Android sharing remains as a fallback.', icon: '#icon-transfer', accent: 'mint'},
+    {title: 'Read the KJV Bible', description: 'Open the Christian Section for Genesis through Revelation (KJV), English hymns, original Yoruba hymns, C&S hymn links and church notes. Choose a book and chapter, adjust text size and save readings. The release build checks all 66 books before packaging the Bible. English and Yoruba hymnbooks are in their own sections; the C&S collection opens from its source website.', icon: '#icon-book', accent: 'gold'},
+    {title: 'Read the Quran', description: 'Open the Muslim Section to read and bookmark all 114 Arabic surahs offline. This edition contains Arabic text; an English translation is not included.', icon: '#icon-book', accent: 'mint'},
+    {title: 'Keep church and study notes', description: 'Record the date, time, church, location, service, speaker, Bible passage, theme and sermon notes. Search old notes later, and export a backup before changing phones. Backup files are not encrypted.', icon: '#icon-book', accent: 'blue'},
+    {title: 'Protect your private files', description: 'Use Private Vault for protected files, with your PIN or fingerprint where supported. Do not uninstall or clear app data before checking backups and signing.', icon: '#icon-shield', accent: 'gold'}
+  ];
+  let guidePage = 0;
+  let guideOpen = false;
+  function renderGuide() {
+    const slide = guideSlides[guidePage];
+    $('#guideTitle').textContent = slide.title;
+    $('#guideDescription').textContent = slide.description;
+    $('#guideVisual use').setAttribute('href', slide.icon);
+    const progress = $('#guideProgress');
+    if (progress.children.length !== guideSlides.length) {
+      progress.replaceChildren();
+      for (let i = 0; i < guideSlides.length; i++) {
+        const dot = document.createElement('span'); dot.setAttribute('aria-hidden', 'true');
+        progress.appendChild(dot);
+      }
+    }
+    Array.from(progress.children).forEach((dot, i) => {
+      dot.classList.toggle('on', i === guidePage);
+      dot.classList.toggle('past', i < guidePage);
+    });
+    $('#guideStep').textContent = String(guidePage + 1).padStart(2, '0') + ' / ' + String(guideSlides.length).padStart(2, '0');
+    $('#guideVisual').dataset.accent = slide.accent;
+    // Restart the gentle illustration transition for each page; honor reduced motion in CSS.
+    const graphic = $('#guideVisual');
+    graphic.classList.remove('guide-refresh');
+    void graphic.offsetWidth;
+    graphic.classList.add('guide-refresh');
+    $('#guideNext').textContent = guidePage === guideSlides.length - 1 ? 'Finish ✓' : 'Next →';
+    $('#guideSkip').hidden = guidePage === guideSlides.length - 1;
+  }
+  function openGuide() {
+    guidePage = 0; guideOpen = true; renderGuide();
+    $('#guideOverlay').hidden = false;
+    document.body.classList.add('guide-open');
+    $('#guideNext').focus();
+  }
+  function closeGuide() {
+    guideOpen = false; $('#guideOverlay').hidden = true;
+    document.body.classList.remove('guide-open');
+    try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+    if (document.body.classList.contains('settings-view')) $('#openFullGuide').focus();
+    else $('#helpButton').focus();
+  }
+  $('#helpButton').addEventListener('click', openGuide);
+  $('#guideClose').addEventListener('click', closeGuide);
+  $('#guideSkip').addEventListener('click', closeGuide);
+  $('#guideNext').addEventListener('click', () => {
+    if (guidePage < guideSlides.length - 1) { guidePage++; renderGuide(); }
+    else closeGuide();
+  });
+  let guideTouchStart = null;
+  $('#guideVisual').addEventListener('touchstart', e => { if (e.touches.length === 1) guideTouchStart = e.touches[0].clientX; }, {passive:true});
+  $('#guideVisual').addEventListener('touchend', e => {
+    if (guideTouchStart === null || !e.changedTouches.length) return;
+    const distance = e.changedTouches[0].clientX - guideTouchStart;
+    guideTouchStart = null;
+    if (Math.abs(distance) < 45) return;
+    guidePage = Math.max(0, Math.min(guideSlides.length - 1, guidePage + (distance < 0 ? 1 : -1)));
+    renderGuide();
+  }, {passive:true});
+  document.addEventListener('keydown', event => {
+    if (!guideOpen) return;
+    if (event.key === 'Escape') { event.preventDefault(); closeGuide(); return; }
+    if (event.key === 'Tab') {
+      // Keep keyboard and screen-reader focus in the modal while it is visible.
+      const buttons = [$('#guideClose'), $('#guideSkip'), $('#guideNext')].filter(button => !button.hidden);
+      const current = buttons.indexOf(document.activeElement);
+      if (current >= 0) {
+        event.preventDefault();
+        buttons[(current + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+      }
+    }
+  });
+  let hasCompletedGuide = false;
+  try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
+  if (!hasCompletedGuide) openGuide();
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, openGuide};
+  loadPreferences();
+  renderRecents();
+})();

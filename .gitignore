@@ -1,0 +1,38 @@
+# Secrets and local environment files from the retired server project
+.env
+.env.*
+*.env
+
+# Android build products
+.gradle/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# Python local development leftovers
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+coverage/
+dist/
+
+# Local editor/system files
+.DS_Store
+.idea/
+*.iml
+
+# CI SDK installation when using workspace-based Android SDK
+.android-sdk/
+
+# Release signing materials: NEVER commit these
+*.jks
+*.keystore
+*.p12
+*.b64
+
+# Termux local bootstrap folder (never a project submodule)
+/termux-setup-storage/

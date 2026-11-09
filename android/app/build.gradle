@@ -1,0 +1,110 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.shorts.downloader'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.shorts.downloader"
+        minSdk 24
+        targetSdk 36
+        versionCode 71
+        versionName "9.5.46"
+    }
+
+    // A stable signing key allows an APK to install over older versions without wiping data.
+    // GitHub supplies these values as secrets only for signed release builds.
+    // Optional stable DEBUG key for testers. NEVER use the production signing key
+    // on a debuggable build. Reuse this same test key across GitHub Actions runs.
+    def testKeystore = System.getenv('SHORTS_DEBUG_KEYSTORE_FILE')
+    def testAlias = System.getenv('SHORTS_DEBUG_KEY_ALIAS')
+    def testStorePassword = System.getenv('SHORTS_DEBUG_KEYSTORE_PASSWORD')
+    def testKeyPassword = System.getenv('SHORTS_DEBUG_KEY_PASSWORD')
+    if (testKeystore && testAlias && testStorePassword && testKeyPassword) {
+        signingConfigs {
+            stableTest {
+                storeFile file(testKeystore)
+                storePassword testStorePassword
+                keyAlias testAlias
+                keyPassword testKeyPassword
+            }
+        }
+    }
+
+    def releaseKeystore = System.getenv('SHORTS_KEYSTORE_FILE')
+    def releaseAlias = System.getenv('SHORTS_KEY_ALIAS')
+    def releaseStorePassword = System.getenv('SHORTS_KEYSTORE_PASSWORD')
+    def releaseKeyPassword = System.getenv('SHORTS_KEY_PASSWORD')
+    if (releaseKeystore && releaseAlias && releaseStorePassword && releaseKeyPassword) {
+        signingConfigs {
+            production {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (testKeystore && testAlias && testStorePassword && testKeyPassword) {
+                signingConfig signingConfigs.stableTest
+            }
+        }
+        release {
+            minifyEnabled false
+            if (releaseKeystore && releaseAlias && releaseStorePassword && releaseKeyPassword) {
+                signingConfig signingConfigs.production
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// The source ZIP keeps the large KJV corpus out of version control. CI and
+// local release builds must prepare all 66 book files before packaging so an
+// APK can never silently ship an incomplete offline Bible.
+tasks.register('validateCompleteKjvBundle') {
+    doLast {
+        def kjvDir = file('src/main/assets/scripture/kjv')
+        def indexFile = new File(kjvDir, 'books.json')
+        if (!indexFile.isFile()) {
+            throw new GradleException('KJV index is missing. Restore the scripture assets before building.')
+        }
+        def books = new groovy.json.JsonSlurper().parse(indexFile)
+        if (!(books instanceof List) || books.size() != 66) {
+            throw new GradleException('KJV index must contain exactly 66 books.')
+        }
+        def missing = books.findAll { book ->
+            def name = book.file == null ? '' : book.file.toString()
+            name.isEmpty() || !new File(kjvDir, name).isFile()
+        }
+        if (!missing.isEmpty()) {
+            def sample = missing.take(5).collect { it.name ?: it.file ?: 'unknown' }.join(', ')
+            throw new GradleException("KJV bundle is incomplete (${missing.size()}/66 files missing: ${sample}). Run 'python scripts/prepare_kjv.py' and 'python scripts/check_scripture_assets.py --complete-kjv' from the project root before building.")
+        }
+    }
+}
+tasks.named('preBuild').configure {
+    dependsOn('validateCompleteKjvBundle')
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.core:core:1.13.1'
+    // Native multi-track video composition, GPU effects, captions and H.264/AAC re-encoding.
+    implementation 'androidx.media3:media3-common:1.11.1'
+    implementation 'androidx.media3:media3-effect:1.11.1'
+    implementation 'androidx.media3:media3-transformer:1.11.1'
+    // QR generation + native camera scanner. No Play services or Node.js.
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- User-initiated local-only hotspot and optional QR Wi-Fi connection. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <application
+        android:name=".BrowserApp"
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="Shorts Browser"
+        android:theme="@style/ShortsTheme"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Android Open with / default browser eligibility. User chooses freely. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".PrivateBrowserActivity" android:process=":private" android:exported="false" />
+        <activity android:name=".BackupActivity" android:exported="false" />
+        <!-- Only completed transfers initiated by this app produce an app notification. -->
+        <receiver android:name=".DownloadCompletionReceiver"
+            android:exported="true"
+            android:permission="android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS">
+            <intent-filter>
+                <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".DownloadOpenActivity" android:exported="false" />
+        <activity android:name=".ArchiveManagerActivity" android:exported="false" />
+        <activity android:name=".MediaStudioActivity" android:exported="false" />
+        <activity android:name=".AnimationStudioActivity" android:exported="false" android:hardwareAccelerated="true" />
+        <activity android:name=".MediaToolsGuideActivity" android:exported="false" />
+        <activity android:name=".PhotoStudioActivity" android:exported="false" />
+        <activity android:name=".VideoStudioActivity" android:exported="false" android:hardwareAccelerated="true" />
+        <activity android:name=".LibraryActivity" android:exported="false" />
+        <activity android:name=".GamesActivity" android:exported="false" />
+        <activity android:name=".BibleActivity" android:exported="false" />
+        <!-- Local Wi-Fi transfer is primary; Android share chooser is an alternate route. Legacy QR receiver is not registered. -->
+        <activity android:name=".SystemShareActivity" android:exported="false" />
+        <!-- Force portrait irrespective of camera sensor or parent browser orientation. -->
+        <activity android:name=".ShortsQrCaptureActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".VaultActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".StorageCleanerActivity" android:exported="false" />
+        <activity android:name=".UpdateActivity" android:exported="false" />
+        <activity android:name=".VideoPlayerActivity" android:exported="false" android:supportsPictureInPicture="true" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode" />
+        <activity android:name=".MusicPlayerActivity" android:exported="false" />
+        <service android:name=".ManagedDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.downloads"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/download_paths" />
+        </provider>
+        <service android:name=".MusicPlaybackService"
+            android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <activity android:name=".PdfViewerActivity" android:exported="false" />
+        <activity android:name=".BookReaderActivity" android:exported="false" />
+    </application>
+</manifest>
