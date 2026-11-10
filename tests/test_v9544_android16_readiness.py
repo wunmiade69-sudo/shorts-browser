@@ -1,4 +1,4 @@
-"""Android 16 target/API and edge-to-edge regression checks for v9.5.47."""
+"""Android 16 target/API and edge-to-edge regression checks for v9.5.50."""
 from pathlib import Path
 import re
 import unittest
@@ -15,8 +15,8 @@ class Android16ReadinessTests(unittest.TestCase):
         sdk = (ROOT / "scripts/install_android_sdk.sh").read_text()
         self.assertIn("compileSdk 36", app)
         self.assertIn("targetSdk 36", app)
-        self.assertIn('versionCode 72', app)
-        self.assertIn('versionName "9.5.47"', app)
+        self.assertIn('versionCode 79', app)
+        self.assertIn('versionName "9.5.54"', app)
         self.assertIn("version '8.13.2'", root)
         self.assertIn("gradle-version: '8.13'", workflow)
         self.assertIn("platforms;android-36", sdk)
@@ -72,11 +72,11 @@ class Android16ReadinessTests(unittest.TestCase):
     def test_runtime_asset_cache_keys_match_release(self):
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text()
         reader = (ROOT / "android/app/src/main/assets/reading/index.html").read_text()
-        self.assertIn("Version 9.5.47", browser)
-        self.assertIn("browser.js?v=9.5.47", browser)
-        self.assertIn("browser.css?v=9.5.47", browser)
-        self.assertIn("reading.css?v=9.5.47", reader)
-        self.assertIn("reader.js?v=9.5.47", reader)
+        self.assertIn("Version 9.5.54", browser)
+        self.assertIn("browser.js?v=9.5.54", browser)
+        self.assertIn("browser.css?v=9.5.54", browser)
+        self.assertIn("reading.css?v=9.5.54", reader)
+        self.assertIn("reader.js?v=9.5.54", reader)
 
 
 if __name__ == "__main__":

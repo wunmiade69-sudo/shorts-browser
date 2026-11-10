@@ -31,6 +31,9 @@
       theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
     } catch (_) {}
     $('#settingsSearchEngine').value = engine;
+    const trackerToggle = $('#blockKnownTrackers');
+    if (trackerToggle) trackerToggle.checked = true;
+    renderTrackerShield(true, 0);
     document.documentElement.dataset.theme = theme;
     document.body.classList.toggle('light', theme === 'light');
     setThemeIcon(theme);
@@ -112,6 +115,26 @@
       button.addEventListener('click', () => submitSearch(term));
       list.append(button);
     });
+  }
+
+  function renderSearchSuggestions(rawQuery) {
+    const panel = $('#searchSuggestions');
+    if (!panel) return;
+    const query = String(rawQuery || '').trim().toLocaleLowerCase();
+    if (query.length < 2) { panel.replaceChildren(); panel.hidden = true; return; }
+    const candidates = [...getSearchHistory(), ...getRecents().map(item => item.title || item.url)];
+    const matches = [...new Set(candidates.filter(item => item.toLocaleLowerCase().includes(query)))].slice(0, 6);
+    panel.replaceChildren();
+    matches.forEach(term => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'search-suggestion';
+      const icon = document.createElement('span'); icon.textContent = '⌕'; icon.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span'); label.className = 'search-suggestion-label'; label.textContent = term;
+      button.append(icon, label);
+      button.addEventListener('click', () => { $('#searchQuery').value = term; submitSearch(term); });
+      panel.append(button);
+    });
+    panel.hidden = matches.length === 0;
   }
 
   function saveSearchTerm(term) {
@@ -196,6 +219,8 @@
 
   $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
   $('#searchForm').addEventListener('submit', event => { event.preventDefault(); submitSearch($('#searchQuery').value); });
+  $('#searchQuery').addEventListener('input', event => renderSearchSuggestions(event.target.value));
+  $('#searchQuery').addEventListener('keydown', event => { if (event.key === 'Escape') { $('#searchSuggestions').hidden = true; } });
   $('#searchBack').addEventListener('click', backToHome);
   $('#clearSearches').addEventListener('click', () => {
     try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch (_) {}
@@ -219,6 +244,7 @@
   $('#openSiteSettings').addEventListener('click', () => { location.href = 'shorts://sitesettings'; });
   $('#openDiagnostics').addEventListener('click', () => { location.href = 'shorts://diagnostics'; });
   $('#blockThirdPartyCookies').addEventListener('change', event => { location.href = 'shorts://cookiepolicy?block=' + (event.target.checked ? '1' : '0'); });
+  $('#blockKnownTrackers').addEventListener('change', event => { const enabled = event.target.checked; const previous = ($('#trackerBlockedCount').textContent || '0').match(/^\d+/); renderTrackerShield(enabled, previous ? Number(previous[0]) : 0); location.href = 'shorts://trackerpolicy?block=' + (enabled ? '1' : '0'); });
   $('#wifiOnlyDownloads').addEventListener('change', event => { location.href = 'shorts://downloadpolicy?wifi=' + (event.target.checked ? '1' : '0'); });
   $('#openUpdates').addEventListener('click', () => { location.href = 'shorts://updates'; });
   $('#openVault').addEventListener('click', () => { location.href = 'shorts://vault'; });
@@ -246,6 +272,21 @@
   function setNativeCookiePolicy(block) {
     $('#blockThirdPartyCookies').checked = Boolean(block);
   }
+  function renderTrackerShield(enabled, count) {
+    const card = $('.privacy-shield-card');
+    const status = $('#trackerShieldStatus');
+    const countLabel = $('#trackerBlockedCount');
+    const toggle = $('#blockKnownTrackers');
+    if (toggle) toggle.checked = Boolean(enabled);
+    if (card) card.classList.toggle('shield-paused', !enabled);
+    if (status) {
+      status.classList.toggle('paused', !enabled);
+      const copy = status.querySelector('span');
+      if (copy) copy.textContent = enabled ? 'Protection is active' : 'Tracker blocking is paused';
+    }
+    if (countLabel) countLabel.textContent = Math.max(0, Number(count) || 0) + ' this session';
+  }
+  function setNativeTrackerPolicy(enabled, count) { renderTrackerShield(Boolean(enabled), count); }
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
@@ -337,7 +378,7 @@
   let hasCompletedGuide = false;
   try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
   if (!hasCompletedGuide) openGuide();
-  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, openGuide, showSearchPanel, backToHome};
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, setNativeTrackerPolicy, openGuide, showSearchPanel, backToHome};
   loadPreferences();
   renderRecents();
   renderSearchHistory();

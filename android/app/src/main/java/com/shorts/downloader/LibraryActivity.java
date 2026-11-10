@@ -306,9 +306,10 @@ public class LibraryActivity extends EdgeToEdgeActivity {
     @Override protected void onResume() {
         super.onResume();
         for (ManagedDownloadStore.Item entry : ManagedDownloadStore.list(this)) {
-            if ("running".equals(entry.state) && !ManagedDownloadService.isLive(entry.id))
+            if (("running".equals(entry.state) || "queued".equals(entry.state))
+                    && !ManagedDownloadService.isLive(entry.id))
                 ManagedDownloadStore.update(this, entry.id, "paused", -1, -2, null, null, null,
-                        "Transfer stopped — tap Resume");
+                        "Transfer interrupted — saved data is available. Tap Resume to continue.");
         }
         miniRunning = true;
         miniHandler.removeCallbacks(miniTicker);
@@ -699,7 +700,8 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             cardState.bar.setProgress(Math.max(0, percent));
             cardState.bar.setVisibility("completed".equals(item.state) ? View.GONE : View.VISIBLE);
             String action = "completed".equals(item.state) ? "Open" :
-                    "running".equals(item.state) || "queued".equals(item.state) ? "Pause" : "Resume";
+                    "running".equals(item.state) || "queued".equals(item.state) ? "Pause" :
+                    "failed".equals(item.state) ? "Retry" : "Resume";
             cardState.action.setText(action);
             String uriText = item.uri;
             if (!uriText.isEmpty() && !uriText.equals(cardState.previewUri)) {
@@ -736,7 +738,7 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             toast("Pausing download");
         } else {
             ManagedDownloadService.control(this, ManagedDownloadService.ACTION_RESUME, item.id);
-            toast("Resuming download");
+            toast("failed".equals(item.state) ? "Retrying from saved data" : "Resuming download");
         }
     }
     private void showManagedActions(long id, View anchor) {
@@ -747,7 +749,12 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             for (String name : new String[]{"Open", "Share", "Rename", "Compress to ZIP", "Save copy as…", "File info", "Delete"})
                 menu.getMenu().add(name);
         } else {
-            menu.getMenu().add("paused".equals(item.state) || "failed".equals(item.state) ? "Resume" : "Pause");
+            if ("running".equals(item.state) || "queued".equals(item.state)) {
+                menu.getMenu().add("Pause");
+            } else {
+                menu.getMenu().add("failed".equals(item.state) ? "Retry" : "Resume");
+                menu.getMenu().add("Restart from beginning");
+            }
             menu.getMenu().add("File info");
             menu.getMenu().add("Cancel download");
         }
@@ -755,7 +762,9 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             switch (action.getTitle().toString()) {
                 case "Open": onManagedQuickAction(item); break;
                 case "Pause": ManagedDownloadService.control(this, ManagedDownloadService.ACTION_PAUSE, id); break;
-                case "Resume": ManagedDownloadService.control(this, ManagedDownloadService.ACTION_RESUME, id); break;
+                case "Resume": case "Retry":
+                    ManagedDownloadService.control(this, ManagedDownloadService.ACTION_RESUME, id); break;
+                case "Restart from beginning": confirmRestartManaged(item); break;
                 case "Share": shareFiles(new ArrayList<>(Collections.singletonList(item.fileUri())), "Share download"); break;
                 case "Save copy as…": saveCopy(item.fileUri(), item.title); break;
                 case "Compress to ZIP": startZip(Collections.singletonList(item.fileUri()), Collections.singletonList(item.title)); break;
@@ -764,6 +773,7 @@ public class LibraryActivity extends EdgeToEdgeActivity {
                     new AlertDialog.Builder(this).setTitle("File info")
                         .setMessage("Name: " + item.title + "\nSize: " + formatSize(item.bytes)
                                 + "\nStatus: " + item.state + "\nType: " + item.mime
+                                + "\nDetails: " + item.detail
                                 + "\n" + (item.uri.isEmpty() ? "Not saved yet" : "Saved to Downloads"))
                         .setPositiveButton("Done", null).show(); break;
                 case "Cancel download": confirmCancelManaged(item); break;
@@ -772,6 +782,15 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             return true;
         });
         menu.show();
+    }
+    private void confirmRestartManaged(ManagedDownloadStore.Item item) {
+        new AlertDialog.Builder(this).setTitle("Restart download?")
+            .setMessage("This discards the incomplete part and downloads the file again from the beginning.")
+            .setNegativeButton("Keep partial file", null)
+            .setPositiveButton("Restart", (d, w) -> {
+                ManagedDownloadService.control(this, ManagedDownloadService.ACTION_RESTART, item.id);
+                renderItemsOnly(); toast("Restarting download from the beginning");
+            }).show();
     }
     private void confirmCancelManaged(ManagedDownloadStore.Item item) {
         new AlertDialog.Builder(this).setTitle("Cancel download?")

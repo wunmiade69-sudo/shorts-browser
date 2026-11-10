@@ -37,6 +37,8 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
@@ -62,6 +64,7 @@ import java.net.URLEncoder;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Standalone Android browser shell. The home page is bundled in the APK, so the browser
@@ -73,7 +76,11 @@ public class MainActivity extends EdgeToEdgeActivity {
     private static final String KEY_BOOKMARKS = "browser_bookmarks_json";
     private static final String KEY_HISTORY = "browser_history_json";
     private static final String KEY_DESKTOP = "desktop_mode";
+    private static final String KEY_DATA_SAVER = "data_saver_enabled";
+    private static final String KEY_BATTERY_SAVER = "battery_saver_enabled";
+    private static final String KEY_BACKGROUND_NETWORK = "pause_background_network";
     private static final String KEY_BLOCK_THIRD_PARTY = "block_third_party_cookies";
+    private static final String KEY_TRACKER_SHIELD = "tracker_blocking_enabled";
     private static final String KEY_TABS = "browser_open_tabs_v2";
     private static final String KEY_ACTIVE_TAB = "browser_active_tab_v2";
     private static final String APP_ASSET_ORIGIN = "https://appassets.androidplatform.net";
@@ -83,6 +90,88 @@ public class MainActivity extends EdgeToEdgeActivity {
     private static final int REQ_WRITE_STORAGE = 31;
     private static final int REQ_NOTIFICATIONS = 32;
     private static final AtomicInteger DOWNLOAD_SERIAL = new AtomicInteger();
+
+    // User-triggered, on-device article extraction. Shadow DOM keeps the site DOM intact.
+    private static final String READER_MODE_SCRIPT = """
+            (function () {
+              try {
+                var hostId = '__shorts_reader_host';
+                var previous = document.getElementById(hostId);
+                if (previous) { previous.remove(); return 'disabled'; }
+                var candidates = Array.from(document.querySelectorAll(
+                  'article, main, [role="main"], [itemprop="articleBody"], .article-content, .post-content, .entry-content'
+                ));
+                function score(node) {
+                  var text = (node.innerText || node.textContent || '').trim();
+                  return text.length + node.querySelectorAll('p').length * 150;
+                }
+                candidates.sort(function (a, b) { return score(b) - score(a); });
+                var root = candidates.length && score(candidates[0]) >= 280 ? candidates[0] : document.body;
+                if (!root) return 'unavailable';
+                var titleNode = document.querySelector('h1');
+                var title = ((titleNode && titleNode.innerText) || document.title || 'Reader view').trim().slice(0, 180);
+                var sourceBlocks = Array.from(root.querySelectorAll('h1,h2,h3,p,blockquote,li')).slice(0, 240);
+                var blocks = [];
+                var wordCount = 0;
+                sourceBlocks.forEach(function (node) {
+                  if (node.closest('nav,header,footer,aside,[role="navigation"],[aria-hidden="true"]')) return;
+                  var tag = node.tagName.toLowerCase();
+                  if (tag === 'blockquote' && node.querySelector('p,h1,h2,h3')) return;
+                  if (tag === 'li' && node.querySelector('p,h1,h2,h3,blockquote')) return;
+                  var text = (node.innerText || node.textContent || '').replace(/\\s+/g, ' ').trim();
+                  if (!text || (text.length < 28 && !/^h[1-3]$/.test(tag))) return;
+                  if (node.getClientRects && node.getClientRects().length === 0) return;
+                  blocks.push({tag: tag, text: text.slice(0, 12000)});
+                  wordCount += text.split(/\\s+/).filter(Boolean).length;
+                });
+                if (wordCount < 45 || blocks.length < 2) return 'unavailable';
+                var host = document.createElement('div'); host.id = hostId;
+                var shadow = host.attachShadow({mode: 'open'});
+                var style = document.createElement('style');
+                style.textContent = `
+                  :host{all:initial;position:fixed;inset:0;z-index:2147483647;display:block;color-scheme:dark}
+                  *{box-sizing:border-box}
+                  .screen{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;background:#101216;color:#edf0f6;font:16px/1.78 system-ui,-apple-system,Roboto,sans-serif}
+                  .top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:rgba(16,18,22,.96);border-bottom:1px solid #292e38;backdrop-filter:blur(12px)}
+                  .brand{flex:1;min-width:0;font-size:12px;font-weight:700;letter-spacing:.08em;color:#d6b56f}
+                  button{font:600 13px system-ui;border:1px solid #353c48;border-radius:10px;background:#20252e;color:#f2f3f6;padding:8px 10px;min-height:36px}
+                  .paper{max-width:760px;margin:0 auto;padding:34px 24px calc(56px + env(safe-area-inset-bottom))}
+                  h1{font-size:clamp(27px,7vw,38px);line-height:1.22;letter-spacing:-.035em;margin:0 0 14px;color:inherit}
+                  .meta{font-size:12px;color:#a7afbd;margin:0 0 24px}
+                  .body{font-size:var(--reader-size,18px);line-height:1.8;overflow-wrap:anywhere}
+                  .body p{margin:0 0 1.25em}.body h2{font-size:1.35em;line-height:1.3;margin:1.8em 0 .7em}.body h3{font-size:1.12em;margin:1.5em 0 .6em}
+                  .body blockquote{border-left:3px solid #d6b56f;margin:1.2em 0;padding:.2em 0 .2em 1em;color:#cbd1dc}
+                  .body li{margin:.45em 0}.body li::marker{color:#d6b56f}
+                  .screen.light{background:#fbfaf7;color:#20242b;color-scheme:light}.screen.light .top{background:rgba(251,250,247,.96);border-color:#e7e3da}.screen.light button{background:#fff;border-color:#ded9ce;color:#242830}.screen.light .meta{color:#666d78}.screen.light .body blockquote{color:#414957}
+                  @media(min-width:600px){.paper{padding-left:38px;padding-right:38px}}
+                `;
+                shadow.appendChild(style);
+                var screen = document.createElement('div'); screen.className = 'screen';
+                var top = document.createElement('div'); top.className = 'top';
+                var brand = document.createElement('span'); brand.className = 'brand'; brand.textContent = 'SHORTS READER'; top.appendChild(brand);
+                var paper = document.createElement('main'); paper.className = 'paper';
+                function control(label, titleText, action) { var b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',titleText);b.addEventListener('click',action);top.appendChild(b); }
+                control('A−','Decrease text size',function(){var n=parseInt(getComputedStyle(paper).getPropertyValue('--reader-size'))||18;paper.style.setProperty('--reader-size',Math.max(15,n-1)+'px');});
+                control('A+','Increase text size',function(){var n=parseInt(getComputedStyle(paper).getPropertyValue('--reader-size'))||18;paper.style.setProperty('--reader-size',Math.min(26,n+1)+'px');});
+                control('Theme','Switch reading theme',function(){screen.classList.toggle('light');});
+                control('Close','Close Reader mode',function(){host.remove();});
+                screen.appendChild(top);
+                var heading = document.createElement('h1'); heading.textContent = title; paper.appendChild(heading);
+                var meta = document.createElement('p'); meta.className = 'meta';
+                meta.textContent = wordCount.toLocaleString() + ' words · ' + Math.max(1,Math.ceil(wordCount/220)) + ' min read · ' + location.hostname;
+                paper.appendChild(meta);
+                var body = document.createElement('div'); body.className = 'body';
+                blocks.forEach(function (block) {
+                  var tag = /^h[1-3]$/.test(block.tag) ? block.tag : (block.tag === 'blockquote' ? 'blockquote' : (block.tag === 'li' ? 'p' : 'p'));
+                  if (tag === 'h1' && block.text.toLowerCase() === title.toLowerCase()) return;
+                  var element = document.createElement(tag); element.textContent = block.text; body.appendChild(element);
+                });
+                paper.appendChild(body); screen.appendChild(paper); shadow.appendChild(screen);
+                document.documentElement.appendChild(host);
+                return 'enabled';
+              } catch (_) { return 'error'; }
+            })();
+            """;
 
     private WebViewAssetLoader assetLoader;
     private WebView webView;
@@ -95,6 +184,8 @@ public class MainActivity extends EdgeToEdgeActivity {
     private EditText addressInput;
     private TextView tabCountBadge;
     private final ArrayList<WebView> webTabs = new ArrayList<>();
+    private final ConcurrentHashMap<WebView, String> topLevelHosts = new ConcurrentHashMap<>();
+    private final AtomicInteger blockedTrackerRequests = new AtomicInteger();
     // Reloading a saved open tab on app startup is session restoration, not a new visit.
     // Without this guard onPageFinished repopulates a history the user already cleared.
     // Saved tabs are opened one at a time: only the active tab loads at startup; the rest wait here
@@ -105,9 +196,13 @@ public class MainActivity extends EdgeToEdgeActivity {
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final java.util.Set<WebView> loadingTabs =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    private final java.util.Set<WebView> backgroundNetworkRestrictedTabs =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private final ArrayList<String> tabLabels = new ArrayList<>();
     /** Last picture of each tab, taken while it was visible. Hidden WebViews cannot be drawn reliably. */
     private final java.util.WeakHashMap<WebView, Bitmap> tabPreviews = new java.util.WeakHashMap<>();
+    private final java.util.Set<WebView> readerModeTabs =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     private int activeTabIndex = 0;
     private View fullScreenView;
     private WebChromeClient.CustomViewCallback fullScreenCallback;
@@ -331,6 +426,11 @@ public class MainActivity extends EdgeToEdgeActivity {
     private WebView createConfiguredWebView() {
         WebView view = new WebView(this);
         view.setBackgroundColor(Color.rgb(15, 17, 21));
+        // A visible tab gets important renderer priority; Android may reclaim an inactive
+        // tab renderer under memory pressure. v9.5.51 recovery recreates it if selected later.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        }
         // Block cross-site cookies by default; website sign-in can require the opt-out.
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, !blockThirdPartyCookies());
         WebSettings settings = view.getSettings();
@@ -351,6 +451,7 @@ public class MainActivity extends EdgeToEdgeActivity {
         // Websites never get device location or recording permission automatically.
         settings.setGeolocationEnabled(false);
         applyUserAgent(settings);
+        applyDataSaverSettings(settings);
 
         view.setWebChromeClient(new WebChromeClient() {
             @Override public void onShowCustomView(View customView, CustomViewCallback callback) {
@@ -384,13 +485,28 @@ public class MainActivity extends EdgeToEdgeActivity {
         installWebPullToRefresh(view);
         view.setWebViewClient(new WebViewClient() {
             @Override public void onPageStarted(WebView source, String url, Bitmap favicon) {
+                Uri pageOrigin = safeUri(url);
+                if (pageOrigin != null && isHttpPage(pageOrigin) && pageOrigin.getHost() != null)
+                    topLevelHosts.put(source, pageOrigin.getHost().toLowerCase(java.util.Locale.US));
+                else topLevelHosts.remove(source);
+                // A new document replaces any temporary Reader overlay from the previous page.
+                readerModeTabs.remove(source);
                 loadingTabs.add(source);
                 if (source == webView && pageLoadingIndicator != null)
                     pageLoadingIndicator.setVisibility(View.VISIBLE);
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView source, WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
+                WebResourceResponse appAsset = assetLoader.shouldInterceptRequest(request.getUrl());
+                if (appAsset != null) return appAsset;
+                boolean shield = getSharedPreferences(PREFS, MODE_PRIVATE)
+                        .getBoolean(KEY_TRACKER_SHIELD, true);
+                if (PrivacyProtection.shouldBlockTracker(request.getUrl(), topLevelHosts.get(source),
+                        shield, request.isForMainFrame())) {
+                    blockedTrackerRequests.incrementAndGet();
+                    return PrivacyProtection.blockedResponse();
+                }
+                return null;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView source, WebResourceRequest request) {
                 Uri target = request.getUrl();
@@ -460,7 +576,10 @@ public class MainActivity extends EdgeToEdgeActivity {
                     syncRecentSitesToHome(source);
                     source.evaluateJavascript("if(window.ShortsBrowser){window.ShortsBrowser.setNativeCookiePolicy("
                             + (blockThirdPartyCookies() ? "true" : "false") + ");window.ShortsBrowser.setNativeDownloadPolicy("
-                            + (DownloadPolicy.wifiOnly(MainActivity.this) ? "true" : "false") + ");}", null);
+                            + (DownloadPolicy.wifiOnly(MainActivity.this) ? "true" : "false")
+                            + ");window.ShortsBrowser.setNativeTrackerPolicy("
+                            + (trackerShieldEnabled() ? "true" : "false") + ","
+                            + blockedTrackerRequests.get() + ");}", null);
                 }
             }
             @Override public void onReceivedError(WebView source, WebResourceRequest request, WebResourceError error) {
@@ -471,6 +590,18 @@ public class MainActivity extends EdgeToEdgeActivity {
                         pageLoadingIndicator.setVisibility(View.GONE);
                     toast("Can't load page. Reconnect, then pull down to retry.");
                 }
+            }
+            @Override public boolean onRenderProcessGone(WebView source,
+                    android.webkit.RenderProcessGoneDetail detail) {
+                // Android requires the affected WebView to be removed and destroyed.
+                // Recreate it in the same tab slot so the rest of the session survives.
+                recoverRendererTab(source, detail != null && detail.didCrash());
+                return true;
+            }
+            @Override public void onReceivedSslError(WebView source, SslErrorHandler handler, SslError error) {
+                // Never offer a user-facing bypass for an invalid certificate.
+                handler.cancel();
+                if (source == webView) toast("Secure connection blocked: the site's certificate could not be verified.");
             }
         });
 
@@ -485,6 +616,79 @@ public class MainActivity extends EdgeToEdgeActivity {
                             enqueueBrowserDownload(url, userAgent, contentDisposition, mimeType)).show();
         });
         return view;
+    }
+
+    /** Recover one tab after Android reports that its WebView renderer has exited. */
+    private void recoverRendererTab(WebView crashed, boolean didCrash) {
+        int index = webTabs.indexOf(crashed);
+        if (index < 0 || webContainer == null || isFinishing()) {
+            // A tab may have been closed or its Activity may be finishing while
+            // the renderer callback was queued. The dead WebView must still die.
+            try { crashed.destroy(); } catch (Exception ignored) { }
+            return;
+        }
+
+        String resumeUrl = null;
+        try { resumeUrl = crashed.getUrl(); } catch (Exception ignored) { }
+        if (resumeUrl == null || resumeUrl.isEmpty()) resumeUrl = deferredTabUrls.get(crashed);
+        Uri resumeUri = safeUri(resumeUrl);
+        if (!isHttpPage(resumeUri) || resumeUrl == null || resumeUrl.length() > 2048
+                || resumeUri.getUserInfo() != null) resumeUrl = HOME_URL;
+
+        boolean wasActive = crashed == webView || index == activeTabIndex;
+        if (wasActive && fullScreenView != null) hideFullScreenVideo();
+        ViewGroup.LayoutParams oldParams = crashed.getLayoutParams();
+
+        // Remove stale WebView references before destruction; keep the tab's position and label.
+        webContainer.removeView(crashed);
+        WebView replacement = createConfiguredWebView();
+        replacement.setVisibility(wasActive ? View.VISIBLE : View.GONE);
+        if (oldParams != null) webContainer.addView(replacement, index, oldParams);
+        else webContainer.addView(replacement, index, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+        webTabs.set(index, replacement);
+
+        tabPreviews.remove(crashed);
+        topLevelHosts.remove(crashed);
+        backgroundNetworkRestrictedTabs.remove(crashed);
+        settingsOpenInTabs.remove(crashed);
+        deferredTabUrls.remove(crashed);
+        suppressRestoredTabHistory.remove(crashed);
+        loadingTabs.remove(crashed);
+        readerModeTabs.remove(crashed);
+        deferredTabUrls.put(replacement, resumeUrl);
+        Uri replacementUri = safeUri(resumeUrl);
+        if (replacementUri != null && replacementUri.getHost() != null)
+            topLevelHosts.put(replacement, replacementUri.getHost().toLowerCase(java.util.Locale.US));
+        try { crashed.destroy(); } catch (Exception ignored) { }
+
+        if (wasActive) {
+            activeTabIndex = index;
+            webView = replacement;
+            replacement.onResume();
+            if (pageLoadingIndicator != null) pageLoadingIndicator.setVisibility(View.VISIBLE);
+        } else {
+            replacement.onPause();
+        }
+        if (wasActive) {
+            // Load only the affected tab. Other tabs remain untouched and keep their state.
+            loadDeferredTab(replacement);
+            boolean appPage = isTrustedAppPage(resumeUrl);
+            Uri activeUri = safeUri(resumeUrl);
+            setBrowserChromeVisible(!appPage);
+            setSearchScreenVisible(appPage && activeUri != null
+                    && "search".equals(activeUri.getFragment()));
+            updateBrowserBar(activeUri);
+            updateSystemBackCallback();
+        }
+        saveTabSessions();
+        updateTabCountBadge();
+        if (wasActive) {
+            toast(didCrash ? "A page stopped unexpectedly. Its tab is recovering."
+                    : "A page renderer was restarted. Its tab is recovering.");
+        } else {
+            toast("A background tab stopped. It will reload when opened.");
+        }
     }
 
     private static boolean knownAppDomain(Uri url) {
@@ -587,6 +791,55 @@ public class MainActivity extends EdgeToEdgeActivity {
         }
     }
 
+    private boolean dataSaverEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_DATA_SAVER, false);
+    }
+
+    private boolean batterySaverEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_BATTERY_SAVER, false);
+    }
+
+    private boolean backgroundNetworkRestrictionEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_BACKGROUND_NETWORK, false);
+    }
+
+    /** Blocks only network-hosted images; inline/data images and app assets remain available. */
+    private void applyDataSaverSettings(WebSettings settings) {
+        boolean enabled = dataSaverEnabled();
+        settings.setLoadsImagesAutomatically(true);
+        settings.setBlockNetworkImage(enabled);
+        settings.setCacheMode(enabled ? WebSettings.LOAD_CACHE_ELSE_NETWORK : WebSettings.LOAD_DEFAULT);
+    }
+
+    private void setBackgroundNetworkBlocked(WebView tab, boolean blocked) {
+        if (tab == null) return;
+        try {
+            // Requires the existing INTERNET permission; no new manifest permission is needed.
+            tab.getSettings().setBlockNetworkLoads(blocked);
+        } catch (SecurityException ignored) {
+            // Fail open rather than leave a tab permanently offline on unusual Android builds.
+        }
+    }
+
+    private void pauseWebsiteMedia(WebView tab) {
+        if (tab == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) return;
+        try {
+            tab.evaluateJavascript("(function(){document.querySelectorAll('audio,video').forEach(function(m){try{m.pause();}catch(e){}});})()", null);
+        } catch (Exception ignored) { }
+    }
+
+    private void confirmNetworkReload(WebView tab) {
+        if (tab == null || tab != webView || isFinishing()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Resume page network requests?")
+                .setMessage("This page was restricted while Shorts Browser was in the background. Reloading may discard unsent form entries and some websites may repeat an action. Keep the current page or reload only when it is safe.")
+                .setNegativeButton("Keep page", null)
+                .setPositiveButton("Reload page", (dialog, which) -> {
+                    if (tab == webView) tab.reload();
+                })
+                .show();
+    }
+
     private void navigateAddress() {
         String raw = addressInput == null ? "" : addressInput.getText().toString().trim();
         if (raw.isEmpty()) return;
@@ -603,6 +856,10 @@ public class MainActivity extends EdgeToEdgeActivity {
 
     private boolean blockThirdPartyCookies() {
         return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_BLOCK_THIRD_PARTY, true);
+    }
+
+    private boolean trackerShieldEnabled() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_TRACKER_SHIELD, true);
     }
 
     /** Local, opt-in diagnostics: no addresses, browsing URLs, titles, or filenames. */
@@ -748,6 +1005,18 @@ public class MainActivity extends EdgeToEdgeActivity {
             toast(block ? "Third-party cookies blocked for new page loads." : "Third-party cookies allowed for new page loads.");
             return;
         }
+        if ("trackerpolicy".equals(action)) {
+            String value = command.getQueryParameter("block");
+            if (!"1".equals(value) && !"0".equals(value)) return;
+            boolean enabled = "1".equals(value);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_TRACKER_SHIELD, enabled).apply();
+            if (webView != null && isTrustedAppPage(webView.getUrl())) {
+                webView.evaluateJavascript("if(window.ShortsBrowser)window.ShortsBrowser.setNativeTrackerPolicy("
+                        + (enabled ? "true" : "false") + "," + blockedTrackerRequests.get() + ");", null);
+            }
+            toast(enabled ? "Privacy Shield is active for known third-party trackers." : "Tracker blocking is paused.");
+            return;
+        }
         if ("games".equals(action)) { startActivity(new Intent(this, GamesActivity.class)); return; }
         if ("studio".equals(action)) { startActivity(new Intent(this, MediaStudioActivity.class)); return; }
         if ("photo".equals(action)) { startActivity(new Intent(this, PhotoStudioActivity.class)); return; }
@@ -839,8 +1108,10 @@ public class MainActivity extends EdgeToEdgeActivity {
         if (webTabs.isEmpty()) return;
         JSONArray items = new JSONArray();
         for (WebView tab : webTabs) {
-            String url = tab.getUrl();
-            if (url == null) url = deferredTabUrls.get(tab);
+            // A deferred address represents an interrupted or not-yet-opened navigation;
+            // prefer it over the WebView's previous committed URL when persisting the session.
+            String url = deferredTabUrls.get(tab);
+            if (url == null) url = tab.getUrl();
             Uri uri = safeUri(url);
             if (isHttpPage(uri) && url != null && url.length() <= 2048
                     && uri.getUserInfo() == null) items.put(url);
@@ -895,6 +1166,8 @@ public class MainActivity extends EdgeToEdgeActivity {
             tabLabels.remove(i);
             webContainer.removeView(closing);
             tabPreviews.remove(closing);
+            topLevelHosts.remove(closing);
+            backgroundNetworkRestrictedTabs.remove(closing);
             closing.stopLoading(); closing.destroy();
         }
         activeTabIndex = 0;
@@ -959,11 +1232,26 @@ public class MainActivity extends EdgeToEdgeActivity {
 
     private void switchToTab(int index) {
         if (index < 0 || index >= webTabs.size()) return;
-        if (webView != null) { rememberTabPreview(webView); webView.setVisibility(View.GONE); }
+        WebView previous = webView;
+        if (previous != null) {
+            rememberTabPreview(previous);
+            previous.setVisibility(View.GONE);
+            if (previous != webTabs.get(index)) {
+                if (batterySaverEnabled()) pauseWebsiteMedia(previous);
+                previous.onPause();
+            }
+        }
         activeTabIndex = index;
         webView = webTabs.get(index);
         webView.setVisibility(View.VISIBLE);
-        if (!restoringTabs) loadDeferredTab(webView);
+        applyDataSaverSettings(webView.getSettings());
+        boolean refreshAfterNetworkBlock = backgroundNetworkRestrictedTabs.remove(webView);
+        if (refreshAfterNetworkBlock) setBackgroundNetworkBlocked(webView, false);
+        webView.onResume();
+        if (refreshAfterNetworkBlock) {
+            if (deferredTabUrls.containsKey(webView)) loadDeferredTab(webView);
+            else confirmNetworkReload(webView);
+        } else if (!restoringTabs) loadDeferredTab(webView);
         if (pageLoadingIndicator != null) pageLoadingIndicator.setVisibility(View.GONE);
         saveTabSessions();
         updateTabCountBadge();
@@ -1120,13 +1408,14 @@ public class MainActivity extends EdgeToEdgeActivity {
     }
 
     private Bitmap captureTabPreview(WebView tab) {
-        // Cards are about half the dialog width, so a modest bitmap is enough.
-        int width = Math.max(dp(160), Math.min(getResources().getDisplayMetrics().widthPixels / 2, dp(200)));
+        // Compact RGB_565 previews keep the tab switcher from retaining full-colour
+        // screenshots for every open tab on memory-constrained phones.
+        int width = Math.max(dp(144), Math.min(getResources().getDisplayMetrics().widthPixels / 2, dp(176)));
         int measuredWidth = tab.getWidth();
         int measuredHeight = tab.getHeight();
         float ratio = (measuredWidth > 0 && measuredHeight > 0) ? (measuredHeight / (float) measuredWidth) : (9f / 16f);
-        int height = Math.max(dp(96), Math.min(dp(160), Math.round(width * ratio)));
-        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        int height = Math.max(dp(88), Math.min(dp(128), Math.round(width * ratio)));
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565);
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(Color.rgb(13, 16, 22));
         if (measuredWidth > 0 && measuredHeight > 0) {
@@ -1153,6 +1442,8 @@ public class MainActivity extends EdgeToEdgeActivity {
         WebView closing = webTabs.remove(index);
         tabLabels.remove(index);
         tabPreviews.remove(closing);
+        topLevelHosts.remove(closing);
+        backgroundNetworkRestrictedTabs.remove(closing);
         webContainer.removeView(closing);
         closing.stopLoading();
         settingsOpenInTabs.remove(closing);
@@ -1182,9 +1473,9 @@ public class MainActivity extends EdgeToEdgeActivity {
 
     private void showBrowserMenu() {
         String[] actions = {"Home", "Forward", "Reload", "Save bookmark",
-                "Offline Games", "File sharing", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link"};
+                "Offline Games", "File sharing", "Bookmarks", "History", desktopMode ? "Mobile site" : "Desktop site", "Site settings", "Private tab", "Download from link", "Reader mode", "Data & battery saver"};
         String[] details = {"Browser start page", "Go to the next page", "Refresh this page",
-                "Save the current website", "Eight games that work without mobile data", "Send by Bluetooth or another Android sharing service", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website"};
+                "Save the current website", "Eight games that work without mobile data", "Send by Bluetooth or another Android sharing service", "Open or remove saved sites", "Previously visited sites", "Change site layout", "Review permissions and saved site data", "Browse without saving history", "Paste a direct file URL supplied by a website", "Show a clean, adjustable text view on this device", "Reduce image data and pause background activity"};
         final Dialog dialog = new Dialog(this);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
@@ -1229,6 +1520,8 @@ public class MainActivity extends EdgeToEdgeActivity {
                     case 9: showSiteSettings(); break;
                     case 10: openPrivateBrowsing(); break;
                     case 11: showDirectDownloadPrompt(); break;
+                    case 12: toggleReaderMode(); break;
+                    case 13: showSaverSettingsDialog(); break;
                     default: break;
                 }
             });
@@ -1245,6 +1538,77 @@ public class MainActivity extends EdgeToEdgeActivity {
             window.setGravity(Gravity.BOTTOM);
             window.setLayout(-1, Math.min(getResources().getDisplayMetrics().heightPixels - dp(70), dp(640)));
         }
+    }
+
+    private void showSaverSettingsDialog() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(8), dp(2), dp(8), dp(2));
+
+        TextView intro = sheetText(
+                "Choose how Shorts Browser uses data and runs when it is not on screen. " +
+                "These options are off by default and can be changed at any time.",
+                13, Color.rgb(176, 185, 201));
+        intro.setPadding(0, 0, 0, dp(12));
+        content.addView(intro);
+
+        CheckBox dataSaver = new CheckBox(this);
+        dataSaver.setText("Data Saver — block network images and prefer cached pages");
+        dataSaver.setTextColor(Color.rgb(240, 243, 249));
+        dataSaver.setTextSize(14);
+        dataSaver.setChecked(dataSaverEnabled());
+        content.addView(dataSaver);
+
+        CheckBox batterySaver = new CheckBox(this);
+        batterySaver.setText("Battery Saver — pause website audio and video when leaving a tab or the app");
+        batterySaver.setTextColor(Color.rgb(240, 243, 249));
+        batterySaver.setTextSize(14);
+        batterySaver.setChecked(batterySaverEnabled());
+        content.addView(batterySaver);
+
+        CheckBox backgroundNetwork = new CheckBox(this);
+        backgroundNetwork.setText("Restrict background network — stop all page network requests while the app is in the background");
+        backgroundNetwork.setTextColor(Color.rgb(240, 243, 249));
+        backgroundNetwork.setTextSize(14);
+        backgroundNetwork.setChecked(backgroundNetworkRestrictionEnabled());
+        content.addView(backgroundNetwork);
+
+        TextView warning = sheetText(
+                "Important: pages affected by background network restriction ask before reloading when you return so blocked resources can load again. " +
+                "Unsubmitted form entries may be lost and some websites may repeat an action. Keep this option off while filling long forms or making purchases.",
+                11, Color.rgb(219, 181, 105));
+        warning.setPadding(0, dp(10), 0, 0);
+        content.addView(warning);
+
+        new AlertDialog.Builder(this)
+                .setTitle("Data & battery saver")
+                .setView(content)
+                .setPositiveButton("Save settings", (dialog, which) -> {
+                    boolean oldNetworkPolicy = backgroundNetworkRestrictionEnabled();
+                    boolean nextDataSaver = dataSaver.isChecked();
+                    boolean nextBatterySaver = batterySaver.isChecked();
+                    boolean nextNetworkPolicy = backgroundNetwork.isChecked();
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putBoolean(KEY_DATA_SAVER, nextDataSaver)
+                            .putBoolean(KEY_BATTERY_SAVER, nextBatterySaver)
+                            .putBoolean(KEY_BACKGROUND_NETWORK, nextNetworkPolicy)
+                            .apply();
+
+                    for (WebView tab : new ArrayList<>(webTabs)) {
+                        if (tab == null) continue;
+                        try { applyDataSaverSettings(tab.getSettings()); } catch (Exception ignored) { }
+                        if (oldNetworkPolicy && !nextNetworkPolicy
+                                && backgroundNetworkRestrictedTabs.contains(tab)) {
+                            // Unblock immediately; keep the refresh marker until this tab is selected.
+                            setBackgroundNetworkBlocked(tab, false);
+                        }
+                    }
+                    // No page reload is forced: existing form state is preserved. Network images
+                    // are blocked immediately; newly enabled images apply fully on the next visit.
+                    toast("Saver settings saved. Network image blocking applies immediately; background network limits apply when you leave Shorts Browser.");
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void openLibrary(String section) {
@@ -1866,6 +2230,14 @@ public class MainActivity extends EdgeToEdgeActivity {
 
     private void handleBackNavigation() {
         if (fullScreenView != null) { hideFullScreenVideo(); return; }
+        if (webView != null && readerModeTabs.contains(webView)) {
+            WebView readerTab = webView;
+            readerTab.evaluateJavascript("(function(){var e=document.getElementById('__shorts_reader_host');if(e){e.remove();return 'closed';}return 'none';})()", result -> {
+                readerModeTabs.remove(readerTab);
+                if (!"\"closed\"".equals(result)) handleBackNavigation();
+            });
+            return;
+        }
         if (searchScreenVisible) {
             setSearchScreenVisible(false);
             if (webView != null && isTrustedAppPage(webView.getUrl())) {
@@ -1878,6 +2250,28 @@ public class MainActivity extends EdgeToEdgeActivity {
         if (webTabs.size() > 1) { closeCurrentTab(); updateSystemBackCallback(); return; }
         if (webView != null && !isTrustedAppPage(webView.getUrl())) { goHome(); updateSystemBackCallback(); return; }
         finish();
+    }
+
+    private void toggleReaderMode() {
+        WebView target = webView;
+        Uri page = target == null ? null : safeUri(target.getUrl());
+        if (target == null || !isHttpPage(page)) {
+            toast("Open a website article before using Reader mode.");
+            return;
+        }
+        target.evaluateJavascript(READER_MODE_SCRIPT, result -> {
+            if ("\"enabled\"".equals(result)) {
+                readerModeTabs.add(target);
+                toast("Reader mode is on. Text and theme controls are available at the top.");
+            } else if ("\"disabled\"".equals(result)) {
+                readerModeTabs.remove(target);
+                toast("Reader mode closed.");
+            } else if ("\"unavailable\"".equals(result)) {
+                toast("This page does not contain enough readable article text.");
+            } else {
+                toast("Reader mode could not open on this page.");
+            }
+        });
     }
 
     private void updateBrowserBar(Uri target) {
@@ -1985,6 +2379,73 @@ public class MainActivity extends EdgeToEdgeActivity {
         try { if (fullScreenCallback != null) fullScreenCallback.onCustomViewHidden(); } catch (Exception ignored) {}
         setRequestedOrientation(previousOrientation);
         fullScreenView = null; fullScreenCallback = null; fullScreenContainer = null;
+    }
+
+    @Override protected void onPause() {
+        // WebView.onPause is per-view. Never call pauseTimers(), which is process-global
+        // and would also stop timers in the Bible and Games activities.
+        boolean restrictNetwork = backgroundNetworkRestrictionEnabled();
+        boolean pauseMedia = batterySaverEnabled();
+        for (WebView tab : new ArrayList<>(webTabs)) {
+            try {
+                if (pauseMedia) pauseWebsiteMedia(tab);
+                if (restrictNetwork) {
+                    if (loadingTabs.contains(tab)) {
+                        String pendingUrl = tab.getUrl();
+                        Uri pendingUri = safeUri(pendingUrl);
+                        if (pendingUrl != null && pendingUrl.length() <= 2048
+                                && isHttpPage(pendingUri) && pendingUri.getUserInfo() == null) {
+                            deferredTabUrls.put(tab, pendingUrl);
+                        }
+                        tab.stopLoading();
+                        loadingTabs.remove(tab);
+                    }
+                    setBackgroundNetworkBlocked(tab, true);
+                    backgroundNetworkRestrictedTabs.add(tab);
+                }
+                tab.onPause();
+            } catch (Exception ignored) { }
+        }
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        for (int i = 0; i < webTabs.size(); i++) {
+            WebView tab = webTabs.get(i);
+            try {
+                if (i == activeTabIndex) {
+                    boolean wasNetworkRestricted = backgroundNetworkRestrictedTabs.remove(tab);
+                    setBackgroundNetworkBlocked(tab, false);
+                    applyDataSaverSettings(tab.getSettings());
+                    tab.onResume();
+                    if (wasNetworkRestricted) {
+                        if (deferredTabUrls.containsKey(tab)) loadDeferredTab(tab);
+                        else confirmNetworkReload(tab);
+                    }
+                } else {
+                    if (backgroundNetworkRestrictionEnabled()) {
+                        setBackgroundNetworkBlocked(tab, true);
+                        backgroundNetworkRestrictedTabs.add(tab);
+                    }
+                    tab.onPause();
+                }
+            } catch (Exception ignored) { }
+        }
+    }
+
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level == android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+                || level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            // Tab previews are expendable; addresses and live WebViews are preserved.
+            tabPreviews.clear();
+        }
+    }
+
+    @Override public void onLowMemory() {
+        super.onLowMemory();
+        tabPreviews.clear();
     }
 
     @Override public void onBackPressed() {

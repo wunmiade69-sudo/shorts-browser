@@ -15,9 +15,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.SslErrorHandler;
+import android.net.http.SslError;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.concurrent.atomic.AtomicReference;
 import android.widget.Toast;
 
 /** Single private tab with a separate process/WebView data directory on Android 9+. */
@@ -26,6 +29,8 @@ public final class PrivateBrowserActivity extends EdgeToEdgeActivity {
     private EditText address;
     private static final int BG = Color.rgb(15, 17, 21);
     private static final int GOLD = Color.rgb(212, 168, 79);
+    private static final String BROWSER_PREFS = "shorts_browser";
+    private boolean backgroundNetworkBlocked = false;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -71,14 +76,41 @@ public final class PrivateBrowserActivity extends EdgeToEdgeActivity {
         screen.addView(warning);
         browser = new WebView(this);
         browser.setBackgroundColor(BG);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            browser.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        }
         WebSettings settings = browser.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.setSafeBrowsingEnabled(true);
         settings.setSupportMultipleWindows(false);
+        settings.setLoadsImagesAutomatically(true);
+        boolean dataSaver = getSharedPreferences(BROWSER_PREFS, MODE_PRIVATE).getBoolean("data_saver_enabled", false);
+        settings.setBlockNetworkImage(dataSaver);
+        settings.setCacheMode(dataSaver ? WebSettings.LOAD_CACHE_ELSE_NETWORK : WebSettings.LOAD_DEFAULT);
+        final AtomicReference<String> privateTopLevelHost = new AtomicReference<>("");
         browser.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                android.net.Uri page = android.net.Uri.parse(url);
+                String host = page.getHost();
+                privateTopLevelHost.set(host == null ? "" : host.toLowerCase(java.util.Locale.US));
+            }
+            @Override public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    WebView view, android.webkit.WebResourceRequest request) {
+                boolean shield = getSharedPreferences(BROWSER_PREFS, MODE_PRIVATE)
+                        .getBoolean("tracker_blocking_enabled", true);
+                if (PrivacyProtection.shouldBlockTracker(request.getUrl(), privateTopLevelHost.get(),
+                        shield, request.isForMainFrame())) return PrivacyProtection.blockedResponse();
+                return null;
+            }
+            @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+                handler.cancel();
+                runOnUiThread(() -> Toast.makeText(PrivateBrowserActivity.this,
+                        "Secure connection blocked: certificate could not be verified.", Toast.LENGTH_LONG).show());
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                 android.net.Uri target=request.getUrl();
                 String scheme=target.getScheme()==null?"":target.getScheme().toLowerCase(java.util.Locale.US);
@@ -110,6 +142,23 @@ public final class PrivateBrowserActivity extends EdgeToEdgeActivity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (!address.hasFocus()) address.setText(url);
             }
+            @Override public boolean onRenderProcessGone(WebView view,
+                    android.webkit.RenderProcessGoneDetail detail) {
+                // Never revive or persist a private session after its renderer exits.
+                // Remove and destroy the dead WebView, then let onDestroy clear its data.
+                if (browser == view) browser = null;
+                try {
+                    android.view.ViewParent parent = view.getParent();
+                    if (parent instanceof android.view.ViewGroup)
+                        ((android.view.ViewGroup) parent).removeView(view);
+                } catch (Exception ignored) { }
+                try { view.destroy(); } catch (Exception ignored) { }
+                Toast.makeText(PrivateBrowserActivity.this,
+                        "The private tab stopped unexpectedly. Its session has been closed.",
+                        Toast.LENGTH_LONG).show();
+                finish();
+                return true;
+            }
         });
         browser.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override public void onPermissionRequest(android.webkit.PermissionRequest request) { request.deny(); }
@@ -126,6 +175,41 @@ public final class PrivateBrowserActivity extends EdgeToEdgeActivity {
             return false;
         });
         browser.loadUrl("https://www.google.com/");
+    }
+
+    @Override protected void onPause() {
+        if (browser != null) {
+            boolean batterySaver = getSharedPreferences(BROWSER_PREFS, MODE_PRIVATE).getBoolean("battery_saver_enabled", false);
+            if (batterySaver && Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                try { browser.evaluateJavascript("(function(){document.querySelectorAll('audio,video').forEach(function(m){try{m.pause();}catch(e){}});})()", null); }
+                catch (Exception ignored) { }
+            }
+            boolean restrictNetwork = getSharedPreferences(BROWSER_PREFS, MODE_PRIVATE).getBoolean("pause_background_network", false);
+            if (restrictNetwork) {
+                try { browser.getSettings().setBlockNetworkLoads(true); backgroundNetworkBlocked = true; }
+                catch (SecurityException ignored) { }
+            }
+            browser.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (browser != null) {
+            browser.onResume();
+            if (backgroundNetworkBlocked) {
+                try { browser.getSettings().setBlockNetworkLoads(false); }
+                catch (SecurityException ignored) { }
+                backgroundNetworkBlocked = false;
+                // Do not silently reload: the page may contain an unsent form or a submitted action.
+                new AlertDialog.Builder(this).setTitle("Resume page network requests?")
+                        .setMessage("This private page was restricted in the background. Reloading may discard unsent form entries or repeat a website action. Reload only when it is safe.")
+                        .setNegativeButton("Keep page", null)
+                        .setPositiveButton("Reload page", (dialog, which) -> { if (browser != null) browser.reload(); })
+                        .show();
+            }
+        }
     }
 
     private void navigate() {

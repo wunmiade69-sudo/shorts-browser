@@ -38,9 +38,9 @@ class V9534VideoStartupAndHistoryTests(unittest.TestCase):
     def test_release_version_matches_metadata(self):
         gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
         html = (ROOT / "android/app/src/main/assets/browser.html").read_text(encoding="utf-8")
-        self.assertIn("versionCode 72", gradle)
-        self.assertIn('versionName "9.5.47"', gradle)
-        self.assertIn("Version 9.5.47", html)
+        self.assertIn("versionCode 79", gradle)
+        self.assertIn('versionName "9.5.54"', gradle)
+        self.assertIn("Version 9.5.54", html)
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** User-initiated direct HTTP file transfers with verified HTTP Range resume. */
 public final class ManagedDownloadService extends Service {
@@ -36,6 +37,7 @@ public final class ManagedDownloadService extends Service {
     static final String ACTION_PAUSE = "com.shorts.downloader.PAUSE_DOWNLOAD";
     static final String ACTION_RESUME = "com.shorts.downloader.RESUME_DOWNLOAD";
     static final String ACTION_CANCEL = "com.shorts.downloader.CANCEL_DOWNLOAD";
+    static final String ACTION_RESTART = "com.shorts.downloader.RESTART_DOWNLOAD";
     private static final String EXTRA_ID = "id";
     private static final String CHANNEL_ID = "shorts_file_transfers";
     private static final int NOTIFICATION_ID = 44002;
@@ -43,6 +45,8 @@ public final class ManagedDownloadService extends Service {
     private static final HashSet<Long> liveJobs = new HashSet<>();
     static synchronized boolean isLive(long id) { return liveJobs.contains(id); }
     private final HashSet<Long> waiting = new HashSet<>();
+    private final ConcurrentHashMap<Long, HttpURLConnection> activeConnections = new ConcurrentHashMap<>();
+    private final java.util.Set<Long> pauseInterruptions = ConcurrentHashMap.newKeySet();
 
     static boolean enqueue(Context ctx, String title, String url, String agent, String mime, String referer) {
         Uri parsed = Uri.parse(url);
@@ -90,32 +94,67 @@ public final class ManagedDownloadService extends Service {
         if (record == null) { stopIfIdle(); return START_NOT_STICKY; }
         String action = intent.getAction();
         if (ACTION_PAUSE.equals(action)) {
-            if ("running".equals(record.state) || "queued".equals(record.state))
+            if ("running".equals(record.state) || "queued".equals(record.state)) {
                 ManagedDownloadStore.update(this, id, "paused", -1, -2, null, null, null, "Paused by you");
+                pauseInterruptions.add(id);
+                HttpURLConnection active = activeConnections.get(id);
+                if (active != null) active.disconnect();
+            }
         } else if (ACTION_CANCEL.equals(action)) {
             ManagedDownloadStore.update(this, id, "canceled", -1, -2, null, null, null, "Canceled");
+            HttpURLConnection active = activeConnections.get(id);
+            if (active != null) active.disconnect();
             synchronized (waiting) {
                 if (!waiting.contains(id)) {
                     deletePartial(id);
                     ManagedDownloadStore.remove(this, id);
                 }
             }
+        } else if (ACTION_RESTART.equals(action)) {
+            if (!"completed".equals(record.state)) {
+                synchronized (waiting) {
+                    // Never delete a partial file while its worker may still have it open.
+                    if (!waiting.contains(id)) {
+                        deletePartial(id);
+                        ManagedDownloadStore.update(this, id, "queued", 0, -1, "", "", "", "Restarting from the beginning");
+                        schedule(id);
+                    }
+                }
+            }
         } else if (ACTION_START.equals(action) || ACTION_RESUME.equals(action)) {
             if (!"completed".equals(record.state)) {
                 ManagedDownloadStore.update(this, id, "queued", -1, -2, null, null, null, "Waiting to start");
-                synchronized (waiting) {
-                    if (waiting.add(id)) queue.execute(() -> {
-                        try { transfer(id); }
-                        finally {
-                            synchronized (waiting) { waiting.remove(id); }
-                            stopIfIdle();
-                        }
-                    });
-                }
+                schedule(id);
             }
         }
         stopIfIdle();
         return START_NOT_STICKY;
+    }
+    private void schedule(long id) {
+        synchronized (waiting) {
+            if (!waiting.add(id)) return;
+            synchronized (ManagedDownloadService.class) { liveJobs.add(id); }
+            try {
+                queue.execute(() -> {
+                    try { transfer(id); }
+                    finally {
+                        boolean interruptedByPause = pauseInterruptions.remove(id);
+                        synchronized (waiting) { waiting.remove(id); }
+                        synchronized (ManagedDownloadService.class) { liveJobs.remove(id); }
+                        ManagedDownloadStore.Item latest = ManagedDownloadStore.find(this, id);
+                        // Resume may arrive before the disconnected worker exits. Requeue it once
+                        // the old worker releases the partial file rather than racing two writers.
+                        if (interruptedByPause && latest != null && "queued".equals(latest.state)) schedule(id);
+                        stopIfIdle();
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                waiting.remove(id);
+                synchronized (ManagedDownloadService.class) { liveJobs.remove(id); }
+                ManagedDownloadStore.update(this, id, "failed", -1, -2, null, null, null,
+                        "Download service stopped — tap Retry");
+            }
+        }
     }
     private void stopIfIdle() {
         synchronized (waiting) {
@@ -141,11 +180,7 @@ public final class ManagedDownloadService extends Service {
         return new File(folder, "shorts_" + id + ".part");
     }
     private void deletePartial(long id) { File file = partial(id); if (file.exists()) file.delete(); }
-    private void transfer(long id) {
-        synchronized (ManagedDownloadService.class) { liveJobs.add(id); }
-        try { transferFile(id); }
-        finally { synchronized (ManagedDownloadService.class) { liveJobs.remove(id); } }
-    }
+    private void transfer(long id) { transferFile(id); }
     private void transferFile(long id) {
         ManagedDownloadStore.Item item = ManagedDownloadStore.find(this, id);
         if (item == null) return;
@@ -153,8 +188,17 @@ public final class ManagedDownloadService extends Service {
         if (!"queued".equals(item.state)) return;
         File temp = partial(id);
         long offset = temp.exists() ? temp.length() : 0;
+        String resumeValidator = offset > 0 ? ResumeRange.validator(item.etag, item.modified) : "";
         HttpURLConnection connection = null;
         try {
+            // Without a stable entity validator, appending a Range response could splice two
+            // different versions of a file. Restart safely rather than risk a corrupted result.
+            if (offset > 0 && resumeValidator.isEmpty()) {
+                if (temp.exists() && !temp.delete()) throw new IOException("Couldn't safely restart the partial file");
+                offset = 0;
+                ManagedDownloadStore.update(this, id, "queued", 0, -1, "", "", null,
+                        "Previous file version can't be verified — restarting safely");
+            }
             if (DownloadPolicy.lowSpace(this)) throw new IOException("Storage is low");
             if (DownloadPolicy.wifiOnly(this)) {
                 ConnectivityManager network = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -170,6 +214,7 @@ public final class ManagedDownloadService extends Service {
                 Uri destination = Uri.parse(url.toString());
                 if (!isHttp(destination) || isPlaylist(destination)) throw new IOException("Unsupported file URL");
                 connection = (HttpURLConnection) url.openConnection();
+                activeConnections.put(id, connection);
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(30000);
@@ -182,14 +227,14 @@ public final class ManagedDownloadService extends Service {
                 } catch (Exception ignored) { }
                 if (offset > 0) {
                     connection.setRequestProperty("Range", "bytes=" + offset + "-");
-                    String validator = !item.etag.isEmpty() ? item.etag : item.modified;
-                    if (!validator.isEmpty()) connection.setRequestProperty("If-Range", validator);
+                    connection.setRequestProperty("If-Range", resumeValidator);
                 }
                 code = connection.getResponseCode();
                 if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                     String next = connection.getHeaderField("Location");
                     if (next == null) throw new IOException("Website redirect is invalid");
                     URL redirected = new URL(url, next);
+                    activeConnections.remove(id, connection);
                     connection.disconnect(); connection = null;
                     url = redirected;
                     continue;
@@ -198,14 +243,18 @@ public final class ManagedDownloadService extends Service {
             }
             if (connection == null || (code != 200 && code != 206))
                 throw new IOException("Website returned HTTP " + code);
+            String contentRange = connection.getHeaderField("Content-Range");
             if (code == 206) {
-                String range = connection.getHeaderField("Content-Range");
-                if (!ResumeRange.matches(offset, code, range))
-                    throw new IOException("Website returned an invalid resume range");
+                if (!ResumeRange.matches(offset, code, contentRange)
+                        || !ResumeRange.isCompleteOpenEnded(offset, code, contentRange))
+                    throw new IOException("Server returned an incomplete resume range. Use Restart from beginning.");
+                if (!ResumeRange.validatorMatches(resumeValidator, connection.getHeaderField("ETag"),
+                        connection.getHeaderField("Last-Modified")))
+                    throw new IOException("The remote file changed. Use Restart from beginning.");
             } else if (offset > 0) {
-                // A server that ignores Range must never append a complete response to partial bytes.
+                // A server that ignores Range must never append a full response to partial bytes.
                 offset = 0;
-                ManagedDownloadStore.update(this, id, "running", 0, -1, null, null, null,
+                ManagedDownloadStore.update(this, id, "running", 0, -1, "", "", null,
                         "Server doesn't support resume — restarting file");
             }
             String responseMime = connection.getContentType();
@@ -213,10 +262,19 @@ public final class ManagedDownloadService extends Service {
                     && item.title.toLowerCase(Locale.ROOT).matches(".*\\.(mp4|m4v|webm|mov|mp3|m4a)$"))
                 throw new IOException("Website returned a webpage instead of a media file");
             long length = connection.getContentLengthLong();
-            long total = length < 0 ? -1 : offset + length;
+            long total = code == 206 ? ResumeRange.totalSize(contentRange) : length;
+            if (code == 206 && length >= 0 && total >= 0 && length != total - offset)
+                throw new IOException("Server sent an incomplete file range. Use Restart from beginning.");
             String etag = connection.getHeaderField("ETag");
             String modified = connection.getHeaderField("Last-Modified");
-            ManagedDownloadStore.update(this, id, "running", offset, total, etag, modified, null, "Downloading");
+            if (code == 206) {
+                if (etag == null) etag = item.etag;
+                if (modified == null) modified = item.modified;
+            }
+            ManagedDownloadStore.update(this, id, "running", offset, total,
+                    etag == null ? "" : etag, modified == null ? "" : modified, null, "Downloading");
+            ManagedDownloadStore.Item beforeRead = ManagedDownloadStore.find(this, id);
+            if (beforeRead == null || "paused".equals(beforeRead.state) || "canceled".equals(beforeRead.state)) return;
             byte[] chunk = new byte[64 * 1024]; long bytes = offset;
             long lastSync = System.currentTimeMillis();
             try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(temp, offset > 0)) {
@@ -251,11 +309,15 @@ public final class ManagedDownloadService extends Service {
             updateNotification("Download complete", item.title, false);
         } catch (Exception e) {
             ManagedDownloadStore.Item current = ManagedDownloadStore.find(this, id);
-            if (current != null && !"paused".equals(current.state) && !"canceled".equals(current.state))
+            if (current != null && !"paused".equals(current.state) && !"canceled".equals(current.state)
+                    && !pauseInterruptions.contains(id))
                 ManagedDownloadStore.update(this, id, "failed", temp.exists() ? temp.length() : 0,
                         -2, null, null, null, e.getMessage() == null ? "Download interrupted" : e.getMessage());
         } finally {
-            if (connection != null) connection.disconnect();
+            if (connection != null) {
+                activeConnections.remove(id, connection);
+                connection.disconnect();
+            }
             ManagedDownloadStore.Item latest = ManagedDownloadStore.find(this, id);
             if (latest != null && "canceled".equals(latest.state)) {
                 deletePartial(id);
@@ -309,14 +371,13 @@ public final class ManagedDownloadService extends Service {
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(NOTIFICATION_ID, n);
     }
 
-    /**
-     * Android 15+ limits dataSync foreground services to six hours per 24-hour
-     * period. Preserve partial files and turn active/queued jobs into resumable
-     * paused records before stopping immediately, as required by the platform.
-     */
-    @Override public void onTimeout(int startId, int fgsType) {
+    /** Preserve any outstanding partial transfers as paused records during service shutdown. */
+    private void pauseOutstandingJobs(String reason) {
         java.util.ArrayList<Long> activeIds = new java.util.ArrayList<>();
-        synchronized (waiting) { activeIds.addAll(waiting); }
+        synchronized (waiting) {
+            activeIds.addAll(waiting);
+            waiting.clear();
+        }
         for (Long id : activeIds) {
             if (id == null) continue;
             ManagedDownloadStore.Item item = ManagedDownloadStore.find(this, id);
@@ -324,13 +385,32 @@ public final class ManagedDownloadService extends Service {
             File part = partial(id);
             long savedBytes = part.exists() ? Math.max(item.bytes, part.length()) : item.bytes;
             ManagedDownloadStore.update(this, id, "paused", savedBytes, item.total,
-                    null, null, null, "Paused automatically — Android background transfer limit reached. Tap Resume.");
+                    null, null, null, reason);
+            pauseInterruptions.add(id);
+            HttpURLConnection active = activeConnections.get(id);
+            if (active != null) active.disconnect();
         }
+        synchronized (ManagedDownloadService.class) { liveJobs.removeAll(activeIds); }
+    }
+
+    /**
+     * Android 15+ limits dataSync foreground services to six hours per 24-hour
+     * period. Preserve partial files and turn active/queued jobs into resumable
+     * paused records before stopping immediately, as required by the platform.
+     */
+    @Override public void onTimeout(int startId, int fgsType) {
+        pauseOutstandingJobs("Paused automatically — Android background transfer limit reached. Tap Resume.");
         queue.shutdownNow();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();
     }
 
-    @Override public void onDestroy() { queue.shutdownNow(); super.onDestroy(); }
+    @Override public void onDestroy() {
+        pauseOutstandingJobs("Transfer interrupted — saved data is available. Tap Resume.");
+        for (HttpURLConnection active : activeConnections.values()) active.disconnect();
+        activeConnections.clear();
+        queue.shutdownNow();
+        super.onDestroy();
+    }
     @Override public IBinder onBind(Intent intent) { return null; }
 }

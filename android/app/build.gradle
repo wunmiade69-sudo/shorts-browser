@@ -10,8 +10,8 @@ android {
         applicationId "com.shorts.downloader"
         minSdk 24
         targetSdk 36
-        versionCode 72
-        versionName "9.5.47"
+        versionCode 79
+        versionName "9.5.54"
     }
 
     // A stable signing key allows an APK to install over older versions without wiping data.

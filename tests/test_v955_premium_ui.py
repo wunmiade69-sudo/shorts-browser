@@ -67,11 +67,11 @@ class PremiumUiTests(unittest.TestCase):
 
     def test_version_and_cache_strings(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 72', gradle)
-        self.assertIn('versionName "9.5.47"', gradle)
-        self.assertIn('Version 9.5.47', self.html)
-        self.assertIn('browser.js?v=9.5.47', self.html)
-        self.assertIn('browser.css?v=9.5.47', self.html)
+        self.assertIn('versionCode 79', gradle)
+        self.assertIn('versionName "9.5.54"', gradle)
+        self.assertIn('Version 9.5.54', self.html)
+        self.assertIn('browser.js?v=9.5.54', self.html)
+        self.assertIn('browser.css?v=9.5.54', self.html)
 
 
 if __name__ == '__main__':

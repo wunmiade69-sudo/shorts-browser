@@ -13,11 +13,11 @@ class V9530ProEditingTests(unittest.TestCase):
     def test_release_is_incremented_and_cache_keys_match(self):
         gradle = (ROOT / "android/app/build.gradle").read_text()
         html = (ROOT / "android/app/src/main/assets/browser.html").read_text()
-        self.assertIn("versionCode 72", gradle)
-        self.assertIn('versionName "9.5.47"', gradle)
-        self.assertIn("Version 9.5.47", html)
-        self.assertIn("browser.css?v=9.5.47", html)
-        self.assertIn("browser.js?v=9.5.47", html)
+        self.assertIn("versionCode 79", gradle)
+        self.assertIn('versionName "9.5.54"', gradle)
+        self.assertIn("Version 9.5.54", html)
+        self.assertIn("browser.css?v=9.5.54", html)
+        self.assertIn("browser.js?v=9.5.54", html)
 
     def test_photo_editor_has_filter_presets_standard_crop_ratios_and_reset(self):
         photo = self.read("PhotoStudioActivity.java")
