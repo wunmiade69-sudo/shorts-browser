@@ -5,6 +5,7 @@
   const ENGINE_KEY = 'shorts-browser-search-engine-v1';
   const THEME_KEY = 'shorts-browser-theme-v1';
   const RECENTS_KEY = 'shorts-browser-recent-sites-v1';
+  const SEARCH_HISTORY_KEY = 'shorts-browser-search-history-v1';
   const GUIDE_KEY = 'shorts-browser-guide-done-v2';
   let toastTimer = null;
 
@@ -63,8 +64,9 @@
     $$('.panel').forEach(panel => panel.classList.toggle('active', panel.id === panelId));
     const settings = panelId === 'mePanel';
     document.body.classList.toggle('settings-view', settings);
-    // The local page is trusted by MainActivity; the native navigation must
-    // disappear on Settings, not float above app preferences.
+    document.body.classList.remove('search-view');
+    if (location.hash === '#search') history.replaceState({shortsPanel: panelId}, '', location.pathname + location.search);
+    // Home and Settings are app destinations, not browser pages. Keep browser chrome hidden.
     location.href = 'shorts://screen?view=' + (settings ? 'settings' : 'browse');
     $$('.bottom-item[data-panel]').forEach(item => {
       const active = item.dataset.panel === panelId;
@@ -72,6 +74,84 @@
       if (active) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
     });
     window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  function getSearchHistory() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string' && item.trim()).slice(0, 12) : [];
+    } catch (_) { return []; }
+  }
+
+  function renderSearchHistory() {
+    const list = $('#recentSearches');
+    if (!list) return;
+    const items = getSearchHistory();
+    list.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-state';
+      empty.textContent = 'Your recent searches will appear here.';
+      list.append(empty);
+      return;
+    }
+    items.forEach(term => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'search-history-item';
+      const icon = document.createElement('span');
+      icon.className = 'search-history-icon';
+      icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"></use></svg>';
+      const label = document.createElement('span');
+      label.className = 'search-history-copy';
+      label.textContent = term;
+      const arrow = document.createElement('span');
+      arrow.className = 'search-history-arrow';
+      arrow.textContent = '↗';
+      button.append(icon, label, arrow);
+      button.addEventListener('click', () => submitSearch(term));
+      list.append(button);
+    });
+  }
+
+  function saveSearchTerm(term) {
+    const clean = String(term || '').trim().slice(0, 2048);
+    if (!clean) return;
+    try {
+      const next = [clean, ...getSearchHistory().filter(item => item.toLowerCase() !== clean.toLowerCase())].slice(0, 12);
+      localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next));
+    } catch (_) {}
+    renderSearchHistory();
+  }
+
+  function submitSearch(term) {
+    const query = String(term || '').trim();
+    if (!query) { $('#searchQuery').focus(); return; }
+    saveSearchTerm(query);
+    location.href = 'shorts://search?q=' + encodeURIComponent(query);
+  }
+
+  function showSearchPanel(pushHistory = true, focusInput = true) {
+    $$('.panel').forEach(panel => panel.classList.toggle('active', panel.id === 'searchPanel'));
+    document.body.classList.remove('settings-view');
+    document.body.classList.add('search-view');
+    if (pushHistory && location.hash !== '#search') {
+      history.pushState({shortsPanel: 'search'}, '', location.pathname + location.search + '#search');
+    }
+    $$('.bottom-item').forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
+    location.href = 'shorts://screen?view=search';
+    renderSearchHistory();
+    window.scrollTo({top: 0, behavior: 'smooth'});
+    if (focusInput) window.setTimeout(() => $('#searchQuery').focus(), 40);
+  }
+
+  function backToHome() {
+    if (location.hash === '#search' && history.state && history.state.shortsPanel === 'search') {
+      history.back();
+      return;
+    }
+    if (location.hash === '#search') history.replaceState({shortsPanel: 'home'}, '', location.pathname + location.search);
+    showPanel('browsePanel');
   }
 
   function getRecents() {
@@ -115,6 +195,13 @@
   }
 
   $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
+  $('#searchForm').addEventListener('submit', event => { event.preventDefault(); submitSearch($('#searchQuery').value); });
+  $('#searchBack').addEventListener('click', backToHome);
+  $('#clearSearches').addEventListener('click', () => {
+    try { localStorage.removeItem(SEARCH_HISTORY_KEY); } catch (_) {}
+    renderSearchHistory();
+    toast('Recent searches cleared.');
+  });
   $('#themeSettingsButton').addEventListener('click', setTheme);
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
@@ -162,7 +249,7 @@
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
   const guideSlides = [
-    {title: 'Browse and search', description: 'Use the address bar for websites and searches. Switch tabs and manage history from the browser controls.', icon: '#icon-search', accent: 'gold'},
+    {title: 'Browse and search', description: 'Tap Search the web on the home screen to open dedicated search. While browsing a website, use the browser bar to navigate and manage tabs.', icon: '#icon-search', accent: 'gold'},
     {title: 'Download files', description: 'Save supported files and check their progress in Downloads. Some websites restrict downloads; only save files you have permission to use.', icon: '#icon-download', accent: 'mint'},
     {title: 'Organize your library', description: 'Open the Library to sort, share, rename or remove downloaded files. Use the cleaner carefully; review what will be deleted.', icon: '#icon-book', accent: 'blue'},
     {title: 'Send and receive', description: 'Send files directly over local Wi-Fi. On the receiving phone, tap Receive over Wi-Fi, keep both phones on the same Wi-Fi or hotspot, tap Copy connection details, then use Paste receiver details on the sending phone. The receiver must approve incoming files. Use a trusted Wi-Fi network: local transfers are not encrypted in transit. Android sharing remains as a fallback.', icon: '#icon-transfer', accent: 'mint'},
@@ -214,6 +301,10 @@
     else $('#helpButton').focus();
   }
   $('#helpButton').addEventListener('click', openGuide);
+  window.addEventListener('popstate', () => {
+    if (location.hash === '#search') showSearchPanel(false, false);
+    else if (document.body.classList.contains('search-view')) showPanel('browsePanel');
+  });
   $('#guideClose').addEventListener('click', closeGuide);
   $('#guideSkip').addEventListener('click', closeGuide);
   $('#guideNext').addEventListener('click', () => {
@@ -246,7 +337,11 @@
   let hasCompletedGuide = false;
   try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
   if (!hasCompletedGuide) openGuide();
-  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, openGuide};
+  window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, openGuide, showSearchPanel, backToHome};
   loadPreferences();
   renderRecents();
+  renderSearchHistory();
+  // Restoring a local home page after backing out of search results restores the search destination.
+  if (location.hash === '#search') showSearchPanel(false, false);
+  else location.href = 'shorts://screen?view=browse';
 })();

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0F1115" />
   <title>Shorts Browser</title>
-  <link rel="stylesheet" href="browser.css?v=9.5.46" />
+  <link rel="stylesheet" href="browser.css?v=9.5.47" />
 </head>
 <body>
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -40,7 +40,7 @@
         <p class="eyebrow">START HERE</p>
         <h1>Your browser.<br><em>Your media.</em></h1>
         <p class="subheading">Open websites, play music and manage downloads.</p>
-        <a href="shorts://focussearch" class="hero-search compact-search" aria-label="Focus browser search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg><span>Search the web</span><span class="hero-search-arrow">↗</span></a>
+        <a href="shorts://searchscreen" class="hero-search compact-search" aria-label="Open web search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg><span>Search the web</span><span class="hero-search-arrow">↗</span></a>
 
       </section>
       <section class="section-block">
@@ -74,6 +74,35 @@
       <a href="shorts://vault" class="privacy-strip"><span class="privacy-strip-icon"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-shield"/></svg></span><span><b>Private Vault</b><small>Keep photos and videos private</small></span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></a>
     </section>
 
+    <section id="searchPanel" class="panel search-panel" aria-label="Search the web">
+      <div class="search-page-heading">
+        <button id="searchBack" class="search-back" type="button" aria-label="Back to Shorts Browser home">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <div class="search-heading-copy">
+          <p class="eyebrow">SHORTS BROWSER</p>
+          <h1>Search the web</h1>
+          <p class="subheading">Find what you need, then open any result.</p>
+        </div>
+      </div>
+      <form id="searchForm" class="search-form" role="search" autocomplete="off">
+        <label class="sr-only" for="searchQuery">Search the web or enter a website</label>
+        <svg class="ui-icon search-form-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
+        <input id="searchQuery" name="q" type="search" enterkeyhint="search" placeholder="Search or enter a website" maxlength="2048" autocapitalize="none" spellcheck="false" required />
+        <button class="search-submit" type="submit" aria-label="Search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg></button>
+      </form>
+      <section class="search-history-section" aria-labelledby="recentSearchesTitle">
+        <div class="section-heading">
+          <h2 id="recentSearchesTitle">Recent searches</h2>
+          <button id="clearSearches" class="text-button" type="button">Clear</button>
+        </div>
+        <div id="recentSearches" class="search-history" aria-live="polite">
+          <p class="empty-state">Your recent searches will appear here.</p>
+        </div>
+      </section>
+      <p class="search-privacy-note">Your search history is saved on this device.</p>
+    </section>
+
     <section id="mePanel" class="panel" aria-label="Browser settings">
       <div class="page-heading settings-heading"><p class="eyebrow">PREFERENCES</p><h1>Settings</h1><p class="subheading">Browser and privacy options.</p></div>
       <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div></section>
@@ -89,7 +118,7 @@
       <section class="settings-card"><h2>Private browsing</h2><p>Open a separate tab that keeps browsing data apart from normal tabs on Android 9 and newer.</p><button id="openPrivateBrowsing" class="settings-link" type="button"><span>Open private tab</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>Backup &amp; restore</h2><p>Save bookmarks, playlists and preferences as a file, or restore a saved backup.</p><button id="openBackup" class="settings-link" type="button"><span>Manage backup</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card"><h2>App updates</h2><p>Check for new versions and install them without clearing your files.</p><button id="openUpdates" class="settings-link" type="button"><span>Check for updates</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
-      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.46</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
+      <section class="settings-card about-card"><h2>Shorts Browser</h2><p>Version 9.5.47</p><p class="small-note">Only use downloads you own or have permission to save. Some websites do not offer files for direct downloading.</p></section>
     </section>
   </main>
 
@@ -111,6 +140,6 @@
     </div>
   </div>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>
-  <script src="browser.js?v=9.5.46" defer></script>
+  <script src="browser.js?v=9.5.47" defer></script>
 </body>
 </html>

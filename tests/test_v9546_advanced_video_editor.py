@@ -1,4 +1,4 @@
-"""v9.5.46 advanced native video editor feature contracts."""
+"""v9.5.47 advanced native video editor feature contracts."""
 from pathlib import Path
 import unittest
 
@@ -81,8 +81,8 @@ class V9546AdvancedVideoEditorTests(unittest.TestCase):
             self.assertIn(token, GRADLE)
         self.assertIn("compileSdk 36", GRADLE)
         self.assertIn("targetSdk 36", GRADLE)
-        self.assertIn('versionName "9.5.46"', GRADLE)
-        self.assertIn("versionCode 71", GRADLE)
+        self.assertIn('versionName "9.5.47"', GRADLE)
+        self.assertIn("versionCode 72", GRADLE)
 
 
 if __name__ == "__main__":

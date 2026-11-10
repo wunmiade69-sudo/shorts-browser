@@ -40,11 +40,11 @@ class VisualUpgradeTests(unittest.TestCase):
 
     def test_release_version_and_cache_key_consistent(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 71', gradle)
-        self.assertIn('versionName "9.5.46"', gradle)
-        self.assertIn('Version 9.5.46', self.html)
-        self.assertIn('browser.css?v=9.5.46', self.html)
-        self.assertIn('browser.js?v=9.5.46', self.html)
+        self.assertIn('versionCode 72', gradle)
+        self.assertIn('versionName "9.5.47"', gradle)
+        self.assertIn('Version 9.5.47', self.html)
+        self.assertIn('browser.css?v=9.5.47', self.html)
+        self.assertIn('browser.js?v=9.5.47', self.html)
 
     def test_design_palette(self):
         for token in ('--bg:#0f1115', '--surface:#171b22', '--brand:#d4a84f',
@@ -56,17 +56,21 @@ class VisualUpgradeTests(unittest.TestCase):
     def test_home_has_single_route_per_tool(self):
         for href in ('shorts://library?section=downloads', 'shorts://library?section=music',
                      'shorts://library?section=videos', 'shorts://cleaner',
-                     'shorts://private', 'shorts://focussearch'):
+                     'shorts://private', 'shorts://searchscreen'):
             self.assertIn(href, self.parser.links)
         self.assertEqual(self.parser.nav_items, 4)
         self.assertEqual(len(self.parser.ids), len(set(self.parser.ids)))
 
-    def test_search_card_focuses_existing_native_address_bar(self):
-        self.assertIn('"focussearch".equals(action)', self.main)
-        self.assertIn('addressInput.requestFocus()', self.main)
-        self.assertIn('InputMethodManager.SHOW_IMPLICIT', self.main)
-        self.assertIn('if (isTrustedAppPage(source.getUrl())) handleBrowserCommand(target)', self.main)
-        self.assertNotIn('new EditText(this);\n        // Duplicate home search', self.main)
+    def test_home_search_opens_dedicated_search_destination(self):
+        self.assertIn('id="searchPanel"', self.html)
+        self.assertIn('id="searchForm"', self.html)
+        self.assertIn('id="searchQuery"', self.html)
+        self.assertIn('id="recentSearches"', self.html)
+        self.assertIn("shorts://search?q=", self.js)
+        self.assertIn("shorts://screen?view=search", self.js)
+        self.assertIn('"searchscreen".equals(action)', self.main)
+        self.assertIn('window.ShortsBrowser.showSearchPanel(true,true)', self.main)
+        self.assertIn('setSearchScreenVisible("search".equals(view))', self.main)
 
     def test_download_navigation_preserves_library_screen(self):
         self.assertIn('data-action="open-downloads"', self.html)

@@ -21,8 +21,9 @@ class PremiumUiTests(unittest.TestCase):
         cls.js = (ASSETS / 'browser.js').read_text()
 
     def test_screen_toggle_hides_both_native_chrome_rows(self):
-        for required in ('"screen".equals(action)', 'settingsOpenInTabs.put(webView, settings)',
-                         'setBrowserChromeVisible(!settings)',
+        for required in ('"screen".equals(action)', 'settingsOpenInTabs.put(webView, "settings".equals(view))',
+                         'setSearchScreenVisible("search".equals(view))',
+                         'setBrowserChromeVisible(false)',
                          'browserBar.setVisibility(state)',
                          'navigationHost.setVisibility(state)'):
             self.assertIn(required, self.main)
@@ -34,7 +35,9 @@ class PremiumUiTests(unittest.TestCase):
         self.assertIn('settingsOpenInTabs.remove(webView);', self.main)
         self.assertIn('settingsOpenInTabs.remove(source);', self.main)
         self.assertIn('settingsOpenInTabs.remove(closing);', self.main)
-        self.assertIn('setBrowserChromeVisible(!Boolean.TRUE.equals(settingsOpenInTabs.get(webView)))', self.main)
+        self.assertIn('boolean appPage = isTrustedAppPage(webView.getUrl())', self.main)
+        self.assertIn('setBrowserChromeVisible(!appPage)', self.main)
+        self.assertIn('setSearchScreenVisible(false)', self.main)
 
     def test_toolbar_and_badge_use_smaller_dimensions(self):
         self.assertIn('new LinearLayout.LayoutParams(-1, dp(44))', self.main)
@@ -64,11 +67,11 @@ class PremiumUiTests(unittest.TestCase):
 
     def test_version_and_cache_strings(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 71', gradle)
-        self.assertIn('versionName "9.5.46"', gradle)
-        self.assertIn('Version 9.5.46', self.html)
-        self.assertIn('browser.js?v=9.5.46', self.html)
-        self.assertIn('browser.css?v=9.5.46', self.html)
+        self.assertIn('versionCode 72', gradle)
+        self.assertIn('versionName "9.5.47"', gradle)
+        self.assertIn('Version 9.5.47', self.html)
+        self.assertIn('browser.js?v=9.5.47', self.html)
+        self.assertIn('browser.css?v=9.5.47', self.html)
 
 
 if __name__ == '__main__':

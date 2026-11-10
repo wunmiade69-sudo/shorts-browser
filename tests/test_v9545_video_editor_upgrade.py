@@ -1,4 +1,4 @@
-"""Regression checks for the v9.5.46 video-editor reliability upgrade."""
+"""Regression checks for the v9.5.47 video-editor reliability upgrade."""
 from pathlib import Path
 import unittest
 
@@ -48,13 +48,13 @@ class VideoEditorUpgradeTests(unittest.TestCase):
         gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text(encoding="utf-8")
         reader = (ROOT / "android/app/src/main/assets/reading/index.html").read_text(encoding="utf-8")
-        self.assertIn("versionCode 71", gradle)
-        self.assertIn('versionName "9.5.46"', gradle)
-        self.assertIn("Version 9.5.46", browser)
-        self.assertIn("browser.css?v=9.5.46", browser)
-        self.assertIn("browser.js?v=9.5.46", browser)
-        self.assertIn("reading.css?v=9.5.46", reader)
-        self.assertIn("reader.js?v=9.5.46", reader)
+        self.assertIn("versionCode 72", gradle)
+        self.assertIn('versionName "9.5.47"', gradle)
+        self.assertIn("Version 9.5.47", browser)
+        self.assertIn("browser.css?v=9.5.47", browser)
+        self.assertIn("browser.js?v=9.5.47", browser)
+        self.assertIn("reading.css?v=9.5.47", reader)
+        self.assertIn("reader.js?v=9.5.47", reader)
 
 
 if __name__ == "__main__":

@@ -27,6 +27,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
@@ -113,6 +115,8 @@ public class MainActivity extends EdgeToEdgeActivity {
     private int previousSystemUiVisibility = 0;
     private int previousOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
     private boolean desktopMode = false;
+    private boolean searchScreenVisible = false;
+    private OnBackInvokedCallback systemBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -144,10 +148,12 @@ public class MainActivity extends EdgeToEdgeActivity {
             navStrip.setPadding(dp(8), 0, dp(8), 0);
             navStrip.setBackgroundColor(Color.rgb(23, 27, 34));
             navigationHost = navStrip;
+            navStrip.setVisibility(View.GONE);
             root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(44)));
         } else {
             navigationHost = browserBar;
         }
+        browserBar.setVisibility(View.GONE);
         root.addView(browserBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
         // Thin native progress line: visible during network navigation and refresh.
@@ -420,6 +426,7 @@ public class MainActivity extends EdgeToEdgeActivity {
                     }
                     if (source == webView && !isTrustedAppPage(target.toString())) {
                         settingsOpenInTabs.remove(source);
+                        setSearchScreenVisible(false);
                         setBrowserChromeVisible(true);
                     }
                     if (source == webView) updateBrowserBar(target);
@@ -437,11 +444,12 @@ public class MainActivity extends EdgeToEdgeActivity {
                 Uri uri = safeUri(url);
                 if (uri == null) return;
                 if (source == webView) {
-                    // A newly loaded page always starts in browse mode; the local
-                    // Settings panel explicitly opts out when selected.
                     settingsOpenInTabs.remove(source);
-                    setBrowserChromeVisible(true);
+                    boolean appPage = isTrustedAppPage(url);
+                    setBrowserChromeVisible(!appPage);
+                    setSearchScreenVisible(appPage && "search".equals(uri.getFragment()));
                     updateBrowserBar(uri);
+                    updateSystemBackCallback();
                 }
                 if (isHttpPage(uri) && !isTrustedAppPage(url)) {
                     // A restored tab is just being reopened. Do not turn saved open-tab URLs
@@ -712,11 +720,11 @@ public class MainActivity extends EdgeToEdgeActivity {
         String action = lower(command.getHost());
         if ("screen".equals(action)) {
             String view = command.getQueryParameter("view");
-            if (!"settings".equals(view) && !"browse".equals(view)) return;
+            if (!"settings".equals(view) && !"browse".equals(view) && !"search".equals(view)) return;
             if (webView != null && isTrustedAppPage(webView.getUrl())) {
-                boolean settings = "settings".equals(view);
-                settingsOpenInTabs.put(webView, settings);
-                setBrowserChromeVisible(!settings);
+                settingsOpenInTabs.put(webView, "settings".equals(view));
+                setSearchScreenVisible("search".equals(view));
+                setBrowserChromeVisible(false);
             }
             return;
         }
@@ -763,10 +771,24 @@ public class MainActivity extends EdgeToEdgeActivity {
         if ("search".equals(action)) {
             String query = command.getQueryParameter("q");
             if (query == null || query.trim().isEmpty()) { toast("Type something to search for."); return; }
+            query = query.trim();
             String engine = command.getQueryParameter("engine");
-            if (engine == null || engine.isEmpty()) engine = selectedSearchEngine();
+            if (!isSupportedEngine(engine)) engine = selectedSearchEngine();
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_ENGINE, engine).apply();
-            webView.loadUrl(buildSearchUrl(query, engine));
+            // Match the address-bar behaviour: a typed URL opens directly, while ordinary text
+            // is sent to the user's selected search provider.
+            String target;
+            if (query.matches("(?i)^https?://.*")) target = query;
+            else if (!query.contains(" ") && query.matches("(?i)^(localhost|[a-z0-9-]+(?:\\.[a-z0-9-]+)+)(?::\\d+)?(?:/.*)?$")) target = "https://" + query;
+            else target = buildSearchUrl(query, engine);
+            Uri destination = safeUri(target);
+            if (!isHttpPage(destination) || destination.getUserInfo() != null) {
+                toast("Enter a valid website or search term."); return;
+            }
+            setSearchScreenVisible(false);
+            setBrowserChromeVisible(true);
+            if (knownAppDomain(destination)) { offerExternalApp(destination, webView); return; }
+            webView.loadUrl(target);
             return;
         }
         if ("open".equals(action)) {
@@ -776,13 +798,10 @@ public class MainActivity extends EdgeToEdgeActivity {
             webView.loadUrl(target.toString());
             return;
         }
-        if ("focussearch".equals(action)) {
-            addressInput.requestFocus();
-            addressInput.selectAll();
-            android.view.inputmethod.InputMethodManager keyboard =
-                    (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (keyboard != null) keyboard.showSoftInput(addressInput,
-                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        if ("searchscreen".equals(action) || "focussearch".equals(action)) {
+            if (webView != null && isTrustedAppPage(webView.getUrl())) {
+                webView.evaluateJavascript("if(window.ShortsBrowser){window.ShortsBrowser.showSearchPanel(true,true);}", null);
+            }
             return;
         }
         if ("library".equals(action)) {
@@ -911,7 +930,8 @@ public class MainActivity extends EdgeToEdgeActivity {
     private void goHome() {
         if (webView == null) return;
         settingsOpenInTabs.remove(webView);
-        setBrowserChromeVisible(true);
+        setSearchScreenVisible(false);
+        setBrowserChromeVisible(false);
         webView.loadUrl(HOME_URL);
         addressInput.clearFocus();
     }
@@ -947,8 +967,11 @@ public class MainActivity extends EdgeToEdgeActivity {
         if (pageLoadingIndicator != null) pageLoadingIndicator.setVisibility(View.GONE);
         saveTabSessions();
         updateTabCountBadge();
-        setBrowserChromeVisible(!Boolean.TRUE.equals(settingsOpenInTabs.get(webView)));
-        updateBrowserBar(safeUri(webView.getUrl()));
+        boolean appPage = isTrustedAppPage(webView.getUrl());
+        setBrowserChromeVisible(!appPage);
+        Uri activeUri = safeUri(webView.getUrl());
+        setSearchScreenVisible(appPage && activeUri != null && "search".equals(activeUri.getFragment()));
+        updateBrowserBar(activeUri);
     }
 
     private void updateTabLabel(WebView source) {
@@ -1820,6 +1843,43 @@ public class MainActivity extends EdgeToEdgeActivity {
         // The app home and Settings still show their own in-page navigation.
     }
 
+    /** Keep Android 13+ system Back aligned with the WebView/tab stack, including Android 16. */
+    private void updateSystemBackCallback() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        boolean needsAppBack = searchScreenVisible || (webView != null && (
+                webTabs.size() > 1 || webView.canGoBack()
+                || (webView.getUrl() != null && !isTrustedAppPage(webView.getUrl()))));
+        OnBackInvokedDispatcher dispatcher = getOnBackInvokedDispatcher();
+        if (needsAppBack && systemBackCallback == null) {
+            systemBackCallback = this::handleBackNavigation;
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, systemBackCallback);
+        } else if (!needsAppBack && systemBackCallback != null) {
+            dispatcher.unregisterOnBackInvokedCallback(systemBackCallback);
+            systemBackCallback = null;
+        }
+    }
+
+    private void setSearchScreenVisible(boolean visible) {
+        searchScreenVisible = visible;
+        updateSystemBackCallback();
+    }
+
+    private void handleBackNavigation() {
+        if (fullScreenView != null) { hideFullScreenVideo(); return; }
+        if (searchScreenVisible) {
+            setSearchScreenVisible(false);
+            if (webView != null && isTrustedAppPage(webView.getUrl())) {
+                webView.evaluateJavascript("if(window.ShortsBrowser){window.ShortsBrowser.backToHome();}else{location.replace('" + HOME_URL + "');}", null);
+                setBrowserChromeVisible(false);
+            }
+            return;
+        }
+        if (webView != null && webView.canGoBack()) { webView.goBack(); return; }
+        if (webTabs.size() > 1) { closeCurrentTab(); updateSystemBackCallback(); return; }
+        if (webView != null && !isTrustedAppPage(webView.getUrl())) { goHome(); updateSystemBackCallback(); return; }
+        finish();
+    }
+
     private void updateBrowserBar(Uri target) {
         if (addressInput == null) return;
         runOnUiThread(() -> {
@@ -1928,11 +1988,7 @@ public class MainActivity extends EdgeToEdgeActivity {
     }
 
     @Override public void onBackPressed() {
-        if (fullScreenView != null) { hideFullScreenVideo(); return; }
-        if (webView != null && webView.canGoBack()) { webView.goBack(); return; }
-        if (webTabs.size() > 1) { closeCurrentTab(); return; }
-        if (webView != null && !isTrustedAppPage(webView.getUrl())) { goHome(); return; }
-        super.onBackPressed();
+        handleBackNavigation();
     }
 
     private boolean isTrustedAppPage(String rawUrl) {

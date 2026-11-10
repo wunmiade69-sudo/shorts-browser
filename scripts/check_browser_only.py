@@ -45,7 +45,7 @@ def main() -> int:
     parser.feed(html)
     ids = parser.ids
     require("meta name=\"viewport\"" in html or "name=\"viewport\"" in html, "Mobile viewport metadata missing")
-    require("browser.css?v=9.5.46" in html and "browser.js?v=9.5.46" in html, "Cache-busted browser assets missing")
+    require("browser.css?v=9.5.47" in html and "browser.js?v=9.5.47" in html, "Cache-busted browser assets missing")
 
     # Every direct DOM id reference from JS must be represented in the HTML.
     literal_ids = set(re.findall(r"\$\(['\"]#([A-Za-z][A-Za-z0-9_-]*)['\"]\)", js))
@@ -62,6 +62,8 @@ def main() -> int:
             "Native address-bar search handling is missing")
     require('"newtab".equals(action)' in main_java,
             "Native new-tab command handling is missing")
+    require('"searchscreen".equals(action)' in main_java and '"search".equals(view)' in main_java,
+            "Dedicated search destination is missing")
     library_java = (JAVA / "LibraryActivity.java").read_text(encoding="utf-8")
     pdf_java = (JAVA / "PdfViewerActivity.java").read_text(encoding="utf-8")
     book_java = (JAVA / "BookReaderActivity.java").read_text(encoding="utf-8")
@@ -102,9 +104,9 @@ def main() -> int:
     ET.parse(icon_path)
 
     gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
-    require('versionCode 71' in gradle and 'versionName "9.5.46"' in gradle, "Expected Android release version is not set")
-    require("9.5.46" in html and "v=9.5.46" in html, "Browser UI release version/cache keys don't match")
-    require("Version 9.5.46" in html, "Visible app version is stale")
+    require('versionCode 72' in gradle and 'versionName "9.5.47"' in gradle, "Expected Android release version is not set")
+    require("9.5.47" in html and "v=9.5.47" in html, "Browser UI release version/cache keys don't match")
+    require("Version 9.5.47" in html, "Visible app version is stale")
     for legacy in (ROOT / "app.py", ROOT / "requirements.txt", ROOT / "templates", ROOT / "static"):
         require(not legacy.exists(), f"Legacy downloader source is still present: {legacy.relative_to(ROOT)}")
     require("short-link" in (ROOT / "README.md").read_text(encoding="utf-8").lower(), "README should document removal of the old link downloader")

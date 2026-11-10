@@ -42,10 +42,11 @@ class DeduplicationTests(unittest.TestCase):
         self.assertLess(method.index('content.removeAllViews();'), method.index('renderMedia('))
 
     def test_one_search_bar_and_one_theme_switch(self):
-        # Search from the persistent Android toolbar; preferences live in Settings.
+        # The address editor remains part of website browsing; the home search is its own destination.
         self.assertIn('addressInput = new EditText(this);',self.main)
-        self.assertNotIn('id="searchForm"',self.html)
-        self.assertNotIn('id="searchInput"',self.html)
+        self.assertIn('id="searchForm"',self.html)
+        self.assertIn('id="searchQuery"',self.html)
+        self.assertEqual(self.html.count('id="searchForm"'),1)
         self.assertNotIn('id="searchEngine"',self.html)
         self.assertNotIn("$('#searchEngine')",self.js)
         self.assertEqual(self.html.count('id="settingsSearchEngine"'),1)
