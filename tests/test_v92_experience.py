@@ -121,8 +121,8 @@ class Experience92Tests(unittest.TestCase):
     def test_version_and_permissions(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         manifest = (ROOT / 'android/app/src/main/AndroidManifest.xml').read_text()
-        self.assertIn('versionCode 79', gradle)
-        self.assertIn('versionName "9.5.54"', gradle)
+        self.assertIn('versionCode 80', gradle)
+        self.assertIn('versionName "9.5.55"', gradle)
         self.assertIn('minSdk 24', gradle)
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', manifest)
         self.assertIn('android.permission.CAMERA', manifest)  # QR scanner only

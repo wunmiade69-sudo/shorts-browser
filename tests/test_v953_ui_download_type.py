@@ -58,8 +58,10 @@ class DownloadUsabilityTests(unittest.TestCase):
 
     def test_site_and_diagnostics_dialogs_are_structured(self):
         self.assertIn('settingsInfoView("DEVICE CHECK"', self.main)
-        self.assertIn('settingsInfoView("PRIVACY"', self.main)
-        self.assertIn('Built-in Shorts Browser page', self.main)
+        self.assertIn('private void showSiteSettings()', self.main)
+        self.assertIn('Device permissions', self.main)
+        self.assertIn('Manage stored website data', self.main)
+        self.assertIn('Connection warning', self.main)
         self.assertNotIn('setTitle("Site settings · " + host)', self.main)
 
     def test_type_specific_vector_icons(self):

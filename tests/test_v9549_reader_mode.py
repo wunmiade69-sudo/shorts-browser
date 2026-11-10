@@ -31,10 +31,10 @@ class ReaderModeReleaseTests(unittest.TestCase):
         self.assertNotIn('fetch(', self.java[self.java.find('READER_MODE_SCRIPT'):self.java.find('private WebViewAssetLoader')])
 
     def test_release_identity_and_app_package_are_unchanged(self):
-        self.assertIn('versionCode 79', self.gradle)
-        self.assertIn('versionName "9.5.54"', self.gradle)
+        self.assertIn('versionCode 80', self.gradle)
+        self.assertIn('versionName "9.5.55"', self.gradle)
         self.assertIn('applicationId "com.shorts.downloader"', self.gradle)
-        self.assertIn('Version 9.5.54', self.html)
+        self.assertIn('Version 9.5.55', self.html)
 
 if __name__ == "__main__":
     unittest.main()

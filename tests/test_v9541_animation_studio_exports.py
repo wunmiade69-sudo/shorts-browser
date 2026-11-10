@@ -99,11 +99,11 @@ class AnimationStudioEngineTests(unittest.TestCase):
     def test_release_version_incremented_and_cache_busted(self):
         build = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 79', build)
-        self.assertIn('versionName "9.5.54"', build)
-        self.assertIn('Version 9.5.54', html)
-        self.assertIn('browser.css?v=9.5.54', html)
-        self.assertIn('browser.js?v=9.5.54', html)
+        self.assertIn('versionCode 80', build)
+        self.assertIn('versionName "9.5.55"', build)
+        self.assertIn('Version 9.5.55', html)
+        self.assertIn('browser.css?v=9.5.55', html)
+        self.assertIn('browser.js?v=9.5.55', html)
 
 if __name__ == '__main__':
     unittest.main()

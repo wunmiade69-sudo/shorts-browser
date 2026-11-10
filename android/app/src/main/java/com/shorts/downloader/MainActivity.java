@@ -63,6 +63,8 @@ import org.json.JSONObject;
 import java.net.URLEncoder;
 import java.io.UnsupportedEncodingException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -1178,21 +1180,293 @@ public class MainActivity extends EdgeToEdgeActivity {
         updateTabCountBadge();
     }
 
+    /** Origin-scoped site privacy manager. App-owned assets are never exposed as deletable site data. */
     private void showSiteSettings() {
-        Uri uri = webView == null ? null : safeUri(webView.getUrl());
-        boolean appHome = uri == null || isTrustedAppPage(uri.toString());
-        String host = appHome ? "Browser home" : uri.getHost() == null ? "Unknown website" : uri.getHost();
-        String security = appHome ? "Built-in Shorts Browser page" :
-                "https".equalsIgnoreCase(uri.getScheme()) ? "Encrypted HTTPS" : "Not encrypted (HTTP)";
-        String[] labels = {"Current page", "Connection", "Camera", "Microphone", "Location", "Website storage"};
-        String[] values = {host, security, "Not automatically granted", "Not automatically granted",
-                "Not automatically granted", "Clearing data signs you out of websites"};
-        new AlertDialog.Builder(this).setTitle("Site permissions")
-                .setView(settingsInfoView("PRIVACY", "Website controls",
-                        appHome ? "Open a website to inspect its connection status." : "Permissions for the current page.",
-                        labels, values))
-                .setPositiveButton("Clear browser data", (d, w) -> showClearDataDialog())
-                .setNegativeButton("Done", null).show();
+        final String pageUrl = webView == null ? null : webView.getUrl();
+        final Uri uri = pageUrl == null ? null : safeUri(pageUrl);
+        final boolean appHome = uri == null || !isHttpPage(uri) || isTrustedAppPage(pageUrl)
+                || "appassets.androidplatform.net".equalsIgnoreCase(uri.getHost());
+        final String host = appHome ? "Browser home" :
+                (uri.getHost() == null ? "Unknown website" : uri.getHost());
+        final String origin = appHome ? "" : siteOrigin(uri);
+        final boolean https = !appHome && "https".equalsIgnoreCase(uri.getScheme());
+
+        Dialog dialog = new Dialog(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(18), dp(16), dp(18), dp(14));
+        root.setBackground(panelShape(Color.rgb(20, 24, 31), 22));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        addInfoText(heading, "PRIVACY CENTER", 10, Color.rgb(212, 168, 79), true, 0);
+        addInfoText(heading, "Site controls", 21, Color.rgb(245, 247, 250), true, 4);
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = sheetText("×", 25, Color.rgb(218, 225, 234));
+        close.setGravity(Gravity.CENTER);
+        close.setBackground(panelShape(Color.rgb(42, 49, 60), 20));
+        header.addView(close, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        close.setOnClickListener(v -> dialog.dismiss());
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(false);
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.VERTICAL);
+        cards.setPadding(0, dp(12), 0, dp(8));
+        scroll.addView(cards);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        String connection = appHome ? "Protected app content" :
+                (https ? "Encrypted HTTPS connection" : "Not encrypted · HTTP");
+        LinearLayout connectionCard = sitePrivacyCard(R.drawable.ic_vault_shield,
+                https || appHome ? "Encrypted connection" : "Connection warning",
+                host + "\n" + connection,
+                https || appHome ? Color.rgb(112, 211, 170) : Color.rgb(235, 175, 95));
+        cards.addView(connectionCard, siteCardParams());
+
+        LinearLayout permissionCard = sitePrivacyCard(R.drawable.ic_vault_shield,
+                "Device permissions",
+                "Camera · blocked\nMicrophone · blocked\nLocation · blocked\nWebsites cannot access these automatically.",
+                Color.rgb(112, 211, 170));
+        cards.addView(permissionCard, siteCardParams());
+
+        LinearLayout storageCard = sitePrivacyCard(R.drawable.ic_file_document,
+                "Website storage",
+                appHome ? "App-owned reading data is protected and excluded from site cleanup." :
+                        "Checking storage used by this site's origin…\nCookies and downloads are not included in this site-only cleanup.",
+                Color.rgb(127, 174, 240));
+        cards.addView(storageCard, siteCardParams());
+        TextView storageValue = (TextView) storageCard.getTag();
+        if (!appHome && !origin.isEmpty()) {
+            WebStorage.getInstance().getOrigins(origins -> {
+                if (storageValue != null) {
+                    WebStorage.Origin item = origins == null ? null : origins.get(origin);
+                    long bytes = item == null ? 0L : Math.max(0L, item.getUsage());
+                    storageValue.setText("This site's WebView storage: " + formatSiteBytes(bytes)
+                            + "\nCookies and downloads are not included.");
+                }
+            });
+            Button clearSite = siteActionButton("Clear this site's storage", false);
+            cards.addView(clearSite, siteCardParams());
+            clearSite.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Clear storage for " + host + "?")
+                    .setMessage("This removes WebView-managed storage for this website's origin. It does not clear cookies, HTTP cache, downloaded files, bookmarks or data belonging to other websites. The website may reset locally saved preferences or sign you out if it stores sign-in state locally.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Clear site storage", (confirm, which) -> {
+                        WebStorage.getInstance().deleteOrigin(origin);
+                        if (storageValue != null) storageValue.setText("Site storage cleared · " + formatSiteBytes(0));
+                        toast("Storage for " + host + " cleared. Cookies were kept.");
+                    }).show());
+        }
+
+        Button manage = siteActionButton("Manage stored website data", false);
+        cards.addView(manage, siteCardParams());
+        manage.setOnClickListener(v -> { dialog.dismiss(); showSiteStorageManager(); });
+        Button clearAll = siteActionButton("Clear all website data", true);
+        cards.addView(clearAll, siteCardParams());
+        clearAll.setOnClickListener(v -> { dialog.dismiss(); showClearDataDialog(); });
+
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            window.setDimAmount(.62f);
+        }
+        dialog.show();
+        if (window != null) {
+            window.setGravity(Gravity.CENTER);
+            window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(440)),
+                    Math.min(getResources().getDisplayMetrics().heightPixels - dp(72), dp(690)));
+        }
+        root.setAlpha(0f);
+        root.setTranslationY(dp(18));
+        animateSitePanel(root, 18, 220);
+    }
+
+    private String siteOrigin(Uri uri) {
+        if (!isHttpPage(uri) || uri.getHost() == null || uri.getHost().trim().isEmpty()) return "";
+        String scheme = uri.getScheme().toLowerCase(Locale.US);
+        String host = uri.getHost().toLowerCase(Locale.US);
+        if (host.indexOf(':') >= 0 && !host.startsWith("[")) host = "[" + host + "]";
+        int port = uri.getPort();
+        boolean defaultPort = port < 0 || ("https".equals(scheme) && port == 443)
+                || ("http".equals(scheme) && port == 80);
+        return scheme + "://" + host + (defaultPort ? "" : ":" + port);
+    }
+
+    private String formatSiteBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024L * 1024L) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        return String.format(Locale.US, "%.2f MB", bytes / (1024.0 * 1024.0));
+    }
+
+    private LinearLayout sitePrivacyCard(int icon, String title, String description, int accent) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(13), dp(12), dp(13), dp(12));
+        card.setBackground(panelShape(Color.rgb(31, 37, 47), 16));
+        ImageView image = new ImageView(this);
+        image.setImageResource(icon);
+        image.setColorFilter(accent);
+        image.setPadding(dp(7), dp(7), dp(7), dp(7));
+        image.setBackground(panelShape(Color.rgb(43, 51, 63), 13));
+        card.addView(image, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setPadding(dp(12), 0, 0, 0);
+        TextView name = sheetText(title, 13, Color.rgb(245, 247, 250));
+        name.setTypeface(null, android.graphics.Typeface.BOLD);
+        copy.addView(name);
+        TextView value = sheetText(description, 11, Color.rgb(177, 187, 201));
+        value.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams valueParams = new LinearLayout.LayoutParams(-1, -2);
+        valueParams.topMargin = dp(5);
+        copy.addView(value, valueParams);
+        card.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        card.setTag(value);
+        card.setAlpha(0f);
+        card.setTranslationY(dp(8));
+        card.post(() -> animateSitePanel(card, 8, 210));
+        return card;
+    }
+
+    private LinearLayout.LayoutParams siteCardParams() {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(7);
+        return params;
+    }
+
+    private Button siteActionButton(String label, boolean danger) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setTextSize(12);
+        button.setTypeface(null, android.graphics.Typeface.BOLD);
+        button.setTextColor(danger ? Color.rgb(247, 177, 166) : Color.rgb(235, 202, 132));
+        button.setMinHeight(dp(46));
+        GradientDrawable actionSurface = panelShape(
+                danger ? Color.rgb(65, 37, 40) : Color.rgb(39, 46, 57), 14);
+        button.setBackground(new RippleDrawable(
+                ColorStateList.valueOf(Color.rgb(92, 102, 119)), actionSurface, null));
+        button.setCompoundDrawablePadding(dp(8));
+        button.setElevation(dp(1));
+        return button;
+    }
+
+    private void showSiteStorageManager() {
+        WebStorage.getInstance().getOrigins(origins -> {
+            if (isFinishing()) return;
+            Dialog dialog = new Dialog(this);
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(dp(18), dp(16), dp(18), dp(14));
+            root.setBackground(panelShape(Color.rgb(20, 24, 31), 22));
+            addInfoText(root, "ON-DEVICE STORAGE", 10, Color.rgb(212, 168, 79), true, 0);
+            addInfoText(root, "Saved website data", 21, Color.rgb(245, 247, 250), true, 4);
+            addInfoText(root, "Review WebView-reported origin storage. Clearing an entry does not remove cookies or downloaded files.",
+                    11, Color.rgb(167, 176, 188), false, 7);
+            ScrollView scroll = new ScrollView(this);
+            LinearLayout list = new LinearLayout(this);
+            list.setOrientation(LinearLayout.VERTICAL);
+            list.setPadding(0, dp(10), 0, dp(8));
+            scroll.addView(list);
+            root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+            ArrayList<String> savedOrigins = new ArrayList<>();
+            if (origins != null) {
+                for (String candidate : origins.keySet()) {
+                    if (candidate == null || APP_ASSET_ORIGIN.equals(candidate)) continue;
+                    Uri parsed = safeUri(candidate);
+                    if (isHttpPage(parsed) && parsed.getHost() != null) savedOrigins.add(candidate);
+                }
+            }
+            Collections.sort(savedOrigins, String.CASE_INSENSITIVE_ORDER);
+            if (savedOrigins.isEmpty()) {
+                LinearLayout empty = sitePrivacyCard(R.drawable.ic_file_document, "No saved website storage",
+                        "Sites will appear here when WebView reports origin data.", Color.rgb(127, 174, 240));
+                list.addView(empty, siteCardParams());
+            } else {
+                for (String savedOrigin : savedOrigins) {
+                    WebStorage.Origin detail = origins.get(savedOrigin);
+                    long usage = detail == null ? 0L : Math.max(0L, detail.getUsage());
+                    LinearLayout item = new LinearLayout(this);
+                    item.setOrientation(LinearLayout.VERTICAL);
+                    item.setPadding(dp(12), dp(10), dp(12), dp(10));
+                    item.setBackground(panelShape(Color.rgb(31, 37, 47), 15));
+                    TextView address = sheetText(savedOrigin, 12, Color.rgb(245, 247, 250));
+                    address.setTypeface(null, android.graphics.Typeface.BOLD);
+                    address.setMaxLines(2);
+                    item.addView(address);
+                    TextView size = sheetText("Storage used · " + formatSiteBytes(usage), 10, Color.rgb(167, 190, 181));
+                    LinearLayout.LayoutParams sizeParams = new LinearLayout.LayoutParams(-1, -2);
+                    sizeParams.topMargin = dp(5);
+                    item.addView(size, sizeParams);
+                    Button clear = siteActionButton("Clear this site's storage", true);
+                    LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(-1, dp(42));
+                    clearParams.topMargin = dp(8);
+                    item.addView(clear, clearParams);
+                    clear.setOnClickListener(v -> new AlertDialog.Builder(this)
+                            .setTitle("Clear saved data?")
+                            .setMessage("Remove WebView-managed storage for " + savedOrigin + "? Cookies, cache and downloads are kept.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Clear", (confirm, which) -> {
+                                WebStorage.getInstance().deleteOrigin(savedOrigin);
+                                list.removeView(item);
+                                if (list.getChildCount() == 0) {
+                                    LinearLayout empty = sitePrivacyCard(R.drawable.ic_file_document,
+                                            "Storage cleared", "No other saved website origins are listed.",
+                                            Color.rgb(112, 211, 170));
+                                    list.addView(empty, siteCardParams());
+                                }
+                                toast("Website storage cleared. Cookies and downloads were kept.");
+                            }).show());
+                    LinearLayout.LayoutParams itemParams = siteCardParams();
+                    list.addView(item, itemParams);
+                }
+            }
+            Button done = siteActionButton("Done", false);
+            LinearLayout.LayoutParams doneParams = new LinearLayout.LayoutParams(-1, dp(46));
+            doneParams.topMargin = dp(8);
+            root.addView(done, doneParams);
+            done.setOnClickListener(v -> dialog.dismiss());
+            dialog.setContentView(root);
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawableResource(android.R.color.transparent);
+                window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                window.setDimAmount(.62f);
+            }
+            dialog.show();
+            if (window != null) {
+                window.setGravity(Gravity.CENTER);
+                window.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels - dp(24), dp(440)),
+                        Math.min(getResources().getDisplayMetrics().heightPixels - dp(72), dp(650)));
+            }
+            root.setAlpha(0f);
+            root.setTranslationY(dp(16));
+            animateSitePanel(root, 16, 210);
+        });
+    }
+
+    private void animateSitePanel(View target, int travelDp, long durationMs) {
+        float scale = 1f;
+        try {
+            scale = android.provider.Settings.Global.getFloat(getContentResolver(),
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        } catch (Exception ignored) { }
+        if (scale <= 0f || durationMs <= 0L) {
+            target.setAlpha(1f);
+            target.setTranslationY(0f);
+            return;
+        }
+        target.animate().alpha(1f).translationY(0f)
+                .setDuration(Math.max(1L, Math.round(durationMs * scale))).start();
     }
 
     @Override protected void onStop() {

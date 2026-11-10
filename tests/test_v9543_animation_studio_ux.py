@@ -62,11 +62,11 @@ class AnimationStudioUxTests(unittest.TestCase):
         self.assertIn('addToolButton(tools, "＋ Frame", this::addDrawingFrame)', self.source)
 
     def test_current_release_version_is_consistent(self):
-        self.assertIn('versionCode 79', self.gradle)
-        self.assertIn('versionName "9.5.54"', self.gradle)
-        self.assertIn('Version 9.5.54', self.html)
-        self.assertIn('browser.css?v=9.5.54', self.html)
-        self.assertIn('browser.js?v=9.5.54', self.html)
+        self.assertIn('versionCode 80', self.gradle)
+        self.assertIn('versionName "9.5.55"', self.gradle)
+        self.assertIn('Version 9.5.55', self.html)
+        self.assertIn('browser.css?v=9.5.55', self.html)
+        self.assertIn('browser.js?v=9.5.55', self.html)
 
     def test_all_java_sources_pass_syntax_audit(self):
         audit = ROOT / "tests/java/JavaSyntaxAudit.java"

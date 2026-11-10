@@ -43,9 +43,9 @@ class MemoryPerformanceTests(unittest.TestCase):
         self.assertIn("dp(128)", capture)
 
     def test_release_identity_is_incremented(self):
-        self.assertIn("versionCode 79", GRADLE)
-        self.assertIn('versionName "9.5.54"', GRADLE)
-        self.assertIn("Version 9.5.54", HTML)
+        self.assertIn("versionCode 80", GRADLE)
+        self.assertIn('versionName "9.5.55"', GRADLE)
+        self.assertIn("Version 9.5.55", HTML)
 
 if __name__ == "__main__":
     unittest.main()

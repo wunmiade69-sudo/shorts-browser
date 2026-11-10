@@ -141,7 +141,7 @@ body.settings-view .bottom-nav{display:grid}
 .search-suggestion-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 
 
-/* v9.5.54 — privacy dashboard and tactile, motion-led settings interactions. */
+/* v9.5.55 — privacy dashboard and tactile, motion-led settings interactions. */
 .privacy-shield-card{position:relative;overflow:hidden;isolation:isolate;border-color:rgba(104,177,160,.3);background:radial-gradient(circle at 0% 0%,rgba(73,175,152,.14),transparent 55%),linear-gradient(145deg,var(--surface),#192329)}
 .privacy-shield-card::after{content:"";position:absolute;inset:auto -32px -78px auto;width:185px;height:185px;border:1px solid rgba(112,215,184,.13);border-radius:50%;pointer-events:none;z-index:-1}
 .privacy-shield-layout{display:flex;align-items:center;gap:15px}
