@@ -36,3 +36,11 @@ dist/
 
 # Termux local bootstrap folder (never a project submodule)
 /termux-setup-storage/
+
+# Xcode and iOS build output
+**/DerivedData/
+**/build/
+**/*.xcuserstate
+**/*.xcuserdata/
+**/*.xcodeproj/project.xcworkspace/
+**/*.xcodeproj/xcuserdata/

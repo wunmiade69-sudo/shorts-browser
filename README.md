@@ -20,3 +20,7 @@ The Video Studio can save and reopen a project draft containing source-video and
 MP4 export uses stream-copy, so cut points are keyframe-aligned rather than frame-accurate. Preview speed does not change exported playback speed, and preview-only colour grading, text overlays, and transitions are not encoded into the exported MP4.
 
 The legacy short-link extraction workflow has been removed from the Android browser shell; the app uses normal browser navigation and supported direct file downloads instead.
+
+## Cross-platform product target
+
+Shorts Browser is one product with separate Android APK/AAB and iOS IPA builds in this repository. The integrated iOS target is under `ios/ShortsBrowseriOS/` and reuses the Android-owned browser HTML/CSS/JavaScript assets. Run `scripts/sync_ios_browser_assets.sh` after changing shared assets. See `README_CROSS_PLATFORM.md` and `ios/ShortsBrowseriOS/INSTALL_IN_EXISTING_REPO.md` for architecture, build and parity status.

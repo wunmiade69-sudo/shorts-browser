@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Shorts Browser</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleName</key>
+	<string>Shorts Browser</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>9.5.57</string>
+	<key>CFBundleVersion</key>
+	<string>82</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Shorts Browser uses the camera only when an approved learning portal requests face verification or live-class video.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Shorts Browser uses the microphone only when an approved learning portal requests live-class audio or another audio feature.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Shorts Browser accesses your location only when the configured learning portal requests it for an attendance or location-based check.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>LearningAttendance</key>
+		<string>Precise location is requested only when the learning portal needs it for an attendance or campus-presence check.</string>
+	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Shorts Browser can access photos only when you choose a file or image to upload to the learning portal.</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>Shorts Browser OAuth callback (reserved)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>shortsios</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

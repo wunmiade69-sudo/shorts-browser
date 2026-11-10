@@ -1,0 +1,54 @@
+name: ShortsBrowseriOS
+options:
+  bundleIdPrefix: com.shorts
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    DEVELOPMENT_TEAM: ""
+targets:
+  ShortsBrowseriOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - Info.plist
+    resources:
+      - path: BrowserAssets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shorts.downloader
+        PRODUCT_NAME: ShortsBrowser
+        PRODUCT_MODULE_NAME: ShortsBrowseriOS
+        INFOPLIST_FILE: Sources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+  ShortsBrowserIOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ShortsBrowseriOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.shorts.downloader.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+schemes:
+  ShortsBrowseriOS:
+    build:
+      targets:
+        ShortsBrowseriOS: all
+    test:
+      targets:
+        - ShortsBrowserIOSTests

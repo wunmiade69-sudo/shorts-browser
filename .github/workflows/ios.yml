@@ -1,0 +1,67 @@
+name: Build Shorts Browser iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "android/app/src/main/assets/**"
+      - "scripts/sync_ios_browser_assets.sh"
+      - "tests/test_ios_product_integration.py"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "android/app/src/main/assets/**"
+      - "scripts/sync_ios_browser_assets.sh"
+      - "tests/test_ios_product_integration.py"
+      - ".github/workflows/ios.yml"
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare shared offline reading assets
+        run: |
+          python3 scripts/prepare_kjv.py
+          python3 scripts/check_scripture_assets.py --complete-kjv
+
+      - name: Sync Android-owned shared browser assets to iOS bundle
+        run: scripts/sync_ios_browser_assets.sh
+
+      - name: Run repository and iOS source checks
+        run: |
+          python3 -m unittest tests.test_ios_product_integration -v
+          bash ios/ShortsBrowseriOS/Scripts/validate-source.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios/ShortsBrowseriOS
+        run: xcodegen generate
+
+      - name: Build iOS Simulator application
+        working-directory: ios/ShortsBrowseriOS
+        run: >-
+          xcodebuild -project ShortsBrowseriOS.xcodeproj
+          -scheme ShortsBrowseriOS
+          -sdk iphonesimulator
+          -configuration Debug
+          -derivedDataPath "$RUNNER_TEMP/ShortsBrowserDerivedData"
+          CODE_SIGNING_ALLOWED=NO build
+
+      - name: Run iOS unit tests
+        working-directory: ios/ShortsBrowseriOS
+        run: >-
+          xcodebuild test -project ShortsBrowseriOS.xcodeproj
+          -scheme ShortsBrowseriOS
+          -destination 'platform=iOS Simulator,name=iPhone 16'
+          -derivedDataPath "$RUNNER_TEMP/ShortsBrowserTestDerivedData"
+          CODE_SIGNING_ALLOWED=NO
