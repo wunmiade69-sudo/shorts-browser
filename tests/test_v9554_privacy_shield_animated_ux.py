@@ -1,4 +1,4 @@
-"""Regression contracts for v9.5.55 privacy shield and animated browser UX."""
+"""Regression contracts for v9.5.56 privacy shield and animated browser UX."""
 from pathlib import Path
 import unittest
 
@@ -104,16 +104,16 @@ class AnimatedPrivacyUiTests(unittest.TestCase):
 class ReleaseIdentityTests(unittest.TestCase):
     def test_package_identity_and_release_version_advance_without_new_permissions(self):
         self.assertIn('applicationId "com.shorts.downloader"', GRADLE)
-        self.assertIn("versionCode 80", GRADLE)
-        self.assertIn('versionName "9.5.55"', GRADLE)
+        self.assertIn("versionCode 81", GRADLE)
+        self.assertIn('versionName "9.5.56"', GRADLE)
         self.assertIn('android.permission.INTERNET', MANIFEST)
         self.assertNotIn('android.permission.MANAGE_EXTERNAL_STORAGE', MANIFEST)
-        self.assertIn("Version 9.5.55", HTML)
-        self.assertIn("browser.css?v=9.5.55", HTML)
-        self.assertIn("browser.js?v=9.5.55", HTML)
+        self.assertIn("Version 9.5.56", HTML)
+        self.assertIn("browser.css?v=9.5.56", HTML)
+        self.assertIn("browser.js?v=9.5.56", HTML)
         reading = (ROOT / "android/app/src/main/assets/reading/index.html").read_text()
-        self.assertIn("reading.css?v=9.5.55", reading)
-        self.assertIn("reader.js?v=9.5.55", reading)
+        self.assertIn("reading.css?v=9.5.56", reading)
+        self.assertIn("reader.js?v=9.5.56", reading)
 
 
 if __name__ == "__main__":

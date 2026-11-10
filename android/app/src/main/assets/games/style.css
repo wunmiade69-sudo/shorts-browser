@@ -105,3 +105,33 @@
  @keyframes ttt-win-pulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
 }
 @media(prefers-reduced-motion:reduce){.game-tile,.ttt-board button,.game-message{animation:none!important;transition:none!important}}
+
+/* v9.5.56 — compact arcade catalogue only. Active game boards/controls remain untouched. */
+.masthead{padding:16px 16px 9px}
+.brand{gap:8px;font-size:11px;letter-spacing:1.35px}
+.brand-icon{width:32px;height:32px;border-radius:10px;font-size:21px}
+.offline-mark{font-size:8px;letter-spacing:1px}
+.home-screen .hero{padding:19px 18px 17px;border-radius:21px}
+.home-screen .hero h1{font-size:clamp(26px,6.4vw,35px);line-height:1.12;letter-spacing:-1px}
+.home-screen .hero p{font-size:12px;line-height:1.5;margin:12px 0 16px}
+.home-screen .hero-badges{gap:7px}
+.home-screen .hero-badges span{font-size:8px;padding:6px 8px}
+.home-screen .section-title{margin:23px 2px 12px}
+.home-screen .section-title h2{font-size:19px;letter-spacing:-.35px}
+.home-screen .small-muted{font-size:10px}
+.home-screen .game-grid{gap:9px}
+.home-screen .game-tile{min-height:148px;padding:11px;border-radius:17px;gap:9px}
+.home-screen .game-tile .game-art{height:65px;border-radius:12px;font-size:40px}
+.home-screen .game-tile .puzzle .game-art{font-size:33px}
+.home-screen .tile-copy{gap:3px;padding:0 3px}
+.home-screen .tile-copy strong{font-size:13px;line-height:1.2}
+.home-screen .tile-copy small{font-size:10px;line-height:1.25}
+.home-screen .tile-copy [data-stats]{font-size:9px;margin-top:3px}
+.home-screen .footer-note{margin:22px 2px 0;padding:12px;border-radius:12px;font-size:10px;line-height:1.55}
+@media(max-width:390px){
+  .masthead{padding:13px 14px 8px}
+  .home-screen .hero{padding:17px 15px 15px}
+  .home-screen .game-tile{min-height:137px;padding:10px}
+  .home-screen .game-tile .game-art{height:59px}
+}
+/* No .play-screen, .board, .game-area, score, or game-control sizing is changed here. */

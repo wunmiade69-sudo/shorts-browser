@@ -101,3 +101,91 @@ html[data-theme="light"] .offline-ready{background:#e1f3eb;color:#276d56;border-
 @media(hover:hover){.theme-toggle:hover{background:#2b3d4d;border-color:var(--gold)}.continue-card:hover{border-color:var(--gold)}.verse:not(.verse-highlighted):hover{background:#ffffff08}}
 @media(max-width:380px){.theme-toggle{font-size:10px;padding:7px 8px;min-height:37px}.topbar{gap:8px;padding:8px 10px}.app-brand{min-width:0}.app-brand small{white-space:nowrap;font-size:9px}.continue-card{gap:8px;padding:11px}.continue-symbol{width:35px;height:35px}.continue-button{padding:8px 9px}.icon-button{width:24px}#verseSearchCount{max-width:100px}}
 @media(prefers-reduced-motion:reduce){.theme-toggle,.icon-button,.continue-button,.verse{transition:none;animation:none}.continue-card{animation:none}}
+
+/* v9.5.56 — compact Reading Library typography and chrome.
+   Scripture remains comfortable to read and the existing size selector still controls it. */
+:root{--script:18px}
+body{font-size:14px;line-height:1.48}
+.topbar{height:62px;gap:10px;padding:7px 12px}
+.back-home{padding:8px 10px;min-height:40px;border-radius:11px;font-size:11px;gap:6px}
+.brand-symbol{width:34px;height:34px;border-radius:10px;font-size:20px}
+.app-brand{gap:8px}
+.app-brand strong{font-size:14px}
+.app-brand small{font-size:10px}
+main{padding:13px 13px 25px}
+.hero{padding:18px;border-radius:19px;margin-bottom:16px}
+.hero h1{font-size:clamp(24px,7vw,31px);line-height:1.12;margin:7px 0}
+.hero p{font-size:13px;line-height:1.45}
+.eyebrow{font-size:9px;letter-spacing:1.7px}
+.hero-pills{gap:7px;margin-top:13px}
+.hero-pills span{padding:6px 9px;font-size:10px}
+.tabs{gap:7px;padding-bottom:6px;margin-bottom:14px}
+.tabs button{padding:9px 11px;min-height:40px;border-radius:10px;font-size:11px}
+.section-line{gap:9px;margin-bottom:8px}
+.section-line h2,.reader-head h2{font-size:22px;line-height:1.2;letter-spacing:-.4px;margin:3px 0}
+.helper{font-size:11px;line-height:1.5;margin:6px 0 12px}
+.count{font-size:10px;padding:6px 8px}
+.search,select,#noteTitle{padding:11px 12px;min-height:42px;border-radius:10px;font-size:12px}
+.search{margin-bottom:11px}
+.filters{gap:6px;margin-bottom:11px}
+.filters button{padding:7px 9px;font-size:10px;border-radius:9px}
+.book-grid{gap:8px}
+.book-card{padding:12px;min-height:82px;border-radius:13px;gap:4px}
+.book-card strong{font-size:13px;line-height:1.25}
+.book-card small{font-size:10px}
+.book-card .arabic-name{font-size:16px}
+.text-back{padding:6px 0;min-height:36px;font-size:11px}
+.reader-head{padding:7px 2px 8px}
+.reader-tools{gap:6px;margin-bottom:11px}
+.reader-tools label{font-size:10px}
+.reader-tools select{max-width:135px;min-width:68px;padding:8px;min-height:37px;font-size:11px}
+.tool{min-height:37px;border-radius:9px;padding:7px 10px;font-size:11px}
+.verses{border-radius:15px;padding:16px}
+.verse{font-size:var(--script);line-height:1.82;margin-bottom:11px}
+.verse sup{font-size:10px;padding-right:8px}
+.verses.arabic .verse{font-size:calc(var(--script) + 6px);line-height:2}
+.verses.arabic sup{font-size:10px}
+.reader-navigation{gap:8px;margin:12px 0 17px}
+.note-context,.note-editor{padding:14px;margin:14px 0;border-radius:14px}
+.note-context h3{font-size:15px}
+.note-context textarea,#noteBody{padding:11px;border-radius:10px;min-height:95px;font-size:12px}
+.note-editor #noteBody{min-height:190px}
+.note-editor input:not([type=checkbox]),.note-editor select{padding:10px;min-height:42px;font-size:12px}
+.note-editor label{font-size:11px;margin:9px 0 5px}
+.action{padding:8px 13px;min-height:39px;border-radius:10px;font-size:11px}
+.status{padding:10px;margin-bottom:12px;font-size:11px;border-radius:10px}
+footer{margin-top:22px;padding:14px 2px;font-size:10px}
+.faith-home{gap:10px;margin-bottom:16px}
+.faith-card{gap:8px;padding:15px;min-height:190px;border-radius:17px}
+.faith-icon{height:38px;width:38px;border-radius:12px;font-size:23px}
+.faith-card strong{font-size:20px}
+.faith-copy{font-size:11px;line-height:1.45}
+.faith-open{font-size:11px;padding-top:5px}
+.faith-bar{gap:9px;padding:6px 0 11px}
+.faith-bar h2{font-size:21px}
+.faith-bar .text-back{padding:7px 9px;font-size:11px}
+.source-card{gap:10px;padding:12px;margin:8px 0;border-radius:13px}
+.source-card strong{font-size:12px;margin-bottom:3px}
+.source-card small{font-size:10px;line-height:1.45}
+.source-icon{width:35px;height:35px;border-radius:10px;font-size:20px}
+.source-note{font-size:10px;padding:10px 11px;line-height:1.5}
+.continue-card{gap:9px;margin-bottom:14px;padding:11px;border-radius:15px}
+.continue-symbol{width:36px;height:36px;border-radius:11px;font-size:21px}
+.continue-copy strong{font-size:12px}
+.continue-copy small{font-size:10px}
+.continue-button{padding:7px 10px;min-height:35px;font-size:10px}
+.theme-toggle{min-height:36px;padding:7px 9px;font-size:10px;border-radius:10px}
+.icon-button{width:28px;height:32px;font-size:20px}
+.verse-search{padding:9px 11px;min-height:39px}
+.reader-tip{font-size:10px;margin:3px 2px 8px}
+@media(max-width:380px){
+  .topbar{gap:7px;padding:7px 9px}
+  .app-brand{gap:7px}
+  .back-home{font-size:10px;padding:7px 8px}
+  .hero{padding:16px}
+  .book-card{padding:10px;min-height:76px}
+  .section-line h2,.reader-head h2{font-size:20px}
+  .faith-card{min-height:0;padding:13px}
+  .faith-card strong{font-size:18px}
+  .verses{padding:13px}
+}

@@ -103,10 +103,10 @@ class MediaPreviewTests(unittest.TestCase):
     def test_release_version_and_nodejs_free(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         html = (ROOT / 'android/app/src/main/assets/browser.html').read_text()
-        self.assertIn('versionCode 80', gradle)
-        self.assertIn('versionName "9.5.55"', gradle)
-        self.assertIn('browser.js?v=9.5.55', html)
-        self.assertIn('browser.css?v=9.5.55', html)
+        self.assertIn('versionCode 81', gradle)
+        self.assertIn('versionName "9.5.56"', gradle)
+        self.assertIn('browser.js?v=9.5.56', html)
+        self.assertIn('browser.css?v=9.5.56', html)
         self.assertFalse((ROOT / 'package.json').exists())
 
     def test_java_syntax_all_sources(self):

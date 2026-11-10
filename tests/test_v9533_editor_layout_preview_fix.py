@@ -57,9 +57,9 @@ class EditorLayoutPreviewFixTests(unittest.TestCase):
         gradle = (ROOT / "android/app/build.gradle").read_text()
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text()
         self.assertIn('.MediaToolsGuideActivity', manifest)
-        self.assertIn('versionCode 80', gradle)
-        self.assertIn('versionName "9.5.55"', gradle)
-        self.assertIn("Version 9.5.55", browser)
+        self.assertIn('versionCode 81', gradle)
+        self.assertIn('versionName "9.5.56"', gradle)
+        self.assertIn("Version 9.5.56", browser)
         self.assertFalse((ROOT / "package.json").exists())
 
 

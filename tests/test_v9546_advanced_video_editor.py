@@ -81,8 +81,8 @@ class V9546AdvancedVideoEditorTests(unittest.TestCase):
             self.assertIn(token, GRADLE)
         self.assertIn("compileSdk 36", GRADLE)
         self.assertIn("targetSdk 36", GRADLE)
-        self.assertIn('versionName "9.5.55"', GRADLE)
-        self.assertIn("versionCode 80", GRADLE)
+        self.assertIn('versionName "9.5.56"', GRADLE)
+        self.assertIn("versionCode 81", GRADLE)
 
 
 if __name__ == "__main__":

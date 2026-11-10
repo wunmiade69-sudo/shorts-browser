@@ -1,6 +1,6 @@
-# Termux install, validate and Git push — Shorts Browser v9.5.55
+# Termux install, validate and Git push — Shorts Browser v9.5.56
 
-This corrected source package keeps v9.5.55 / versionCode 80 and fixes the Android WebStorage raw-Map typing errors found in the first GitHub Actions APK attempt. It includes the origin-scoped Site Data Manager, animated native site controls, corrected Video Studio project-draft documentation, and the complete 66-book KJV build check.
+This corrected source package keeps v9.5.56 / versionCode 81 and fixes the Android WebStorage raw-Map typing errors found in the first GitHub Actions APK attempt. It includes the origin-scoped Site Data Manager, animated native site controls, corrected Video Studio project-draft documentation, and the complete 66-book KJV build check.
 
 ## 1. Download and verify the source
 
@@ -53,11 +53,11 @@ git status --short
 git remote -v
 ```
 
-Confirm `origin` points to `https://github.com/wunmiade69-sudo/shorts-browser.git` and that the working tree contains the intended v9.5.55 source. Then:
+Confirm `origin` points to `https://github.com/wunmiade69-sudo/shorts-browser.git` and that the working tree contains the intended v9.5.56 source. Then:
 
 ```bash
 git add -A
-git commit -m "Fix v9.5.55 Android WebStorage Java compilation"
+git commit -m "Fix v9.5.56 Android WebStorage Java compilation"
 git push origin HEAD:main
 ```
 
@@ -85,7 +85,7 @@ gradle -p android assembleDebug --no-daemon --stacktrace
 
 The source archive does not contain the 66 full KJV book files. The CI preparation step must supply them; do not remove the completeness guard to force an incomplete Bible bundle into the APK. A successful Git push is not itself proof that the APK compiled. Install and test the resulting APK on the phone before publishing it.
 
-## 7. v9.5.55 Site Data Manager behavior and Java hotfix
+## 7. v9.5.56 Site Data Manager behavior and Java hotfix
 
 - Site storage figures are the usage values exposed by Android WebView for each origin; they are not cookie or download sizes.
 - Clearing one origin removes that origin's WebView-managed storage only. It does not delete cookies, HTTP cache, downloads, bookmarks, or other origins.

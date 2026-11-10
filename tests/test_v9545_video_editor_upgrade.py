@@ -48,13 +48,13 @@ class VideoEditorUpgradeTests(unittest.TestCase):
         gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text(encoding="utf-8")
         reader = (ROOT / "android/app/src/main/assets/reading/index.html").read_text(encoding="utf-8")
-        self.assertIn("versionCode 80", gradle)
-        self.assertIn('versionName "9.5.55"', gradle)
-        self.assertIn("Version 9.5.55", browser)
-        self.assertIn("browser.css?v=9.5.55", browser)
-        self.assertIn("browser.js?v=9.5.55", browser)
-        self.assertIn("reading.css?v=9.5.55", reader)
-        self.assertIn("reader.js?v=9.5.55", reader)
+        self.assertIn("versionCode 81", gradle)
+        self.assertIn('versionName "9.5.56"', gradle)
+        self.assertIn("Version 9.5.56", browser)
+        self.assertIn("browser.css?v=9.5.56", browser)
+        self.assertIn("browser.js?v=9.5.56", browser)
+        self.assertIn("reading.css?v=9.5.56", reader)
+        self.assertIn("reader.js?v=9.5.56", reader)
 
 
 if __name__ == "__main__":

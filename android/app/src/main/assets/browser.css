@@ -212,3 +212,94 @@ body.settings-view .bottom-nav{display:grid}
   @keyframes panel-reveal{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 }
 @media(max-width:355px){.privacy-security-rail{grid-template-columns:1fr}.privacy-shield-layout{gap:11px}.privacy-shield-visual{width:64px;height:64px;border-radius:21px}}
+
+/* v9.5.56 — compact, premium mobile scale for browser shell and settings.
+   Native video playback/editor layouts are separate and intentionally unchanged. */
+body{font-size:14px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+.app-shell{padding:17px 16px 23px}
+.brand-row{gap:10px;margin:0 0 19px}
+.brand-mark{width:42px;height:42px;border-radius:14px}
+.brand-mark svg{width:27px;height:27px}
+.brand-name{font-size:17px;letter-spacing:-.55px}
+.brand-caption{font-size:10px;margin-top:4px}
+.help-trigger{height:36px;padding:0 10px;font-size:11px;border-radius:11px}
+.hero-card{padding:20px 18px 17px;margin-bottom:22px;border-radius:22px}
+.hero-card h1{font-size:clamp(26px,6.2vw,35px);line-height:1.12;letter-spacing:-1px;margin:7px 0 9px}
+.hero-card .subheading{font-size:12px;line-height:1.45}
+.hero-search{height:46px;margin-top:16px;padding:0 12px;border-radius:13px;font-size:12px;gap:10px}
+.hero-search .ui-icon{width:19px}
+.hero-search-arrow{font-size:17px}
+.hero-hint{font-size:10px;margin-top:8px}
+.section-block{margin-bottom:21px}
+.section-heading{margin-bottom:11px}
+.section-heading h2{font-size:15px;letter-spacing:-.2px}
+.section-detail{font-size:9px}
+.action-grid{gap:9px}
+.action-tile{min-height:116px;padding:13px 12px;border-radius:17px;gap:9px}
+.tile-icon{width:38px;height:38px;border-radius:12px}
+.tile-icon .ui-icon{width:20px;height:20px}
+.action-tile b{font-size:13px;line-height:1.25;margin-bottom:4px}
+.action-tile small{font-size:10px;line-height:1.3}
+.action-tile .chevron{right:9px;top:12px}
+.shortcut-grid{gap:7px}
+.shortcut{font-size:10px;gap:7px;min-height:70px}
+.shortcut-icon{height:43px;width:43px;border-radius:14px;font-size:18px}
+.recent-list{gap:7px}
+.recent-item{padding:11px 12px;min-height:58px;border-radius:14px;gap:9px}
+.recent-favicon{height:33px;width:33px;border-radius:10px}
+.recent-item b{font-size:12px}
+.recent-item small{font-size:10px}
+.empty-state{padding:15px;font-size:11px}
+.page-heading{margin:0 1px 14px}
+.page-heading h1,.settings-heading h1{font-size:25px;line-height:1.15;letter-spacing:-.6px;margin:3px 0 6px}
+.page-heading .subheading,.settings-heading .subheading{font-size:12px;line-height:1.45}
+.settings-card{padding:14px;border-radius:15px;margin:0 0 9px}
+.settings-card h2{font-size:14px;line-height:1.25}
+.settings-card>p{font-size:11px;line-height:1.45;margin:6px 0 10px}
+.settings-link{font-size:12px;min-height:42px;padding:10px 0;gap:8px}
+.setting-row{font-size:12px;gap:9px}
+.secondary,.wide-select{min-height:41px;padding:9px 11px;font-size:12px;border-radius:10px}
+.field-label{font-size:10px;margin:10px 0 6px}
+.small-note{font-size:9px!important;line-height:1.45!important;margin-top:9px!important}
+.privacy-shield-card{padding:13px}
+.privacy-shield-layout{gap:10px}
+.privacy-shield-visual{width:66px;height:66px;flex-basis:66px}
+.privacy-shield-icon{width:25px;height:25px}
+.privacy-shield-copy h2{font-size:14px}
+.privacy-shield-copy p{font-size:10px;line-height:1.4;margin-top:4px}
+.privacy-shield-metrics{padding:8px 10px;margin:9px 0}
+.privacy-shield-metrics strong{font-size:12px}
+.privacy-toggle-row{padding:8px 0}
+.privacy-toggle-row b{font-size:11px}
+.privacy-toggle-row small{font-size:9px;line-height:1.35}
+.privacy-security-rail{gap:7px;font-size:9px}
+.bottom-nav{padding:5px 8px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -7px 22px rgba(0,0,0,.12)}
+.bottom-item{min-height:45px;gap:2px;font-size:9px;padding:4px 0;border-radius:12px}
+.bottom-icon{height:21px;width:22px}
+.bottom-icon .ui-icon{width:20px;height:20px}
+.toast{bottom:calc(77px + env(safe-area-inset-bottom));padding:10px 12px;font-size:11px;border-radius:12px}
+.guide-dialog{width:min(100%,390px);padding:19px;border-radius:22px}
+.guide-visual{height:108px;margin:14px 0;border-radius:18px}
+.guide-visual .ui-icon{width:52px;height:52px}
+.guide-dialog h2{font-size:21px;margin-bottom:8px}
+.guide-dialog p{font-size:12px;line-height:1.5;min-height:52px}
+.guide-actions{gap:9px;margin-top:14px}
+.guide-skip,.guide-next{min-height:41px;font-size:11px}
+.guide-close{min-width:36px;min-height:36px}
+.search-heading-copy h1{font-size:24px;line-height:1.15}
+.search-heading-copy .subheading{font-size:11px}
+.search-form{min-height:46px}
+.search-form input{font-size:13px}
+.search-history-item{padding:10px 11px}
+.search-history-copy strong{font-size:11px}
+.search-history-copy small{font-size:9px}
+@media(max-width:355px){
+  .app-shell{padding-left:12px;padding-right:12px}
+  .hero-card{padding:18px 15px 15px}
+  .hero-card h1{font-size:26px}
+  .action-tile{min-height:108px;padding:11px 10px}
+  .action-tile b{font-size:12px}
+  .action-tile small{font-size:9px}
+  .page-heading h1,.settings-heading h1{font-size:23px}
+  .settings-card{padding:12px}
+}
