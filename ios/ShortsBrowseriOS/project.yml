@@ -27,6 +27,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.shorts.downloader
         PRODUCT_NAME: ShortsBrowser
+        EXECUTABLE_NAME: ShortsBrowser
         PRODUCT_MODULE_NAME: ShortsBrowseriOS
         INFOPLIST_FILE: Sources/Info.plist
         GENERATE_INFOPLIST_FILE: NO

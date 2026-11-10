@@ -66,11 +66,16 @@ jobs:
           -derivedDataPath "$RUNNER_TEMP/ShortsBrowserDerivedData"
           CODE_SIGNING_ALLOWED=NO build
 
+      - name: Verify built app bundle executable and metadata
+        run: |
+          python3 ios/ShortsBrowseriOS/Scripts/verify_app_bundle.py \
+            "$RUNNER_TEMP/ShortsBrowserDerivedData/Build/Products/Debug-iphonesimulator/ShortsBrowser.app"
+
       - name: Run iOS unit tests
         working-directory: ios/ShortsBrowseriOS
         run: >-
           xcodebuild test -project ShortsBrowseriOS.xcodeproj
           -scheme ShortsBrowseriOS
           -destination 'platform=iOS Simulator,name=iPhone 16'
-          -derivedDataPath "$RUNNER_TEMP/ShortsBrowserTestDerivedData"
+          -derivedDataPath "$RUNNER_TEMP/ShortsBrowserDerivedData"
           CODE_SIGNING_ALLOWED=NO

@@ -81,3 +81,10 @@ A Simulator build is not an installable signed IPA. TestFlight/App Store distrib
 - Camera, microphone and location are requested only in Learning Mode when the configured portal requests them. Real camera/face verification, microphone/live-class audio, location attendance, file upload, PDF signing and OAuth return must be validated on a physical iPhone with the actual portal.
 - iOS WKWebView uses WebKit. It cannot run an Android-only APK or become Android Chrome.
 - Local machine checks do not replace macOS Xcode compilation or physical iPhone testing.
+
+
+## iOS simulator bundle validation (v0.2.2)
+
+The iOS app Info.plist explicitly sets `CFBundleExecutable` to `$(EXECUTABLE_NAME)`, and XcodeGen sets both `PRODUCT_NAME` and `EXECUTABLE_NAME` to `ShortsBrowser`. The macOS workflow verifies that the built `ShortsBrowser.app/Info.plist` names an executable that exists and is executable before launching XCTest. Build and test use the same DerivedData directory so the test host resolves to the app that was just built.
+
+If Simulator reports `missing or invalid CFBundleExecutable`, inspect the build artifact's `Info.plist` and confirm the declared executable exists inside the `.app` bundle. Do not change the bundle identifier or deployment target to work around a missing executable key.

@@ -19,6 +19,9 @@ class IOSProductIntegrationTests(unittest.TestCase):
         project = (IOS / "project.yml").read_text()
         gradle = (ROOT / "android" / "app" / "build.gradle").read_text()
         self.assertEqual(info["CFBundleDisplayName"], "Shorts Browser")
+        self.assertEqual(info["CFBundleExecutable"], "$(EXECUTABLE_NAME)")
+        self.assertIn("PRODUCT_NAME: ShortsBrowser", project)
+        self.assertIn("EXECUTABLE_NAME: ShortsBrowser", project)
         self.assertIn("PRODUCT_BUNDLE_IDENTIFIER: com.shorts.downloader", project)
         self.assertIn('applicationId "com.shorts.downloader"', gradle)
 
@@ -118,6 +121,19 @@ class IOSProductIntegrationTests(unittest.TestCase):
             "$(BUILT_PRODUCTS_DIR)/ShortsBrowseriOS.app/ShortsBrowseriOS",
             project,
         )
+
+    def test_ios_ci_verifies_the_built_app_executable_before_testing(self):
+        workflow = (ROOT / ".github" / "workflows" / "ios.yml").read_text()
+        verifier = IOS / "Scripts" / "verify_app_bundle.py"
+        self.assertTrue(verifier.is_file())
+        verifier_text = verifier.read_text()
+        self.assertIn('info.get("CFBundleExecutable")', verifier_text)
+        self.assertIn('os.access(executable_path, os.X_OK)', verifier_text)
+        self.assertIn("Verify built app bundle executable and metadata", workflow)
+        self.assertIn("verify_app_bundle.py", workflow)
+        self.assertIn("Debug-iphonesimulator/ShortsBrowser.app", workflow)
+        self.assertIn("ShortsBrowserDerivedData", workflow)
+        self.assertNotIn("ShortsBrowserTestDerivedData", workflow)
 
     def test_ios_ci_is_separate_and_uses_macos(self):
         workflow = (ROOT / ".github" / "workflows" / "ios.yml").read_text()
