@@ -1,11 +1,11 @@
-# Shorts Browser v9.5.56 — Compact Professional UI
+# Shorts Browser v9.5.57 — Safe-Area & Bottom Navigation Fix
 
-- **v9.5.56 — Compact typography and spacing:** refined the launcher, settings, browser/search controls, cards and bottom navigation for a more balanced phone layout.
+- **v9.5.57 — Compact typography and spacing:** refined the launcher, settings, browser/search controls, cards and bottom navigation for a more balanced phone layout.
 - **Reading Library:** reduced oversized headings, cards, toolbars and surrounding chrome; scripture text defaults to a more compact but still readable size. Readers can continue using the existing font-size controls.
 - **Video experience preserved:** no video-player or video-studio layout/style files were changed.
 - Existing Site Data Manager, Privacy Shield, tracker filtering, data/battery saver, renderer recovery, download reliability, Reader Mode, local search suggestions, bookmarks, tabs and private browsing are retained.
 
-The current source release is **9.5.56** (`versionCode 81`), targeting **Android 16 / API 36**. The compact UI applies to the browser shell and Reading Library only; native video playback and editing layouts are intentionally untouched.
+The current source release is **9.5.57** (`versionCode 82`), targeting **Android 16 / API 36**. The compact UI applies to the browser shell and Reading Library only; native video playback and editing layouts are intentionally untouched.
 
 **Validation status:** full regression suite and browser/source consistency checks are included with this release. A complete Android Gradle build and physical-device test are still required before publishing. The source package still omits the 66 full KJV book files; the CI preparation step must supply them before packaging.
 

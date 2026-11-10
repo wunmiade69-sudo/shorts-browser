@@ -27,8 +27,8 @@ class LocalSearchSuggestionTests(unittest.TestCase):
 
     def test_release_identity_is_incremented_without_package_change(self):
         app = (ROOT / 'android/app/build.gradle').read_text()
-        self.assertIn('versionCode 81', app)
-        self.assertIn('versionName "9.5.56"', app)
+        self.assertIn('versionCode 82', app)
+        self.assertIn('versionName "9.5.57"', app)
         self.assertIn('applicationId "com.shorts.downloader"', app)
 
 if __name__ == '__main__':

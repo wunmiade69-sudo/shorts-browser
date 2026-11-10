@@ -15,13 +15,13 @@ class V9556CompactUiScaleTests(unittest.TestCase):
         cls.gradle = (ROOT / "android/app/build.gradle").read_text(encoding="utf-8")
 
     def test_release_identity_and_asset_cache_busting_match(self):
-        self.assertIn('versionCode 81', self.gradle)
-        self.assertIn('versionName "9.5.56"', self.gradle)
-        self.assertIn('Version 9.5.56', self.browser_html)
-        self.assertIn('browser.css?v=9.5.56', self.browser_html)
-        self.assertIn('browser.js?v=9.5.56', self.browser_html)
-        self.assertIn('reading.css?v=9.5.56', self.reader_html)
-        self.assertIn('reader.js?v=9.5.56', self.reader_html)
+        self.assertIn('versionCode 82', self.gradle)
+        self.assertIn('versionName "9.5.57"', self.gradle)
+        self.assertIn('Version 9.5.57', self.browser_html)
+        self.assertIn('browser.css?v=9.5.57', self.browser_html)
+        self.assertIn('browser.js?v=9.5.57', self.browser_html)
+        self.assertIn('reading.css?v=9.5.57', self.reader_html)
+        self.assertIn('reader.js?v=9.5.57', self.reader_html)
 
     def test_browser_shell_has_compact_mobile_typography(self):
         self.assertIn('.hero-card h1{font-size:clamp(26px,6.2vw,35px)', self.browser_css)

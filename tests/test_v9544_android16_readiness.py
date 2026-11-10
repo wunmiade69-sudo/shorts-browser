@@ -15,8 +15,8 @@ class Android16ReadinessTests(unittest.TestCase):
         sdk = (ROOT / "scripts/install_android_sdk.sh").read_text()
         self.assertIn("compileSdk 36", app)
         self.assertIn("targetSdk 36", app)
-        self.assertIn('versionCode 81', app)
-        self.assertIn('versionName "9.5.56"', app)
+        self.assertIn('versionCode 82', app)
+        self.assertIn('versionName "9.5.57"', app)
         self.assertIn("version '8.13.2'", root)
         self.assertIn("gradle-version: '8.13'", workflow)
         self.assertIn("platforms;android-36", sdk)
@@ -72,11 +72,11 @@ class Android16ReadinessTests(unittest.TestCase):
     def test_runtime_asset_cache_keys_match_release(self):
         browser = (ROOT / "android/app/src/main/assets/browser.html").read_text()
         reader = (ROOT / "android/app/src/main/assets/reading/index.html").read_text()
-        self.assertIn("Version 9.5.56", browser)
-        self.assertIn("browser.js?v=9.5.56", browser)
-        self.assertIn("browser.css?v=9.5.56", browser)
-        self.assertIn("reading.css?v=9.5.56", reader)
-        self.assertIn("reader.js?v=9.5.56", reader)
+        self.assertIn("Version 9.5.57", browser)
+        self.assertIn("browser.js?v=9.5.57", browser)
+        self.assertIn("browser.css?v=9.5.57", browser)
+        self.assertIn("reading.css?v=9.5.57", reader)
+        self.assertIn("reader.js?v=9.5.57", reader)
 
 
 if __name__ == "__main__":

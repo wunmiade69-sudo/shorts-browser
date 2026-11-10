@@ -189,3 +189,10 @@ footer{margin-top:22px;padding:14px 2px;font-size:10px}
   .faith-card strong{font-size:18px}
   .verses{padding:13px}
 }
+
+
+/* v9.5.57 — fit Reading Library chrome inside Android system-bar safe areas.
+   The activity supplies these values from WindowInsets; CSS no longer guesses. */
+:root{--native-safe-top:0px;--native-safe-bottom:0px}
+.topbar{height:calc(72px + var(--native-safe-top));min-height:calc(72px + var(--native-safe-top));padding:calc(8px + var(--native-safe-top)) 16px 8px;scroll-margin-top:0}
+main{padding-bottom:calc(24px + var(--native-safe-bottom))}

@@ -43,8 +43,8 @@ class StandaloneAutoCleanerTests(unittest.TestCase):
         self.assertNotIn('MANAGE_EXTERNAL_STORAGE', self.cleaner)
 
     def test_version_bumped(self):
-        self.assertIn('versionCode 81', self.gradle)
-        self.assertIn('versionName "9.5.56"', self.gradle)
+        self.assertIn('versionCode 82', self.gradle)
+        self.assertIn('versionName "9.5.57"', self.gradle)
 
 if __name__ == '__main__':
     unittest.main()

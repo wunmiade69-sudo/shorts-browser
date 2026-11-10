@@ -303,3 +303,13 @@ body{font-size:14px;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   .page-heading h1,.settings-heading h1{font-size:23px}
   .settings-card{padding:12px}
 }
+
+
+/* v9.5.57 — align the fixed browser nav to the native safe viewport.
+   EdgeToEdgeActivity already applies Android navigation-bar insets to the root view;
+   adding CSS safe-area padding here duplicated that inset and left a dead strip below nav. */
+body{padding-bottom:62px}
+body.search-view{padding-bottom:0}
+.bottom-nav{padding:3px 8px;min-height:0}
+.bottom-item{min-height:43px;padding:3px 0;gap:2px}
+.toast{bottom:calc(61px + 8px)}

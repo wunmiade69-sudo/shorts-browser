@@ -58,10 +58,10 @@ class DedicatedSearchTests(unittest.TestCase):
     def test_release_version_bumped_without_changing_application_id(self):
         gradle = (ROOT / 'android/app/build.gradle').read_text()
         self.assertIn('applicationId "com.shorts.downloader"', gradle)
-        self.assertIn('versionCode 81', gradle)
-        self.assertIn('versionName "9.5.56"', gradle)
-        self.assertIn('browser.css?v=9.5.56', self.html)
-        self.assertIn('browser.js?v=9.5.56', self.html)
+        self.assertIn('versionCode 82', gradle)
+        self.assertIn('versionName "9.5.57"', gradle)
+        self.assertIn('browser.css?v=9.5.57', self.html)
+        self.assertIn('browser.js?v=9.5.57', self.html)
 
 
 if __name__ == '__main__':

@@ -1,4 +1,4 @@
-"""Regression contracts for v9.5.56 origin-scoped site storage controls."""
+"""Regression contracts for v9.5.57 origin-scoped site storage controls."""
 from pathlib import Path
 import unittest
 
@@ -77,10 +77,10 @@ class SiteDataManagerTests(unittest.TestCase):
 class ReleaseIdentityTests(unittest.TestCase):
     def test_release_version_and_package_are_updated(self):
         self.assertIn('applicationId "com.shorts.downloader"', GRADLE)
-        self.assertIn("versionCode 81", GRADLE)
-        self.assertIn('versionName "9.5.56"', GRADLE)
-        self.assertIn("Version 9.5.56", HTML)
-        self.assertIn("current source release is **9.5.56**", README)
+        self.assertIn("versionCode 82", GRADLE)
+        self.assertIn('versionName "9.5.57"', GRADLE)
+        self.assertIn("Version 9.5.57", HTML)
+        self.assertIn("current source release is **9.5.57**", README)
 
     def test_release_guide_includes_full_regression_and_non_destructive_git_push(self):
         self.assertIn("python -m unittest discover -s tests -q", GUIDE)

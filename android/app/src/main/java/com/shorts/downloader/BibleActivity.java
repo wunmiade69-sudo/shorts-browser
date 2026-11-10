@@ -13,6 +13,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -20,6 +21,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 /** Offline reading library is isolated from the browser and the encrypted Private Vault. */
 public final class BibleActivity extends EdgeToEdgeActivity {
@@ -28,6 +32,8 @@ public final class BibleActivity extends EdgeToEdgeActivity {
     private static final int EXPORT_HYMNS = 5012, IMPORT_HYMNS = 5013;
     private static final int MAX_BACKUP_BYTES = 2 * 1024 * 1024;
     private String pendingHymnExportCollection = "cs";
+    private int readerSafeTopDp;
+    private int readerSafeBottomDp;
     private static final String HOME = "https://appassets.androidplatform.net/assets/reading/index.html";
 
     @Override public void onCreate(Bundle state) {
@@ -48,6 +54,10 @@ public final class BibleActivity extends EdgeToEdgeActivity {
         reader.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 return loader.shouldInterceptRequest(request.getUrl());
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                applyReaderSafeAreaCss();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
@@ -93,6 +103,35 @@ public final class BibleActivity extends EdgeToEdgeActivity {
             reader.loadUrl(HOME);
         }
     }
+    @Override protected void onPostCreate(Bundle state) {
+        super.onPostCreate(state);
+        if (reader == null) return;
+        // Keep the WebView drawing edge-to-edge, but move its HTML controls below
+        // the status bar and above the gesture area using the real device insets.
+        // This replaces EdgeToEdgeActivity's generic view-padding listener for this
+        // HTML screen, avoiding a CSS/native double inset on Android 15+.
+        ViewCompat.setOnApplyWindowInsetsListener(reader, (view, windowInsets) -> {
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            float density = getResources().getDisplayMetrics().density;
+            readerSafeTopDp = Math.max(0, Math.round(safe.top / density));
+            readerSafeBottomDp = Math.max(0, Math.round(safe.bottom / density));
+            view.setPadding(0, 0, 0, 0);
+            applyReaderSafeAreaCss();
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(reader);
+    }
+
+    private void applyReaderSafeAreaCss() {
+        if (reader == null) return;
+        String script = "(function(){var r=document.documentElement;"
+                + "r.style.setProperty('--native-safe-top','" + readerSafeTopDp + "px');"
+                + "r.style.setProperty('--native-safe-bottom','" + readerSafeBottomDp + "px');"
+                + "})();";
+        reader.evaluateJavascript(script, null);
+    }
+
     private void startExport() {
         new AlertDialog.Builder(this).setTitle("Export reading notes")
                 .setMessage("Your notes and bookmarks will be saved as an unencrypted JSON file. Choose a private storage location and do not share the file publicly.")

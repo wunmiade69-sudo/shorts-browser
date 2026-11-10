@@ -86,13 +86,13 @@ class DataBatterySaverTests(unittest.TestCase):
 
     def test_package_permissions_and_release_identity(self):
         self.assertIn('applicationId "com.shorts.downloader"', GRADLE)
-        self.assertIn("versionCode 81", GRADLE)
-        self.assertIn('versionName "9.5.56"', GRADLE)
+        self.assertIn("versionCode 82", GRADLE)
+        self.assertIn('versionName "9.5.57"', GRADLE)
         self.assertIn('android.permission.INTERNET', MANIFEST)
         self.assertNotIn("MANAGE_EXTERNAL_STORAGE", MANIFEST)
-        self.assertIn("Version 9.5.56", HTML)
-        self.assertIn("browser.css?v=9.5.56", HTML)
-        self.assertIn("browser.js?v=9.5.56", HTML)
+        self.assertIn("Version 9.5.57", HTML)
+        self.assertIn("browser.css?v=9.5.57", HTML)
+        self.assertIn("browser.js?v=9.5.57", HTML)
 
 
 if __name__ == "__main__":

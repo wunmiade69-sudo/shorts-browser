@@ -72,15 +72,15 @@ class RendererRecoveryTests(unittest.TestCase):
 
     def test_no_new_permissions_or_package_changes(self):
         self.assertIn('applicationId "com.shorts.downloader"', self.gradle)
-        self.assertIn("versionCode 81", self.gradle)
-        self.assertIn('versionName "9.5.56"', self.gradle)
+        self.assertIn("versionCode 82", self.gradle)
+        self.assertIn('versionName "9.5.57"', self.gradle)
         self.assertNotIn("MANAGE_EXTERNAL_STORAGE", self.manifest)
         self.assertNotIn("READ_CONTACTS", self.manifest)
 
     def test_browser_release_identity_and_cache_busting_match(self):
-        self.assertIn("Version 9.5.56", self.html)
-        self.assertIn("browser.css?v=9.5.56", self.html)
-        self.assertIn("browser.js?v=9.5.56", self.html)
+        self.assertIn("Version 9.5.57", self.html)
+        self.assertIn("browser.css?v=9.5.57", self.html)
+        self.assertIn("browser.js?v=9.5.57", self.html)
 
 
 if __name__ == "__main__":

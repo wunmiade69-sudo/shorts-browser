@@ -33,8 +33,8 @@ class CleanerHelpUiTests(unittest.TestCase):
 
     def test_zip_scan_still_starts_automatically_and_version_is_bumped(self):
         self.assertIn('if ("ZIP copies".equals(mode)) startScan(folderUri);', self.source)
-        self.assertIn('versionName "9.5.56"', self.gradle)
-        self.assertIn('versionCode 81', self.gradle)
+        self.assertIn('versionName "9.5.57"', self.gradle)
+        self.assertIn('versionCode 82', self.gradle)
 
 if __name__ == "__main__":
     unittest.main()
