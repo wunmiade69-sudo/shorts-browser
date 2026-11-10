@@ -18,3 +18,8 @@ The Video Studio can save and reopen a **project draft** containing the source-v
 MP4 export uses stream-copy, so cut points are **keyframe-aligned** rather than frame-accurate. Preview speed does not change exported playback speed, and preview-only colour grading, text overlays, and transitions are not encoded into the exported MP4.
 
 Before building an APK, prepare and validate the complete offline KJV corpus with `python scripts/prepare_kjv.py` followed by `python scripts/check_scripture_assets.py --complete-kjv`. The Gradle pre-build check intentionally refuses to package an incomplete 66-book bundle.
+
+
+## Android WebStorage compile compatibility hotfix
+
+The Site Data Manager handles Android WebView's `getOrigins` callback as a raw `Map`: origin keys and values are first read as `Object`, then type-checked before converting to `String` or `WebStorage.Origin`. This avoids Java compile errors caused by assuming generic callback types that the platform API does not declare. The app version remains 9.5.55 (versionCode 80); this is a source/build hotfix for the first 9.5.55 CI build, which had not produced an installable APK.

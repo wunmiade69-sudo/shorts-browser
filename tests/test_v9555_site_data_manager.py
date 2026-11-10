@@ -17,6 +17,18 @@ class SiteDataManagerTests(unittest.TestCase):
         self.assertIn("item.getUsage()", MAIN)
         self.assertIn("detail.getUsage()", MAIN)
 
+    def test_webstorage_raw_map_values_are_type_checked_before_origin_cast(self):
+        self.assertIn("Object rawItem = origins == null ? null : origins.get(origin);", MAIN)
+        self.assertIn("rawItem instanceof WebStorage.Origin", MAIN)
+        self.assertIn("Object rawDetail = origins.get(savedOrigin);", MAIN)
+        self.assertIn("rawDetail instanceof WebStorage.Origin", MAIN)
+        self.assertNotRegex(MAIN, r"WebStorage\.Origin\s+\w+\s*=\s*origins\.get\(")
+
+    def test_webstorage_raw_map_keys_are_iterated_as_objects(self):
+        self.assertIn("for (Object rawCandidate : origins.keySet())", MAIN)
+        self.assertIn("rawCandidate instanceof String", MAIN)
+        self.assertNotIn("for (String candidate : origins.keySet())", MAIN)
+
     def test_site_only_clear_uses_delete_origin_not_global_clear(self):
         self.assertIn("WebStorage.getInstance().deleteOrigin(origin)", MAIN)
         self.assertIn("WebStorage.getInstance().deleteOrigin(savedOrigin)", MAIN)

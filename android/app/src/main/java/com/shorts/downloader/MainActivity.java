@@ -1244,7 +1244,12 @@ public class MainActivity extends EdgeToEdgeActivity {
         if (!appHome && !origin.isEmpty()) {
             WebStorage.getInstance().getOrigins(origins -> {
                 if (storageValue != null) {
-                    WebStorage.Origin item = origins == null ? null : origins.get(origin);
+                    // WebStorage#getOrigins exposes a raw Map on the Android API.
+                    // Read through Object and validate the value before casting so
+                    // this compiles against the platform signature and fails safely.
+                    Object rawItem = origins == null ? null : origins.get(origin);
+                    WebStorage.Origin item = rawItem instanceof WebStorage.Origin
+                            ? (WebStorage.Origin) rawItem : null;
                     long bytes = item == null ? 0L : Math.max(0L, item.getUsage());
                     storageValue.setText("This site's WebView storage: " + formatSiteBytes(bytes)
                             + "\nCookies and downloads are not included.");
@@ -1380,7 +1385,11 @@ public class MainActivity extends EdgeToEdgeActivity {
 
             ArrayList<String> savedOrigins = new ArrayList<>();
             if (origins != null) {
-                for (String candidate : origins.keySet()) {
+                // The platform callback is backed by a raw Map, so its keySet()
+                // elements must be treated as Object and checked before use.
+                for (Object rawCandidate : origins.keySet()) {
+                    String candidate = rawCandidate instanceof String
+                            ? (String) rawCandidate : null;
                     if (candidate == null || APP_ASSET_ORIGIN.equals(candidate)) continue;
                     Uri parsed = safeUri(candidate);
                     if (isHttpPage(parsed) && parsed.getHost() != null) savedOrigins.add(candidate);
@@ -1393,7 +1402,9 @@ public class MainActivity extends EdgeToEdgeActivity {
                 list.addView(empty, siteCardParams());
             } else {
                 for (String savedOrigin : savedOrigins) {
-                    WebStorage.Origin detail = origins.get(savedOrigin);
+                    Object rawDetail = origins.get(savedOrigin);
+                    WebStorage.Origin detail = rawDetail instanceof WebStorage.Origin
+                            ? (WebStorage.Origin) rawDetail : null;
                     long usage = detail == null ? 0L : Math.max(0L, detail.getUsage());
                     LinearLayout item = new LinearLayout(this);
                     item.setOrientation(LinearLayout.VERTICAL);

@@ -20,3 +20,8 @@ Site-only clearing deliberately does not remove cookies, HTTP cache, downloaded 
 ## Validation boundary
 
 Source tests, browser checks and the Java syntax audit can run without a full Android SDK. A complete Gradle APK build and physical-device checks are still required before release. The CI build also requires preparation and validation of the complete 66-book KJV corpus.
+
+
+## Build hotfix
+
+The site data callbacks are treated as raw Android WebStorage Maps. Keys and values are read as Objects and type-checked before casting, avoiding three Java compiler errors from assuming generic Map key/value types. This is a source hotfix for the first 9.5.55 build attempt; versionCode 80 and versionName 9.5.55 remain unchanged because that attempt did not produce an APK.
