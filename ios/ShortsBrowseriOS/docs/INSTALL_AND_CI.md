@@ -24,7 +24,9 @@ xcodebuild -project ShortsBrowseriOS.xcodeproj -scheme ShortsBrowseriOS -sdk iph
 xcodebuild test -project ShortsBrowseriOS.xcodeproj -scheme ShortsBrowseriOS -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
 ```
 
-The GitHub Actions workflow builds and tests the iOS Simulator target on macOS. A signed IPA for TestFlight or the App Store additionally requires an Apple Developer account, a registered App ID, signing certificates and provisioning.
+The GitHub Actions workflow builds and tests the iOS Simulator target on macOS. The unit-test target explicitly uses `$(BUILT_PRODUCTS_DIR)/ShortsBrowser.app/ShortsBrowser` as `TEST_HOST`, matching the app target's `PRODUCT_NAME: ShortsBrowser`; the Xcode target and scheme name (`ShortsBrowseriOS`) are not the built app executable name. `BUNDLE_LOADER` is set to `$(TEST_HOST)`. CI runs `xcodebuild -showBuildSettings` and checks that both values resolve to the same built app executable before running unit tests. This prevents Xcode from looking for a non-existent `ShortsBrowseriOS.app/ShortsBrowseriOS` test host.
+
+A signed IPA for TestFlight or the App Store additionally requires an Apple Developer account, a registered App ID, signing certificates and provisioning.
 
 ## Current iOS parity status
 

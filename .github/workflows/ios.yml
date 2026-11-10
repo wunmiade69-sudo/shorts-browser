@@ -47,6 +47,15 @@ jobs:
         working-directory: ios/ShortsBrowseriOS
         run: xcodegen generate
 
+      - name: Verify unit-test host resolves to the app executable
+        working-directory: ios/ShortsBrowseriOS
+        shell: bash
+        run: |
+          set -euo pipefail
+          SETTINGS="$(xcodebuild -project ShortsBrowseriOS.xcodeproj -target ShortsBrowserIOSTests -showBuildSettings)"
+          printf '%s\n' "$SETTINGS" | grep -E 'TEST_HOST = .*/ShortsBrowser\.app/ShortsBrowser$'
+          printf '%s\n' "$SETTINGS" | grep -E 'BUNDLE_LOADER = .*/ShortsBrowser\.app/ShortsBrowser$'
+
       - name: Build iOS Simulator application
         working-directory: ios/ShortsBrowseriOS
         run: >-

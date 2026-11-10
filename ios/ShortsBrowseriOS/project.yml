@@ -44,6 +44,12 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.shorts.downloader.tests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
+        # PRODUCT_NAME on the host application is ShortsBrowser, even though
+        # the Xcode target/scheme is named ShortsBrowseriOS. Set the test host
+        # explicitly so Xcode does not look for a non-existent
+        # ShortsBrowseriOS.app/ShortsBrowseriOS executable.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ShortsBrowser.app/ShortsBrowser"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   ShortsBrowseriOS:
     build:

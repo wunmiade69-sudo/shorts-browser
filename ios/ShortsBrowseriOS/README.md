@@ -63,3 +63,13 @@ xcodebuild test -project ShortsBrowseriOS.xcodeproj \
 ```
 
 GitHub Actions runs a separate macOS iOS Simulator build/test workflow in `.github/workflows/ios.yml`. A signed IPA for TestFlight/App Store distribution additionally requires an Apple Developer Team, registered App ID, signing certificates and provisioning. This Linux build workspace cannot compile with Xcode or claim a physical-device-tested iOS app.
+
+
+## iOS Simulator test host configuration
+
+The app target is named `ShortsBrowseriOS` in XcodeGen but builds an application product named `ShortsBrowser` (`PRODUCT_NAME`). The unit-test target therefore sets `TEST_HOST` to `$(BUILT_PRODUCTS_DIR)/ShortsBrowser.app/ShortsBrowser` and `BUNDLE_LOADER` to `$(TEST_HOST)`. Do not change this to the Xcode target name unless the app `PRODUCT_NAME` is changed at the same time.
+
+
+## CI test-host guard
+
+The macOS workflow checks the generated Xcode build settings for `TEST_HOST` and `BUNDLE_LOADER` before compiling and testing. Both must resolve to `ShortsBrowser.app/ShortsBrowser`, which matches the app target's configured product name. This turns a future target/product-name mismatch into an explicit CI configuration failure before `xcodebuild test`.

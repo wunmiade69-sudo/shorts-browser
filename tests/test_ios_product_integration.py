@@ -106,10 +106,26 @@ class IOSProductIntegrationTests(unittest.TestCase):
         for key in ("NSCameraUsageDescription", "NSMicrophoneUsageDescription", "NSLocationWhenInUseUsageDescription"):
             self.assertTrue(info.get(key))
 
+    def test_ios_unit_test_host_matches_host_application_product_name(self):
+        project = (IOS / "project.yml").read_text()
+        self.assertIn("PRODUCT_NAME: ShortsBrowser", project)
+        self.assertIn(
+            'TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ShortsBrowser.app/ShortsBrowser"',
+            project,
+        )
+        self.assertIn('BUNDLE_LOADER: "$(TEST_HOST)"', project)
+        self.assertNotIn(
+            "$(BUILT_PRODUCTS_DIR)/ShortsBrowseriOS.app/ShortsBrowseriOS",
+            project,
+        )
+
     def test_ios_ci_is_separate_and_uses_macos(self):
         workflow = (ROOT / ".github" / "workflows" / "ios.yml").read_text()
         self.assertIn("runs-on: macos-15", workflow)
         self.assertIn("xcodegen generate", workflow)
+        self.assertIn("-showBuildSettings", workflow)
+        self.assertIn("TEST_HOST = .*/ShortsBrowser\\.app/ShortsBrowser$", workflow)
+        self.assertIn("BUNDLE_LOADER = .*/ShortsBrowser\\.app/ShortsBrowser$", workflow)
         self.assertIn("xcodebuild test", workflow)
         self.assertTrue((ROOT / ".github" / "workflows" / "android.yml").is_file())
 
