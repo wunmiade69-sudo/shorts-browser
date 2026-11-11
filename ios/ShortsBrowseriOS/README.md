@@ -73,3 +73,13 @@ The app target is named `ShortsBrowseriOS` in XcodeGen but builds an application
 ## CI test-host guard
 
 The macOS workflow checks the generated Xcode build settings for `TEST_HOST` and `BUNDLE_LOADER` before compiling and testing. Both must resolve to `ShortsBrowser.app/ShortsBrowser`, which matches the app target's configured product name. This turns a future target/product-name mismatch into an explicit CI configuration failure before `xcodebuild test`.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.

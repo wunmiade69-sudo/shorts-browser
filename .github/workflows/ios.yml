@@ -78,4 +78,51 @@ jobs:
           -scheme ShortsBrowseriOS
           -destination 'platform=iOS Simulator,name=iPhone 16'
           -derivedDataPath "$RUNNER_TEMP/ShortsBrowserDerivedData"
+          -resultBundlePath "$RUNNER_TEMP/ShortsBrowserTests.xcresult"
           CODE_SIGNING_ALLOWED=NO
+
+      - name: Package iOS Simulator app for download
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/ShortsBrowserDerivedData/Build/Products/Debug-iphonesimulator/ShortsBrowser.app"
+          OUTPUT="$RUNNER_TEMP/ShortsBrowser-iOS-Simulator.zip"
+          if [[ -d "$APP_PATH" ]]; then
+            ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$OUTPUT"
+            echo "Created simulator app archive: $OUTPUT"
+          else
+            echo "Simulator app was not produced; there is no app bundle to upload."
+          fi
+
+      - name: Upload iOS Simulator app artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-browser-ios-simulator
+          path: ${{ runner.temp }}/ShortsBrowser-iOS-Simulator.zip
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload iOS XCTest result bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-browser-ios-test-results
+          path: ${{ runner.temp }}/ShortsBrowserTests.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Explain iOS artifact type
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo '## iOS build artifacts'
+            echo ''
+            echo '- `shorts-browser-ios-simulator`: unsigned iOS Simulator `.app` bundle in a ZIP. It runs in an iOS Simulator, not on a physical iPhone.'
+            echo '- `shorts-browser-ios-test-results`: Xcode `.xcresult` diagnostics, when generated.'
+            echo ''
+            echo 'A physical-device IPA requires Apple signing certificates, provisioning and a configured Apple Developer Team.'
+          } >> "$GITHUB_STEP_SUMMARY"
+

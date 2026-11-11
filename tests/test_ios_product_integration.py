@@ -145,6 +145,32 @@ class IOSProductIntegrationTests(unittest.TestCase):
         self.assertIn("xcodebuild test", workflow)
         self.assertTrue((ROOT / ".github" / "workflows" / "android.yml").is_file())
 
+    def test_ios_workflow_uploads_simulator_app_and_test_results(self):
+        workflow = (ROOT / ".github" / "workflows" / "ios.yml").read_text()
+        self.assertIn("-resultBundlePath \"$RUNNER_TEMP/ShortsBrowserTests.xcresult\"", workflow)
+        self.assertIn("Package iOS Simulator app for download", workflow)
+        self.assertIn("ditto -c -k --sequesterRsrc --keepParent", workflow)
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertIn("name: shorts-browser-ios-simulator", workflow)
+        self.assertIn("ShortsBrowser-iOS-Simulator.zip", workflow)
+        self.assertIn("name: shorts-browser-ios-test-results", workflow)
+        self.assertIn("ShortsBrowserTests.xcresult", workflow)
+        self.assertIn("retention-days: 14", workflow)
+        self.assertIn("not on a physical iPhone", workflow)
+
+    def test_ios_workflow_uploads_simulator_app_and_test_results(self):
+        workflow = (ROOT / ".github" / "workflows" / "ios.yml").read_text()
+        self.assertIn('-resultBundlePath "$RUNNER_TEMP/ShortsBrowserTests.xcresult"', workflow)
+        self.assertIn("Package iOS Simulator app for download", workflow)
+        self.assertIn("ditto -c -k --sequesterRsrc --keepParent", workflow)
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertIn("name: shorts-browser-ios-simulator", workflow)
+        self.assertIn("ShortsBrowser-iOS-Simulator.zip", workflow)
+        self.assertIn("name: shorts-browser-ios-test-results", workflow)
+        self.assertIn("ShortsBrowserTests.xcresult", workflow)
+        self.assertIn("retention-days: 14", workflow)
+        self.assertIn("not on a physical iPhone", workflow)
+
     def test_known_android_only_features_are_documented_as_not_yet_ported(self):
         doc = (IOS / "INSTALL_IN_EXISTING_REPO.md").read_text()
         for feature in ("Private Vault", "nearby file transfer", "Media Studio"):

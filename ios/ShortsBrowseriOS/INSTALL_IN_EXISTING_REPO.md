@@ -82,3 +82,13 @@ The GitHub Actions workflow `.github/workflows/ios.yml` runs the simulator build
 8. Verify Google sign-in only if the portal supports a system-compatible OAuth callback. Do not embed Google OAuth in WKWebView.
 9. Test poor network, reconnect, background/foreground, rotation, session expiry and memory pressure.
 10. Run the existing Android APK regression suite after shared browser asset changes.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.

@@ -88,3 +88,13 @@ A Simulator build is not an installable signed IPA. TestFlight/App Store distrib
 The iOS app Info.plist explicitly sets `CFBundleExecutable` to `$(EXECUTABLE_NAME)`, and XcodeGen sets both `PRODUCT_NAME` and `EXECUTABLE_NAME` to `ShortsBrowser`. The macOS workflow verifies that the built `ShortsBrowser.app/Info.plist` names an executable that exists and is executable before launching XCTest. Build and test use the same DerivedData directory so the test host resolves to the app that was just built.
 
 If Simulator reports `missing or invalid CFBundleExecutable`, inspect the build artifact's `Info.plist` and confirm the declared executable exists inside the `.app` bundle. Do not change the bundle identifier or deployment target to work around a missing executable key.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.
+
+
+## Downloading the iOS Simulator artifact
+
+The iOS workflow uploads `shorts-browser-ios-simulator` (a ZIP containing the unsigned Simulator `.app`) and `shorts-browser-ios-test-results` (`.xcresult`, when generated). See `IOS_ARTIFACT_DOWNLOAD_GUIDE.md` for download instructions. The Simulator artifact is not installable on a physical iPhone; an IPA requires Apple signing and provisioning.
