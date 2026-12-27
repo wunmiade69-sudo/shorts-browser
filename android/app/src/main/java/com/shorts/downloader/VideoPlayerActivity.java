@@ -146,6 +146,9 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
         setContentView(frame);
         video = new VideoView(this);
         frame.addView(video, new FrameLayout.LayoutParams(-1, -1));
+        video.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b != ob && !controlsVisible) positionSubtitles();
+        });
         // A real frame while the local player prepares. Reuses Library thumbnail cache.
         videoPoster = new ImageView(this);
         videoPoster.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -155,14 +158,17 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
         buildTouchLayer();
         buildHeader(names.isEmpty() ? getIntent().getStringExtra("displayName") : names.get(index));
         buildControls();
+        controls.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) positionSubtitles();
+        });
         buildFeedback();
         subtitleLabel = label("", 16, WHITE);
         subtitleLabel.setGravity(Gravity.CENTER);
         subtitleLabel.setPadding(dp(14), dp(8), dp(14), dp(8));
-        subtitleLabel.setBackground(rounded(Color.argb(140, 0, 0, 0), 12));
+        subtitleLabel.setBackground(rounded(Color.argb(218, 0, 0, 0), 12));
         subtitleLabel.setVisibility(View.GONE);
-        FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        subtitleParams.setMargins(dp(16), 0, dp(16), dp(178));
+        FrameLayout.LayoutParams subtitleParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        subtitleParams.setMargins(dp(16), 0, dp(16), dp(18));
         frame.addView(subtitleLabel, subtitleParams);
         lockButton = iconButton(R.drawable.ic_player_lock, "Lock video controls");
         lockButton.setBackground(outlined(Color.argb(230, 27, 32, 43), 15, Color.rgb(59, 66, 82)));
@@ -626,23 +632,21 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             controlParams.setMargins(side, 0, side, dp(8));
             controls.setLayoutParams(controlParams);
-            setControlsVisible(true);
-            scheduleHide();
         } else {
-            int width = frame.getWidth() > 0 ? frame.getWidth() : getResources().getDisplayMetrics().widthPixels;
-            int height = frame.getHeight() > 0 ? frame.getHeight() : getResources().getDisplayMetrics().heightPixels;
+            int width = frame.getWidth() - frame.getPaddingLeft() - frame.getPaddingRight();
+            int height = frame.getHeight() - frame.getPaddingTop() - frame.getPaddingBottom();
+            if (width <= 0 || height <= 0) return;
             int movieWidth = mediaPlayer == null ? 0 : mediaPlayer.getVideoWidth();
             int movieHeight = mediaPlayer == null ? 0 : mediaPlayer.getVideoHeight();
             float aspect = movieWidth > 0 && movieHeight > 0 ? (float) movieWidth / movieHeight : 16f / 9f;
 
             // A tall video must be fitted and CENTERED, rather than left-aligned in an
             // overly wide VideoView. Keep room for the transport dock on short screens.
-            int top = dp(70);
-            int bottomSpace = dp(178);
-            int availableHeight = Math.max(1, height - top - bottomSpace);
+            int top = height >= dp(440) ? dp(70) : 0;
+            int bottomSpace = top > 0 ? dp(178) : 0;
+            int availableHeight = height - top - bottomSpace;
             int stage = Math.max(1, Math.min(Math.round(width / aspect), availableHeight));
-            int renderedWidth = Math.min(width, Math.max(1, Math.round(stage * aspect)));
-            if (renderedWidth == width && aspect > 0) stage = Math.min(stage, Math.round(width / aspect));
+            int renderedWidth = Math.max(1, Math.min(width, Math.round(stage * aspect)));
             FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(
                     renderedWidth, stage, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             videoParams.topMargin = top + Math.max(0, (availableHeight - stage) / 2);
@@ -658,9 +662,8 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
             controlParams.setMargins(side, 0, side, dp(12));
             controls.setLayoutParams(controlParams);
-            setControlsVisible(true);
-            scheduleHide();
         }
+        positionSubtitles();
     }
 
     private void enterMiniVideo() {
@@ -794,7 +797,24 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
         controlsVisible = visible;
         if (controls != null) controls.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (header != null) header.setVisibility(visible ? View.VISIBLE : View.GONE);
+        positionSubtitles();
         handler.removeCallbacks(hideControls);
+    }
+
+    private void positionSubtitles() {
+        if (subtitleLabel == null || controls == null) return;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) subtitleLabel.getLayoutParams();
+        int bottom = dp(18);
+        if (controlsVisible) {
+            FrameLayout.LayoutParams dock = (FrameLayout.LayoutParams) controls.getLayoutParams();
+            bottom = controls.getMeasuredHeight() + dock.bottomMargin + dp(8);
+        } else if (video != null && video.getHeight() > 0) {
+            // Follow the picture rather than the bottom of the letterbox.
+            bottom += Math.max(0, frame.getHeight() - frame.getPaddingBottom() - video.getBottom());
+        }
+        if (params.bottomMargin == bottom) return;
+        params.bottomMargin = bottom;
+        subtitleLabel.setLayoutParams(params);
     }
     private void scheduleHide() {
         handler.removeCallbacks(hideControls);

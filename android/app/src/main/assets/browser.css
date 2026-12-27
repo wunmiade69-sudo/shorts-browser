@@ -382,3 +382,10 @@ html.largeText :is(.action-tile small,.recent-item small,.shortcut,.brand-captio
 html.lessMotion *,html.lessMotion *::before,html.lessMotion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(max-width:365px){#mePanel .settings-card{padding:13px}.guide-overlay{padding:10px}html.largeText .action-grid{grid-template-columns:1fr}}
 @media(max-height:500px){.guide-dialog .guide-visual{display:none}.guide-overlay .guide-dialog{padding:12px 18px}}
+
+#appearance .secondary{border-radius:999px;padding-inline:16px}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:none;display:inline-grid;place-items:center;flex:none;width:64px;height:32px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--text);cursor:pointer}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:'Off';font:600 12px system-ui}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked{background:#efc66d;border-color:#efc66d;color:#181d25}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked::before{content:'On'}
+@media(forced-colors:active){#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:auto;width:24px;height:24px}#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:none}}

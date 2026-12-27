@@ -153,7 +153,8 @@ public class VaultActivity extends EdgeToEdgeActivity {
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(bg);
         root = new LinearLayout(this);
-        root.setPadding(dp(18), dp(20), dp(18), dp(22));
+        int gutter = dp(Math.max(18, (getResources().getConfiguration().screenWidthDp - 680) / 2));
+        root.setPadding(gutter, dp(20), gutter, dp(22));
         root.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(root);
         setContentView(scroll);
@@ -162,10 +163,13 @@ public class VaultActivity extends EdgeToEdgeActivity {
         TextView back = label("‹", 30, text, true);
         back.setGravity(Gravity.CENTER);
         back.setOnClickListener(v -> { if (viewing != null) { closePreview(); showVault(); } else if (securityScreen || selectedFile != null) { securityScreen = false; selectedFile = null; showVault(); } else finish(); });
-        header.addView(back, new LinearLayout.LayoutParams(dp(43),dp(48)));
+        back.setContentDescription("Back");
+        header.addView(back, new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
-        titleBlock.addView(label(title, 22, text, true));
+        TextView screenTitle = label(title, 22, text, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(screenTitle, true);
+        titleBlock.addView(screenTitle);
         titleBlock.addView(label(subtitle, 11, muted, false));
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0,-2,1);
         titleParams.leftMargin = dp(9);
@@ -1144,12 +1148,16 @@ public class VaultActivity extends EdgeToEdgeActivity {
     }
     private void button(LinearLayout parent,String caption,boolean primary,Runnable action) {
         TextView b=label(caption,13,primary?bg:text,true);
-        b.setBackground(round(primary?gold:secondary,12));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(primary ? 0x33000000 : 0x55ECC981),
+                round(primary ? gold : secondary, securityScreen ? 999 : 14), null));
         b.setGravity(Gravity.CENTER);
         b.setContentDescription(caption);
         b.setFocusable(true);
         b.setOnClickListener(v-> {lastInteraction=SystemClock.elapsedRealtime();action.run();});
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(47));lp.topMargin=dp(9);
+        b.setMinHeight(dp(48));
+        b.setPadding(dp(14),dp(8),dp(14),dp(8));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(9);
         parent.addView(b,lp);
     }
     private GradientDrawable round(int fill,int radius) {

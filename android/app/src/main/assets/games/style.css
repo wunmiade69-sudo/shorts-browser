@@ -135,3 +135,11 @@
   .home-screen .game-tile .game-art{height:59px}
 }
 /* No .play-screen, .board, .game-area, score, or game-control sizing is changed here. */
+.home-screen .tile-copy{min-width:0;overflow-wrap:anywhere}
+.home-screen .tile-copy small{font-size:12px;line-height:1.35}
+.home-screen .tile-copy [data-stats],.home-screen .footer-note{font-size:12px}
+.settings-panel{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.settings-panel :is(.settings-close,.settings-done,.option-chip){min-height:48px;border-radius:999px}
+.settings-panel .settings-close{min-width:48px}
+.settings-panel button:focus-visible,.game-tile:focus-visible{outline:3px solid #efc66d;outline-offset:3px}
+@media(max-width:350px){.home-screen .game-tile{padding:9px}.home-screen .tile-copy strong{font-size:15px}}

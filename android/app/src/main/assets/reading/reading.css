@@ -196,3 +196,15 @@ footer{margin-top:22px;padding:14px 2px;font-size:10px}
 :root{--native-safe-top:0px;--native-safe-bottom:0px}
 .topbar{height:calc(72px + var(--native-safe-top));min-height:calc(72px + var(--native-safe-top));padding:calc(8px + var(--native-safe-top)) 16px 8px;scroll-margin-top:0}
 main{padding-bottom:calc(24px + var(--native-safe-bottom))}
+
+.topbar{height:auto;gap:8px;align-items:center}
+.topbar .theme-toggle,.topbar .back-home,.tabs button,.filters button,.reader-tools .tool{min-height:48px;border-radius:999px}
+.topbar .app-brand,.faith-card,.continue-copy,.reader-head{min-width:0;overflow-wrap:anywhere}
+.reader-tools,.filters{flex-wrap:wrap}
+.verse-search-row{flex-wrap:wrap}
+.verse-search{flex:1 1 180px}
+#verseSearchCount{flex:1 1 100px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.reader-tools select,.reader-tools .tool,.verse-search{min-height:48px}
+.verse{overflow-wrap:anywhere}
+:is(button,a,select,input,.verse):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:385px){.topbar{flex-wrap:wrap;padding-inline:12px}.app-brand small{display:none}.topbar .theme-toggle,.topbar .back-home{font-size:12px;padding-inline:10px}}

@@ -60,13 +60,22 @@
   $('backToGames').addEventListener('click',back);
   $('helpButton').addEventListener('click',()=>modal(names[active]+' · How to play',$('gameHelp').textContent,[['Got it',()=>{}]],'❔'));
   const settingsOverlay=$('settingsOverlay');
-  function closeSettings(){settingsOverlay.hidden=true;}
-  function openSettings(){const empty=$('settingsEmpty');empty.hidden=options.childElementCount>0;settingsOverlay.hidden=false;$('settingsClose').focus();}
+  function closeSettings(){settingsOverlay.hidden=true;$('play').inert=false;$('settingsButton').focus();}
+  function openSettings(){const empty=$('settingsEmpty');empty.hidden=options.childElementCount>0;settingsOverlay.hidden=false;$('play').inert=true;$('settingsClose').focus();}
   $('settingsButton').addEventListener('click',openSettings);
   $('settingsClose').addEventListener('click',closeSettings);
   $('settingsDone').addEventListener('click',closeSettings);
   settingsOverlay.addEventListener('click',event=>{if(event.target===settingsOverlay)closeSettings();});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!settingsOverlay.hidden)closeSettings();});
+  document.addEventListener('keydown',event=>{
+    if(settingsOverlay.hidden)return;
+    if(event.key==='Escape'){event.preventDefault();closeSettings();return;}
+    if(event.key==='Tab'){
+      const buttons=[...settingsOverlay.querySelectorAll('button:not(:disabled)')].filter(el=>el.getClientRects().length);
+      const index=buttons.indexOf(document.activeElement);
+      event.preventDefault();
+      buttons[(index<0?(event.shiftKey?buttons.length-1:0):(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length)]?.focus();
+    }
+  });
   const chip=(label,callback,chosen=false)=>{const b=button(label,callback,'option-chip'+(chosen?' active':''));b.setAttribute('aria-pressed',String(chosen));return b;};
   const settingRow=(title)=>{const r=make('div','setting-row');r.append(make('span','setting-title',title));options.append(r);return r;};
   $('restart').addEventListener('click',()=>{
@@ -87,7 +96,7 @@
     node.addEventListener('touchend',e=>{if(!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;callback(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));},{passive:true});
   }
   document.addEventListener('keydown',event=>{
-    if(!active||!$('modal').hidden)return;
+    if(event.defaultPrevented||!settingsOverlay.hidden||!active||!$('modal').hidden)return;
     const dirs={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
     if(dirs[event.key]&&['snake','puzzle'].includes(active)){event.preventDefault();if(active==='snake')steer(dirs[event.key]);else move2048(dirs[event.key]);}
     if(event.key==='Escape'){event.preventDefault();back();}
