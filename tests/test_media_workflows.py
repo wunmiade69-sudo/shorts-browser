@@ -90,7 +90,9 @@ class MediaWorkflowTests(unittest.TestCase):
 
     def test_bottom_music_dock_and_swipe_navigation(self):
         music = source('MusicPlayerActivity.java')
-        self.assertIn('screen.addView(dock, new LinearLayout.LayoutParams(-1, -2))', music)
+        self.assertIn('player.addView(dock, new LinearLayout.LayoutParams(-1, -2))', music)
+        self.assertIn('controlScroll.addView(dock)', music)
+        self.assertIn('coverColumn.addView(dock', music)
         self.assertIn('new LinearLayout.LayoutParams(-1, 0, 1f)', music)
         self.assertIn('installCoverSwipe(cover)', music)
         self.assertIn('send(dx < 0 ? MusicPlaybackService.ACTION_NEXT : MusicPlaybackService.ACTION_PREVIOUS)', music)

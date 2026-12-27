@@ -19,9 +19,18 @@ import androidx.core.view.WindowInsetsControllerCompat;
  * interactive content is padded into the safe area.
  */
 public abstract class EdgeToEdgeActivity extends Activity {
+    private boolean contentReady;
+
     @Override protected void onPostCreate(Bundle savedInstanceState) {
         super.onPostCreate(savedInstanceState);
+        contentReady = true;
         applyEdgeToEdge(this);
+    }
+
+    @Override public void onContentChanged() {
+        super.onContentChanged();
+        // Editor and transfer screens replace their root during navigation.
+        if (contentReady) applyEdgeToEdge(this);
     }
 
     static void applyEdgeToEdge(Activity activity) {

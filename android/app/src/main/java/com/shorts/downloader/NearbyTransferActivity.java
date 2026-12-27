@@ -118,6 +118,7 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
     private String mode = "home";
     private LinearLayout root, body;
     private TextView statusLabel, progressLabel;
+    private android.widget.ProgressBar transferProgress;
     private RadarView radar;
     private LinearLayout pairingCard;
     private LinearLayout receiveControls;
@@ -167,7 +168,7 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         return b;
     }
     private void addButton(LinearLayout to, String text, boolean primary, View.OnClickListener action) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, d(56)); p.topMargin = d(15);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = d(15);
         to.addView(button(text, primary, action), p);
     }
     private LinearLayout card(int fill) {
@@ -177,6 +178,8 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         body.addView(c,p); return c;
     }
     private void layout(String title, String subtitle) {
+        statusLabel = progressLabel = null;
+        transferProgress = null;
         // Release the previous infinite radar animator before rebuilding screens.
         // Retained animators otherwise keep detached Views alive across reconnects.
         if (radar != null) { radar.stop(); radar = null; }
@@ -192,11 +195,14 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         TextView help = t("ⓘ", 26, GOLD,true); help.setGravity(Gravity.CENTER);
         toolbar.addView(help,new LinearLayout.LayoutParams(d(46),d(56)));
         help.setContentDescription("Nearby Transfer Guide"); help.setOnClickListener(v->showGuide());
-        root.addView(toolbar,new LinearLayout.LayoutParams(-1,d(75)));
+        toolbar.setMinimumHeight(d(70));
+        back.setContentDescription("Back");
+        root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll = new ScrollView(this); scroll.setClipToPadding(false); scroll.setFillViewport(true);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1f));
         body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(d(19),d(14),d(19),d(36)); scroll.addView(body);
+        int gutter = Math.max(d(12), (d(getResources().getConfiguration().screenWidthDp) - d(680)) / 2);
+        body.setPadding(gutter,d(14),gutter,d(36)); scroll.addView(body);
     }
     private void animate(View v, int delay) {
         // Android Go and low-RAM devices must never spend resources on cosmetic motion.
@@ -327,9 +333,10 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,d(8),0,d(8));
         TextView glyph=t(icon,24,GOLD,true);glyph.setGravity(Gravity.CENTER);
         row.addView(glyph,new LinearLayout.LayoutParams(d(42),d(45)));
-        TextView name=t(title,15,WHITE,true); row.addView(name,new LinearLayout.LayoutParams(0,d(47),1f));
+        TextView name=t(title,15,WHITE,true); row.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
         TextView chevron=t("›",29,MUTED,false); row.addView(chevron);
-        c.addView(row,new LinearLayout.LayoutParams(-1,d(59))); row.setOnClickListener(v->click.run());
+        row.setMinimumHeight(d(59));
+        c.addView(row,new LinearLayout.LayoutParams(-1,-2)); row.setOnClickListener(v->click.run());
     }
     private void chooseFiles() {
         if (session == null || !session.isConnected()) { message("Connect to another phone first"); return; }
@@ -498,10 +505,17 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         footer.setBackground(shape(PANEL,STROKE,16));
         statusLabel=t("● Connected to " + connectedPeer,13,MINT,true);
         statusLabel.setGravity(Gravity.CENTER);
-        footer.addView(statusLabel,new LinearLayout.LayoutParams(-1,d(25)));
+        statusLabel.setSingleLine(true);
+        statusLabel.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        footer.addView(statusLabel,new LinearLayout.LayoutParams(-1,-2));
+        transferProgress = new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        transferProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(MINT));
+        transferProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(STROKE));
+        transferProgress.setContentDescription("File transfer progress");
+        footer.addView(transferProgress,new LinearLayout.LayoutParams(-1,d(14)));
         progressLabel=t("Ready to share",12,MUTED,false);progressLabel.setGravity(Gravity.CENTER);
-        footer.addView(progressLabel,new LinearLayout.LayoutParams(-1,d(23)));
-        root.addView(footer,new LinearLayout.LayoutParams(-1,d(64)));
+        footer.addView(progressLabel,new LinearLayout.LayoutParams(-1,-2));
+        root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
         animate(queue,80);
     }
     private void showDisconnected(){
@@ -525,6 +539,7 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         if(established.sendBatch(metadata,index->getContentResolver().openInputStream(sendingNow.get(index).uri))) {
             postStatus("Sending to " + connectedPeer + "…");
             if(progressLabel != null) progressLabel.setText("Waiting for receiver approval…");
+            if(transferProgress != null) transferProgress.setProgress(0);
         } else {
             message("Unable to start sending. Check your connection and try again.");
         }
@@ -613,7 +628,10 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         try {
             ImageView qr=new ImageView(this);qr.setImageBitmap(createQr(code));
             qr.setBackground(shape(Color.WHITE,0,20));qr.setPadding(d(11),d(11),d(11),d(11));
-            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(d(240),d(240));p.gravity=Gravity.CENTER;
+            int size = Math.min(d(320),d(getResources().getConfiguration().screenWidthDp - 68));
+            qr.setContentDescription("Pairing QR code for the sending device");
+            qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(size,size);p.gravity=Gravity.CENTER;
             p.topMargin=d(15);holder.addView(qr,p);
         }catch(Exception e){label(holder,"QR unavailable on this device",13,MUTED,false,8);}
         if(hotspot!=null) {
@@ -875,8 +893,14 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         if(statusLabel!=null&&active)statusLabel.setText(text);
     });}
     private void postProgress(long done,long total){
-        final String info=(total==0?"100":String.valueOf(Math.min(100,(done*100)/total)))+"% · "+readable(done)+" / "+readable(total);
-        runOnUiThread(()->{if(progressLabel!=null&&active)progressLabel.setText(info);});
+        int percent = total == 0 ? 100 : (int)Math.min(100,100d*done/total);
+        final String info=percent+"% · "+readable(done)+" / "+readable(total);
+        runOnUiThread(()->{
+            if(progressLabel!=null && active) {
+                progressLabel.setText(info);
+                transferProgress.setProgress(percent);
+            }
+        });
     }
     private void error(String title,String message){
         if(isFinishing())return;

@@ -98,6 +98,8 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
     private TextView backButton;
     private TextView helpButton;
     private View storageOverviewView;
+    private ProgressBar capacity;
+    private TextView capacityLabel;
     private LinearLayout scanRowView;
     private LinearLayout bottomDock;
     private boolean showingHelp;
@@ -179,7 +181,8 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
     private void buildUi() {
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setPadding(dp(15), dp(8), dp(15), dp(12));
+        int gutter = dp(Math.max(15, (getResources().getConfiguration().screenWidthDp - 760) / 2));
+        screen.setPadding(gutter, dp(8), gutter, dp(12));
         screen.setBackgroundColor(BG);
         setContentView(screen);
 
@@ -205,22 +208,48 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
         helpButton.setPadding(dp(12), 0, dp(12), 0);
         helpButton.setBackground(touchBackground(SURFACE, 12));
         helpButton.setOnClickListener(v -> { feedback(v); if (showingHelp) closeHelp(); else openHelp(); });
-        top.addView(helpButton, new LinearLayout.LayoutParams(-2, dp(40)));
-        screen.addView(top, new LinearLayout.LayoutParams(-1, dp(62)));
+        helpButton.setMinHeight(dp(48));
+        top.addView(helpButton, new LinearLayout.LayoutParams(-2, -2));
+        top.setMinimumHeight(dp(62));
+        android.content.res.Configuration window = getResources().getConfiguration();
+        boolean compact = window.screenHeightDp < 540 || window.fontScale > 1.25f;
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(body);
+        LinearLayout header = compact ? body : screen;
+        header.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         // Storage overview uses filesystem totals only; it never needs broad storage access.
-        TextView storage = text(storageOverview(), 11, MUTED, false);
-        storage.setPadding(dp(4), dp(4), dp(4), dp(7));
+        LinearLayout storage = new LinearLayout(this);
+        storage.setOrientation(LinearLayout.VERTICAL);
+        storage.setPadding(dp(4), dp(4), dp(4), dp(9));
+        capacity = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        capacity.setMax(1000);
+        capacity.setProgressTintList(ColorStateList.valueOf(GOLD));
+        capacity.setProgressBackgroundTintList(ColorStateList.valueOf(SURFACE));
+        capacityLabel = text(storageOverview(), 12, MUTED, false);
+        storage.addView(capacityLabel);
+        storage.addView(capacity, new LinearLayout.LayoutParams(-1, dp(12)));
+        storage.setMinimumHeight(dp(48));
+        storage.setFocusable(true);
+        storage.setOnClickListener(v -> {
+            capacityLabel.setText(storageOverview());
+            new android.app.AlertDialog.Builder(this).setTitle("Storage usage")
+                    .setMessage(capacityLabel.getText() + "\n\nDevice totals include files outside this app. Scan results only include accessible matches. Reviewing files does not delete them.")
+                    .setPositiveButton("Done", null).show();
+        });
         storageOverviewView = storage;
-        screen.addView(storage, new LinearLayout.LayoutParams(-1, -2));
+        header.addView(storage, new LinearLayout.LayoutParams(-1, -2));
 
         // A single compact selector replaces the crowded grid of nine mode chips.
         modePicker = text("", 13, TEXT, true);
         modePicker.setGravity(Gravity.CENTER_VERTICAL);
         modePicker.setPadding(dp(14), 0, dp(14), 0);
-        modePicker.setMinHeight(dp(46));
+        modePicker.setMinHeight(dp(48));
         modePicker.setBackground(touchBackground(SURFACE, 13));
-        screen.addView(modePicker, new LinearLayout.LayoutParams(-1, dp(46)));
+        header.addView(modePicker, new LinearLayout.LayoutParams(-1, -2));
         rebuildChips();
 
         scanRowView = new LinearLayout(this);
@@ -232,14 +261,12 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
         scanProgress.setIndeterminateTintList(ColorStateList.valueOf(GOLD));
         scanProgress.setVisibility(View.GONE);
         scanRowView.addView(scanProgress, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        screen.addView(scanRowView, new LinearLayout.LayoutParams(-1, dp(40)));
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        scanRowView.setMinimumHeight(dp(40));
+        header.addView(scanRowView, new LinearLayout.LayoutParams(-1, -2));
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(0, dp(4), 0, dp(14));
-        scroll.addView(content);
+        body.addView(content, new LinearLayout.LayoutParams(-1, -2));
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         bottomDock = new LinearLayout(this);
@@ -248,18 +275,20 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
         bottomDock.setBackground(shape(SURFACE, 17));
         summary = text("Nothing selected", 12, MUTED, false);
         summary.setGravity(Gravity.CENTER_VERTICAL);
-        bottomDock.addView(summary, new LinearLayout.LayoutParams(-1, dp(31)));
+        summary.setMinHeight(dp(31));
+        bottomDock.addView(summary, new LinearLayout.LayoutParams(-1, -2));
         action = text("Select files to review", 15, Color.rgb(17, 20, 26), true);
         action.setGravity(Gravity.CENTER);
         action.setBackground(touchBackground(GOLD, 14));
         action.setMinHeight(dp(48));
         action.setOnClickListener(v -> { feedback(v); confirmSelection(); });
-        bottomDock.addView(action, new LinearLayout.LayoutParams(-1, dp(50)));
+        bottomDock.addView(action, new LinearLayout.LayoutParams(-1, -2));
         screen.addView(bottomDock, new LinearLayout.LayoutParams(-1, -2));
         updateSelectionBar();
     }
 
     private String storageOverview() {
+        capacity.setVisibility(View.GONE);
         try {
             java.io.File folder = getExternalFilesDir(null);
             if (folder == null) return "Storage overview unavailable";
@@ -267,6 +296,11 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
             long total = stats.getTotalBytes();
             long free = stats.getAvailableBytes();
             long used = Math.max(0, total - free);
+            if (total > 0) {
+                capacity.setVisibility(View.VISIBLE);
+                capacity.setProgress((int) Math.round(1000d * used / total));
+                capacity.setContentDescription(Math.round(100d * used / total) + "% used. Tap for storage details.");
+            }
             return "Device storage   " + humanBytes(used) + " used  ·  " + humanBytes(free) + " free";
         } catch (Exception ignored) { return "Storage overview unavailable"; }
     }
@@ -1125,13 +1159,51 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
         } catch (Exception ignored) { return null; }
     }
 
+    private void addBreakdown() {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        int unknown = 0;
+        for (Entry entry : visible) {
+            if (!entry.sizeKnown) { unknown++; continue; }
+            String mime = entry.mimeType == null ? "" : entry.mimeType;
+            String name = entry.title == null ? "" : entry.title.toLowerCase(java.util.Locale.ROOT);
+            String kind = entry.appCache ? "Cache" : entry.directory ? "Folders"
+                    : entry.mediaStore ? ("Video copies".equals(mode) ? "Video" : "Audio")
+                    : mime.startsWith("image/") ? "Images" : mime.startsWith("video/") ? "Video"
+                    : mime.startsWith("audio/") ? "Audio" : name.endsWith(".zip") ? "ZIP archives" : "Other";
+            totals.put(kind, totals.getOrDefault(kind, 0L) + Math.max(0L, entry.size));
+        }
+        long total = 0;
+        for (long bytes : totals.values()) total += bytes;
+        LinearLayout details = new LinearLayout(this);
+        details.setOrientation(LinearLayout.VERTICAL);
+        details.setVisibility(View.GONE);
+        TextView toggle = button("Scan breakdown  ·  " + humanBytes(total) + "  ▾");
+        toggle.setOnClickListener(v -> {
+            boolean open = details.getVisibility() == View.VISIBLE;
+            details.setVisibility(open ? View.GONE : View.VISIBLE);
+            toggle.setText(toggle.getText().toString().replace(open ? '▴' : '▾', open ? '▾' : '▴'));
+        });
+        for (Map.Entry<String, Long> row : totals.entrySet()) {
+            details.addView(text(row.getKey() + "  ·  " + humanBytes(row.getValue()), 13, TEXT, true));
+            ProgressBar fraction = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            fraction.setProgressTintList(ColorStateList.valueOf(StudioUi.GREEN));
+            fraction.setProgress((int) Math.round(row.getValue() * 100d / Math.max(1L, total)));
+            details.addView(fraction, new LinearLayout.LayoutParams(-1, dp(16)));
+        }
+        if (unknown > 0) details.addView(text(unknown + " items with unknown size excluded", 12, MUTED, false));
+        content.addView(toggle);
+        content.addView(details);
+    }
+
     private void renderResults() {
+        capacityLabel.setText(storageOverview());
         hasRenderedResults = true;
         content.removeAllViews();
         selected.clear();
         resultChecks.clear();
         status.setText(scannedCount + " checked · " + visible.size() +
                 (isDuplicateMode() ? " matching copies" : " files"));
+        if (!visible.isEmpty()) addBreakdown();
         if (itemLimitHit || depthLimitHit) {
             StringBuilder warning = new StringBuilder("Some locations may not have been fully scanned.");
             if (itemLimitHit) warning.append(" The scan reached the ").append(MAX_ITEMS).append("-item safety limit.");
@@ -1462,7 +1534,7 @@ public final class StorageCleanerActivity extends EdgeToEdgeActivity {
         if (summary == null || action == null) return;
         long size = 0;
         for (Entry entry : visible) if (selected.contains(entry.key())) size += entry.size;
-        summary.setText(selected.size() + " selected  ·  " + humanBytes(size));
+        summary.setText(selected.size() + " of " + visible.size() + " selected  ·  " + humanBytes(size));
         action.setEnabled(!scanning && !selected.isEmpty());
         action.setAlpha(action.isEnabled() ? 1f : .4f);
         action.setText(selected.isEmpty() ? "Select files" : "Review " + selected.size() + " selected");

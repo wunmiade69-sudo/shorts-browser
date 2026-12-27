@@ -147,12 +147,19 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
         headingParams.setMargins(dp(14), 0, 0, 0);
         toolbar.addView(heading, headingParams);
-        screen.addView(toolbar, new LinearLayout.LayoutParams(-1, dp(76)));
+        screen.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
+        android.content.res.Configuration window = getResources().getConfiguration();
+        boolean wide = window.screenWidthDp >= 640;
+        LinearLayout player = new LinearLayout(this);
+        player.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        player.setGravity(Gravity.CENTER);
+        screen.addView(player, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         ScrollView coverScroll = new ScrollView(this);
         coverScroll.setFillViewport(true);
         coverScroll.setVerticalScrollBarEnabled(false);
-        screen.addView(coverScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        player.addView(coverScroll, wide ? new LinearLayout.LayoutParams(0, -1, .85f)
+                : new LinearLayout.LayoutParams(-1, 0, 1f));
         LinearLayout coverColumn = new LinearLayout(this);
         coverColumn.setOrientation(LinearLayout.VERTICAL);
         coverColumn.setGravity(Gravity.CENTER);
@@ -174,9 +181,9 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
         coverImage = new ImageView(this);
         coverImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
         cover.addView(coverImage, new FrameLayout.LayoutParams(-1, -1));
-        int w = getResources().getDisplayMetrics().widthPixels;
-        int h = getResources().getDisplayMetrics().heightPixels;
-        int art = Math.min(dp(240), Math.min(Math.round(w * .62f), Math.max(dp(130), Math.round(h * .26f))));
+        int w = dp(window.screenWidthDp), h = dp(window.screenHeightDp);
+        int art = Math.min(dp(380), Math.min(Math.round(w * (wide ? .36f : .68f)),
+                Math.max(dp(112), Math.round(h * (wide ? .44f : .30f)))));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(art, art);
         cp.setMargins(0, dp(8), 0, dp(24));
         coverColumn.addView(cover, cp);
@@ -198,14 +205,22 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
         dock.setPadding(dp(16), dp(12), dp(16), dp(13));
         GradientDrawable dockBackground = shape(Color.rgb(18, 22, 31), 24);
         dock.setBackground(dockBackground);
-        screen.addView(dock, new LinearLayout.LayoutParams(-1, -2));
+        if (wide) {
+            ScrollView controlScroll = new ScrollView(this);
+            controlScroll.addView(dock);
+            player.addView(controlScroll, new LinearLayout.LayoutParams(0, -2, 1f));
+        } else if (window.screenHeightDp < 500 || window.fontScale > 1.4f) {
+            coverColumn.addView(dock, new LinearLayout.LayoutParams(-1, -2));
+            coverColumn.setPadding(dp(4), 0, dp(4), dp(8));
+        } else player.addView(dock, new LinearLayout.LayoutParams(-1, -2));
 
         timeline = new SeekBar(this);
         timeline.setContentDescription("Music timeline");
         timeline.setProgressTintList(ColorStateList.valueOf(GOLD));
         timeline.setThumbTintList(ColorStateList.valueOf(GOLD));
         timeline.setProgressBackgroundTintList(ColorStateList.valueOf(Color.rgb(74, 81, 97)));
-        dock.addView(timeline, new LinearLayout.LayoutParams(-1, dp(38)));
+        timeline.setContentDescription("Seek in track");
+        dock.addView(timeline, new LinearLayout.LayoutParams(-1, dp(48)));
         timeline.setEnabled(false);
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onStartTrackingTouch(SeekBar bar) { seeking = true; }
@@ -220,7 +235,9 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
         total = label("0:00", 12, MUTED, false);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1));
         times.addView(total);
-        dock.addView(times, new LinearLayout.LayoutParams(-1, dp(26)));
+        elapsed.setFontFeatureSettings("tnum");
+        total.setFontFeatureSettings("tnum");
+        dock.addView(times, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout transport = new LinearLayout(this);
         transport.setGravity(Gravity.CENTER_VERTICAL);
@@ -249,7 +266,7 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
 
         LinearLayout utilities = new LinearLayout(this);
         utilities.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams utilitiesParams = new LinearLayout.LayoutParams(-1, dp(53));
+        LinearLayout.LayoutParams utilitiesParams = new LinearLayout.LayoutParams(-1, -2);
         utilitiesParams.topMargin = dp(12);
         dock.addView(utilities, utilitiesParams);
         shuffle = control("Shuffle", "Toggle shuffle", 48);
@@ -258,7 +275,8 @@ public final class MusicPlayerActivity extends EdgeToEdgeActivity {
         TextView extra = control("More ···", "More music actions", 48);
         for (TextView button : new TextView[]{shuffle, repeat, queue, extra}) {
             button.setTextSize(12);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1f);
+            button.setMinHeight(dp(48));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(dp(2), 0, dp(2), 0);
             utilities.addView(button, lp);
         }

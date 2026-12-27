@@ -54,7 +54,8 @@ class NearbyGuideTests(unittest.TestCase):
         titles=re.findall(r"\{title: '([^']+)', description: .*?icon: '#icon-",JS)
         self.assertEqual(['Browse and search','Download files','Organize your library',
             'Send and receive','Read the KJV Bible','Read the Quran',
-            'Keep church and study notes','Protect your private files'],titles)
+            'Keep church and study notes','Protect your private files',
+            'Edit photos and videos','Draw an animation','Make text easier to read','Make it yours'],titles)
         self.assertIn('shorts-browser-guide-done-v2',JS)
         self.assertIn("$('#guideProgress')",JS)
         self.assertIn('id="guideStep"',HTML)

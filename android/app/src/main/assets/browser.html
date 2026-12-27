@@ -106,7 +106,16 @@
 
     <section id="mePanel" class="panel" aria-label="Browser settings">
       <div class="page-heading settings-heading"><p class="eyebrow">PREFERENCES</p><h1>Settings</h1><p class="subheading">Browser and privacy options.</p></div>
-      <section class="settings-card"><h2>Appearance</h2><p>Choose a comfortable screen theme.</p><div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div></section>
+      <div class="settings-search">
+        <input id="filterSettings" type="search" name="settings" autocomplete="off" aria-label="Find a setting" placeholder="Find a setting, e.g. downloads…">
+        <p role="status" id="settingsCount"></p>
+      </div>
+      <section class="settings-card" id="appearance"><h2>Appearance</h2><p>Adjust the home screen, search, settings and guide on this device.</p>
+        <div class="setting-row"><span>Colour theme</span><button id="themeSettingsButton" class="secondary" aria-label="Switch to light theme"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-moon"/></svg><span class="theme-label">Light mode</span></button></div>
+        <label class="setting-row">Larger text<input type="checkbox" id="largeText"></label>
+        <label class="setting-row">Higher contrast<input type="checkbox" id="strongContrast"></label>
+        <label class="setting-row">Reduce motion<input type="checkbox" id="lessMotion"></label>
+      </section>
       <section class="settings-card"><h2>Search engine</h2><p>Choose which site opens when you search from the address bar.</p><label class="field-label" for="settingsSearchEngine">Default search site</label><select id="settingsSearchEngine" class="wide-select"><option value="google">Google</option><option value="bing">Bing</option><option value="brave">Brave Search</option><option value="duckduckgo">DuckDuckGo</option><option value="yahoo">Yahoo</option><option value="ecosia">Ecosia</option><option value="startpage">Startpage</option><option value="ask">Ask</option><option value="yandex">Yandex</option><option value="aol">AOL Search</option><option value="qwant">Qwant</option><option value="mojeek">Mojeek</option><option value="wikipedia">Wikipedia</option><option value="youtube">YouTube</option></select></section>
       <section class="settings-card"><h2>Default browser</h2><p>Open web links from other apps in Shorts Browser.</p><button id="chooseDefaultBrowser" class="settings-link" type="button"><span>Set as default browser</span><span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></button></section>
       <section class="settings-card privacy-shield-card" aria-labelledby="privacyShieldTitle">
@@ -157,10 +166,11 @@
       <div class="guide-top"><span class="guide-brand"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"/></svg> GET STARTED</span><button id="guideClose" type="button" class="guide-close" aria-label="Close guide">✕</button></div>
       <div id="guideVisual" class="guide-visual" aria-hidden="true"><div class="guide-orbit guide-orbit-a"></div><div class="guide-orbit guide-orbit-b"></div><svg class="ui-icon guide-primary-icon" viewBox="0 0 24 24"><use href="#icon-search"/></svg></div>
       <div id="guideProgress" class="guide-progress" aria-label="Guide progress"></div>
-      <p class="guide-step" id="guideStep">01 / 08</p>
-      <h2 id="guideTitle">Browse freely</h2>
+      <p class="guide-step" id="guideStep">01 / 03</p>
+      <h2 id="guideTitle" tabindex="-1" aria-describedby="guideStep guideDescription">Browse freely</h2>
       <p id="guideDescription">Use the address bar to search, visit your favourite websites and manage your tabs.</p>
-      <div class="guide-actions"><button id="guideSkip" class="guide-skip" type="button">Skip</button><button id="guideNext" class="guide-next" type="button">Next <span aria-hidden="true">→</span></button></div>
+      <label id="topicPicker" hidden>Jump to a topic<select id="guideTopic"></select></label>
+      <div class="guide-actions"><button id="guideSkip" class="guide-skip" type="button">Skip</button><button id="guideBack" class="guide-skip" type="button">Back</button><button id="guideNext" class="guide-next" type="button">Next <span aria-hidden="true">→</span></button></div>
     </div>
   </div>
   <div id="toast" class="toast" aria-live="polite" role="status"></div>

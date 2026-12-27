@@ -94,6 +94,7 @@ public class LibraryActivity extends EdgeToEdgeActivity {
     private TextView openFileButton;
     private String downloadsFilter = "all";
     private TextView downloadsEmptyMessage;
+    private TextView downloadSummary;
     private final ArrayList<DownloadCardState> downloadCards = new ArrayList<>();
     private final ArrayList<ManagedCardState> managedCards = new ArrayList<>();
     private boolean downloadTickerEnabled;
@@ -217,11 +218,12 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         tabs.setPadding(0, 0, 0, dp(10));
         String[][] items = {{"all", "All"}, {"videos", "Videos"}, {"music", "Music"}, {"documents", "PDFs & books"}};
         for (String[] item : items) {
-            TextView tab = text(item[1], 11, section.equals(item[0]) ? Color.rgb(23, 27, 34) : muted, section.equals(item[0]));
+        TextView tab = text(item[1], 13, section.equals(item[0]) ? Color.rgb(23, 27, 34) : muted, section.equals(item[0]));
+            tab.setMinHeight(dp(48));
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dp(11), dp(10), dp(11), dp(10));
             tab.setBackground(round(section.equals(item[0]) ? gold : card2, section.equals(item[0]) ? gold : line, 12));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, -2);
             lp.setMargins(0, 0, dp(6), 0);
             tabs.addView(tab, lp);
             sectionTabs.add(tab); sectionKeys.add(item[0]);
@@ -232,11 +234,12 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         tabScroll.setFillViewport(false);
         tabScroll.addView(tabs);
         libraryTabs = tabScroll;
-        root.addView(tabScroll, new LinearLayout.LayoutParams(-1, dp(49)));
+        root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
 
         fileSearch = new EditText(this);
         fileSearch.setSingleLine(true);
-        fileSearch.setTextSize(13);
+        fileSearch.setTextSize(15);
+        fileSearch.setMinHeight(dp(48));
         fileSearch.setTextColor(ink);
         fileSearch.setHintTextColor(muted);
         fileSearch.setHint("Search filenames");
@@ -245,14 +248,14 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         fileSearch.setBackground(round(card2, line, 13));
         searchRow = new LinearLayout(this);
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.addView(fileSearch, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        searchRow.addView(fileSearch, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView clearSearch = text("×", 25, ink, true);
         clearSearch.setGravity(Gravity.CENTER);
         clearSearch.setContentDescription("Clear and close search");
         clearSearch.setOnClickListener(v -> closeFileSearch());
-        searchRow.addView(clearSearch, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        searchRow.addView(clearSearch, new LinearLayout.LayoutParams(dp(48), dp(48)));
         searchRow.setVisibility(View.GONE);
-        root.addView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)));
+        root.addView(searchRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, -2));
         fileSearch.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderItemsOnly(); }
@@ -535,28 +538,40 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         String[] filterNames = {"All", "Active", "Completed", "Failed"};
         for (String name : filterNames) {
             final String key = name.toLowerCase(Locale.ROOT);
-            TextView chip = text(name, 11, downloadsFilter.equals(key) ? bg : ink, true);
+            TextView chip = text(name, 13, downloadsFilter.equals(key) ? bg : ink, true);
+            chip.setMinHeight(dp(48));
+            chip.setSelected(downloadsFilter.equals(key));
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(6), 0, dp(6), 0);
             chip.setBackground(round(downloadsFilter.equals(key) ? gold : card2,
                     downloadsFilter.equals(key) ? gold : line, 12));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(39), 1f);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2, 1f);
             params.setMargins(0, 0, dp(4), 0);
             filters.addView(chip, params);
             chip.setOnClickListener(v -> { downloadsFilter = key; render(); });
         }
-        content.addView(filters);
+        HorizontalScrollView filterRail = new HorizontalScrollView(this);
+        filterRail.setFillViewport(true);
+        filterRail.addView(filters);
+        content.addView(filterRail);
+        filterRail.post(() -> {
+            for (int i = 0; i < filters.getChildCount(); i++) {
+                View chip = filters.getChildAt(i);
+                if (chip.isSelected()) filterRail.scrollTo(Math.max(0, chip.getRight() - filterRail.getWidth()), 0);
+            }
+        });
         LinearLayout tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
-        TextView hint = text("New downloads appear automatically", 11, muted, false);
+        TextView hint = text("New downloads appear automatically", 13, muted, false);
+        downloadSummary = hint;
         tools.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView refresh = text("↻  Refresh", 12, gold, true);
         refresh.setGravity(Gravity.CENTER);
         refresh.setContentDescription("Refresh download status");
         refresh.setBackground(round(card2, line, 11));
         refresh.setOnClickListener(v -> { v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); renderItemsOnly(); });
-        tools.addView(refresh, new LinearLayout.LayoutParams(dp(97), dp(38)));
-        LinearLayout.LayoutParams toolsParams = new LinearLayout.LayoutParams(-1, dp(51));
+        tools.addView(refresh, new LinearLayout.LayoutParams(dp(97), dp(48)));
+        LinearLayout.LayoutParams toolsParams = new LinearLayout.LayoutParams(-1, -2);
         toolsParams.setMargins(0, dp(4), 0, dp(5));
         content.addView(tools, toolsParams);
         ArrayList<DownloadStore.Item> saved = DownloadStore.list(this);
@@ -722,11 +737,11 @@ public class LibraryActivity extends EdgeToEdgeActivity {
             cardState.card.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
         if (downloadsEmptyMessage != null) {
-            boolean any = false;
-            for (ManagedCardState row : managedCards) if (row.card.getVisibility() == View.VISIBLE) { any = true; break; }
-            if (!any) for (DownloadCardState row : downloadCards)
-                if (row.card.getVisibility() == View.VISIBLE) { any = true; break; }
-            downloadsEmptyMessage.setVisibility(any ? View.GONE : View.VISIBLE);
+            int count = 0;
+            for (ManagedCardState row : managedCards) if (row.card.getVisibility() == View.VISIBLE) count++;
+            for (DownloadCardState row : downloadCards) if (row.card.getVisibility() == View.VISIBLE) count++;
+            downloadsEmptyMessage.setVisibility(count > 0 ? View.GONE : View.VISIBLE);
+            downloadSummary.setText(count + (count == 1 ? " download" : " downloads") + " · " + downloadsFilter);
         }
     }
     private void onManagedQuickAction(ManagedDownloadStore.Item item) {
@@ -1371,11 +1386,11 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         if ("video".equals(kind)) { visibleVideos.clear(); visibleVideos.addAll(rows); }
         int shown = 0;
         if (gridMedia) {
-            int columns = getResources().getDisplayMetrics().widthPixels / dp(116);
-            columns = Math.max(2, Math.min(4, columns));
+            int available = content.getWidth() > 0 ? content.getWidth() : dp(getResources().getConfiguration().screenWidthDp - 32);
+            int columns = Math.max(1, Math.min(6, available / dp(136)));
             GridLayout grid = new GridLayout(this);
             grid.setColumnCount(columns);
-            int width = Math.max(dp(90), (getResources().getDisplayMetrics().widthPixels - dp(38)) / columns);
+            int width = available / columns;
             for (MediaRow row : rows) {
                 addGridMediaRow(grid, row, kind, width);
                 shown++;
@@ -1540,7 +1555,8 @@ public class LibraryActivity extends EdgeToEdgeActivity {
         android.widget.FrameLayout cover = new android.widget.FrameLayout(this);
         android.widget.ImageView art = previewView(width - dp(14));
         art.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        cover.addView(art, new android.widget.FrameLayout.LayoutParams(-1, dp(110)));
+        int side = Math.max(dp(72), width - dp(15));
+        cover.addView(art, new android.widget.FrameLayout.LayoutParams(-1, "video".equals(kind) ? side * 9 / 16 : side));
         MediaPreviewCache.bind(this, art, row.uri, kind, row.revision,
                 "video".equals(kind) ? R.drawable.ic_file_video : R.drawable.ic_file_audio);
         TextView options = text(selectingMedia ? (selectedMedia.contains(row.uri.toString()) ? "☑" : "☐") : "⋮", 23, ink, true);

@@ -45,6 +45,34 @@ final class StudioUi {
         return scroll;
     }
 
+    static int stageHeight(Activity activity, int percent) {
+        android.content.res.Configuration window = activity.getResources().getConfiguration();
+        int share = window.screenWidthDp >= 720 ? 54 : percent;
+        return dp(activity, Math.max(190, Math.min(520, window.screenHeightDp * share / 100)));
+    }
+
+    // Keep the preview in view while tools scroll independently on wide windows.
+    static ScrollView mountEditor(Activity activity, LinearLayout content, View lastPreviewItem) {
+        ScrollView controls = scroll(activity, content);
+        if (activity.getResources().getConfiguration().screenWidthDp < 720) {
+            activity.setContentView(controls);
+            return controls;
+        }
+        LinearLayout stage = root(activity);
+        int count = content.indexOfChild(lastPreviewItem) + 1;
+        for (int i = 0; i < count; i++) {
+            View item = content.getChildAt(0);
+            content.removeViewAt(0);
+            stage.addView(item);
+        }
+        LinearLayout panes = row(activity);
+        panes.setBackgroundColor(BG);
+        panes.addView(scroll(activity, stage), new LinearLayout.LayoutParams(0, -1, 1.1f));
+        panes.addView(controls, new LinearLayout.LayoutParams(0, -1, 1f));
+        activity.setContentView(panes);
+        return controls;
+    }
+
     static TextView text(Activity activity, String value, int size, int color, boolean bold) {
         TextView t = new TextView(activity);
         t.setText(value);
@@ -59,6 +87,7 @@ final class StudioUi {
 
     static TextView heading(Activity activity, String value) {
         TextView t = text(activity, value, 28, TEXT, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
         t.setLetterSpacing(-.025f);
         t.setPadding(0, dp(activity, 4), 0, dp(activity, 3));
         return t;
@@ -83,7 +112,7 @@ final class StudioUi {
         TextView back = text(activity, "‹   " + value, 14, GOLD, true);
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setPadding(dp(activity, 12), 0, dp(activity, 14), 0);
-        back.setMinHeight(dp(activity, 42));
+        back.setMinHeight(dp(activity, 48));
         back.setBackground(shape(CARD, STROKE, 14, activity));
         back.setFocusable(true);
         back.setClickable(true);
@@ -135,7 +164,7 @@ final class StudioUi {
         item.setBackground(shape(CARD_ALT, STROKE, 15, activity));
         ImageView image = iconImage(activity, drawableResource, title);
         item.addView(image, new LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24)));
-        TextView label = text(activity, title, 10, TEXT, true);
+        TextView label = text(activity, title, 12, TEXT, true);
         label.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(-2, -2);
         labelParams.topMargin = dp(activity, 5);
@@ -155,8 +184,9 @@ final class StudioUi {
         back.setBackground(shape(CARD_ALT, STROKE, 14, activity));
         back.setContentDescription("Back to Media Studio");
         back.setOnClickListener(v -> onBack.run());
-        header.addView(back, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 46)));
+        header.addView(back, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         TextView heading = text(activity, title, 23, TEXT, true);
+        androidx.core.view.ViewCompat.setAccessibilityHeading(heading, true);
         heading.setLetterSpacing(-.025f);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1f);
         headingParams.leftMargin = dp(activity, 12);
@@ -168,7 +198,7 @@ final class StudioUi {
         help.setBackground(shape(CARD_ALT, STROKE, 14, activity));
         help.setContentDescription("Media tools help");
         help.setOnClickListener(v -> onHelp.run());
-        header.addView(help, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 42)));
+        header.addView(help, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         return header;
     }
 
@@ -218,7 +248,8 @@ final class StudioUi {
         t.setLineSpacing(dp(activity, 2), 1f);
         t.setPadding(dp(activity, 13), dp(activity, 12), dp(activity, 13), dp(activity, 12));
         t.setBackground(shape(CARD_ALT, STROKE, 14, activity));
-        t.setMinHeight(dp(activity, 44));
+        t.setMinHeight(dp(activity, 48));
+        t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         return t;
     }
 

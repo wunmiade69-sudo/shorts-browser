@@ -81,6 +81,9 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
     private int captionPosition = 2; // 0 top, 1 centre, 2 bottom.
     private boolean captionPlate = true;
     private boolean compareOriginal;
+    private Bitmap sample;
+    private ImageView adjustmentPreview;
+    private final java.util.Map<String, android.widget.Button> looks = new java.util.LinkedHashMap<>();
     private boolean busy;
     private boolean suppressHistory;
     private EditState lastRenderedState;
@@ -127,7 +130,12 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         preview.setBackgroundColor(Color.TRANSPARENT);
         preview.setContentDescription("Photo edit preview");
-        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 252));
+        preview.setOnClickListener(v -> {
+            if (busy || original == null) return;
+            compareOriginal = !compareOriginal;
+            showBitmap();
+        });
+        FrameLayout.LayoutParams imageParams = new FrameLayout.LayoutParams(-1, -1);
         stage.addView(preview, imageParams);
         LinearLayout placeholder = new LinearLayout(this);
         placeholder.setOrientation(LinearLayout.VERTICAL);
@@ -143,8 +151,8 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         placeholderHint.setGravity(Gravity.CENTER);
         placeholder.addView(placeholderHint);
         emptyPlaceholder = placeholder;
-        stage.addView(placeholder, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 252), Gravity.CENTER));
-        imageCard.addView(stage, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 252)));
+        stage.addView(placeholder, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        imageCard.addView(stage, new LinearLayout.LayoutParams(-1, StudioUi.stageHeight(this, 38)));
         imageInfo = StudioUi.text(this, "NO IMAGE SELECTED", 10, StudioUi.MUTED, true);
         imageInfo.setLetterSpacing(.09f);
         imageInfo.setPadding(0, StudioUi.dp(this, 12), 0, 0);
@@ -301,6 +309,10 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         addSlider(content, "Temperature", -45f, 45f, 100, (value) -> { temperature = value; });
         addSlider(content, "Vignette", 0f, .82f, 0, (value) -> { vignette = value; });
         LinearLayout adjustCard = StudioUi.card(this);
+        adjustmentPreview = new ImageView(this);
+        adjustmentPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        adjustmentPreview.setContentDescription("Live adjustment preview");
+        adjustCard.addView(adjustmentPreview, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 150)));
         ArrayList<View> sliderCards = new ArrayList<>();
         for (int i = sliderCardsStart; i < content.getChildCount(); i++) sliderCards.add(content.getChildAt(i));
         for (View sliderCard : sliderCards) {
@@ -344,8 +356,7 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         StudioUi.add(content, editorPanelHost, this, 9);
         StudioUi.add(content, status, this, 8);
 
-        editorScroll = StudioUi.scroll(this, content);
-        setContentView(editorScroll);
+        editorScroll = StudioUi.mountEditor(this, content, historyRow);
         for (int i = 1; i < content.getChildCount(); i++) StudioUi.animateIn(this, content.getChildAt(i), Math.min(120, i * 15));
     }
 
@@ -417,6 +428,8 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
 
     private void addFilterOption(LinearLayout parent, String title) {
         android.widget.Button option = StudioUi.button(this, title, false);
+        looks.put(title, option);
+        option.setCompoundDrawablePadding(StudioUi.dp(this, 6));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.rightMargin = StudioUi.dp(this, 7);
         parent.addView(option, p);
@@ -547,9 +560,19 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         SeekBar.OnSeekBarChangeListener listener = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 label.setText(title + " · " + displayValue(title, progress));
+                if (!fromUser || busy || sample == null) return;
+                change.set(min + (max - min) * progress / 200f);
+                adjustmentPreview.removeCallbacks(liveAdjustment);
+                adjustmentPreview.postOnAnimation(liveAdjustment);
+                if (!bar.isPressed()) {
+                    bar.removeCallbacks(commitAdjustment);
+                    bar.postDelayed(commitAdjustment, 220);
+                }
             }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStartTrackingTouch(SeekBar bar) { bar.removeCallbacks(commitAdjustment); }
             @Override public void onStopTrackingTouch(SeekBar bar) {
+                bar.removeCallbacks(commitAdjustment);
+                adjustmentPreview.removeCallbacks(liveAdjustment);
                 float value = min + (max - min) * bar.getProgress() / 200f;
                 change.set(value);
                 renderEdits();
@@ -625,6 +648,8 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
                 if (original != null && !original.isRecycled()) original.recycle();
                 if (rendered != null && !rendered.isRecycled()) rendered.recycle();
                 original = loaded; rendered = loaded; rotation = loadedRotation; flipped = loadedFlip; cropAspect = 0f;
+                compareOriginal = false;
+                prepareLooks(loaded);
                 brightness = 0f; saturation = 1f; contrast = 1f; temperature = 0f; caption = ""; filterPreset = "Original";
                 frameColor = Color.TRANSPARENT; cropButton.setText("Reset crop");
                 if (filterSelection != null) filterSelection.setText("CURRENT LOOK  ·  ORIGINAL");
@@ -746,9 +771,42 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         return output;
     }
 
+    private final Runnable commitAdjustment = this::renderEdits;
+    private final Runnable liveAdjustment = () -> {
+        if (busy || sample == null || sample.isRecycled()) return;
+        Bitmap draft = transform(sample, rotation, flipped, cropAspect, brightness, saturation,
+                contrast, temperature, vignette, caption, filterPreset, captionColor, captionPosition, captionPlate, frameColor);
+        adjustmentPreview.setImageBitmap(draft);
+        preview.setImageBitmap(draft);
+    };
+
+    private void prepareLooks(Bitmap source) {
+        float scale = Math.min(1f, 320f / Math.max(source.getWidth(), source.getHeight()));
+        sample = Bitmap.createScaledBitmap(source, Math.max(1, Math.round(source.getWidth() * scale)),
+                Math.max(1, Math.round(source.getHeight() * scale)), true);
+        Bitmap square = android.media.ThumbnailUtils.extractThumbnail(sample, 96, 96);
+        int side = StudioUi.dp(this, 62);
+        for (java.util.Map.Entry<String, android.widget.Button> look : looks.entrySet()) {
+            Bitmap thumb = transform(square, rotation, flipped, 0, 0, 1, 1, 0, 0,
+                    "", look.getKey(), Color.WHITE, 0, false, Color.TRANSPARENT);
+            android.graphics.drawable.BitmapDrawable icon = new android.graphics.drawable.BitmapDrawable(getResources(), thumb);
+            icon.setBounds(0, 0, side, side);
+            look.getValue().setCompoundDrawables(null, icon, null, null);
+        }
+    }
+
     private void showBitmap() {
         Bitmap shown = compareOriginal ? original : rendered;
-        if (preview != null && shown != null && !shown.isRecycled()) preview.setImageBitmap(shown);
+        if (preview != null && shown != null && !shown.isRecycled()) {
+            preview.setImageBitmap(shown);
+            adjustmentPreview.setImageBitmap(shown);
+            String hint = compareOriginal ? "Original · Tap to see edits" : "Edited preview · Tap to see original";
+            preview.setContentDescription(hint);
+            imageInfo.setText(shown.getWidth() + " × " + shown.getHeight() + " px  ·  " + hint);
+            for (java.util.Map.Entry<String, android.widget.Button> look : looks.entrySet()) {
+                look.getValue().setTextColor(look.getKey().equals(filterPreset) ? StudioUi.GOLD : StudioUi.TEXT);
+            }
+        }
     }
 
     private void askCaption() {

@@ -233,26 +233,21 @@ public class MainActivity extends EdgeToEdgeActivity {
         browserBar = new LinearLayout(this);
         browserBar.setOrientation(LinearLayout.HORIZONTAL);
         browserBar.setGravity(Gravity.CENTER_VERTICAL);
-        browserBar.setPadding(dp(4), dp(5), dp(4), dp(5));
+        browserBar.setPadding(dp(4), dp(3), dp(4), dp(3));
         browserBar.setBackgroundColor(Color.rgb(23, 27, 34));
         // Keep a readable address bar on narrow phones. Navigation gets its own
         // compact upper strip instead of squeezing six icons and URL into one row.
         boolean narrow = getResources().getDisplayMetrics().widthPixels
                 / getResources().getDisplayMetrics().density < 420f;
-        if (narrow) {
-            LinearLayout navStrip = new LinearLayout(this);
-            navStrip.setGravity(Gravity.CENTER_VERTICAL);
-            navStrip.setPadding(dp(8), 0, dp(8), 0);
-            navStrip.setBackgroundColor(Color.rgb(23, 27, 34));
-            navigationHost = navStrip;
-            navStrip.setVisibility(View.GONE);
-            root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(44)));
-        } else {
-            navigationHost = browserBar;
-        }
+        LinearLayout navStrip = new LinearLayout(this);
+        navStrip.setGravity(Gravity.CENTER);
+        navStrip.setBackgroundColor(Color.rgb(23, 27, 34));
+        navigationHost = narrow ? navStrip : browserBar;
+        navStrip.setVisibility(View.GONE);
+        root.addView(navStrip, new LinearLayout.LayoutParams(-1, dp(48)));
         browserBar.setVisibility(View.GONE);
         root.addView(browserBar, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         // Thin native progress line: visible during network navigation and refresh.
         pageLoadingIndicator = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         pageLoadingIndicator.setIndeterminate(true);
@@ -269,7 +264,8 @@ public class MainActivity extends EdgeToEdgeActivity {
 
         addressInput = new EditText(this);
         addressInput.setSingleLine(true);
-        addressInput.setTextSize(13);
+        addressInput.setTextSize(15);
+        addressInput.setMinHeight(dp(48));
         addressInput.setTextColor(Color.rgb(237, 240, 247));
         addressInput.setHintTextColor(Color.rgb(143, 153, 171));
         addressInput.setHint("Search or enter website");
@@ -282,7 +278,7 @@ public class MainActivity extends EdgeToEdgeActivity {
         addressBackground.setCornerRadius(dp(13));
         addressBackground.setStroke(dp(1), Color.rgb(48, 55, 70));
         addressInput.setBackground(addressBackground);
-        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        LinearLayout.LayoutParams addressParams = new LinearLayout.LayoutParams(0, -2, 1f);
         addressParams.setMargins(dp(2), 0, dp(2), 0);
         browserBar.addView(addressInput, addressParams);
         addressInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -296,6 +292,24 @@ public class MainActivity extends EdgeToEdgeActivity {
         addBrowserButton(R.drawable.ic_nav_download, "Find direct page downloads", true, this::showPageDownloads);
         addTabCountButton(navigationHost);
         addBrowserButton(R.drawable.ic_nav_menu, "Browser menu", false, this::showBrowserMenu);
+        // The activity survives rotation and split-screen resizing. Move only the
+        // navigation buttons so the live address field and WebViews retain focus.
+        root.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            int available = r - l - view.getPaddingLeft() - view.getPaddingRight();
+            boolean split = available < dp(456);
+            if (available <= 0 || split == (navigationHost == navStrip)) return;
+            if (split) {
+                navigationHost = navStrip;
+                for (int i = 0; i < 3; i++) moveNavItem(browserBar, 0, navStrip, i);
+                moveNavItem(browserBar, 2, navStrip, 3);
+                navStrip.setVisibility(browserBar.getVisibility());
+            } else {
+                navigationHost = browserBar;
+                for (int i = 0; i < 3; i++) moveNavItem(navStrip, 0, browserBar, i);
+                moveNavItem(navStrip, 0, browserBar, 5);
+                navStrip.setVisibility(View.GONE);
+            }
+        });
 
         webContainer = new LinearLayout(this);
         webContainer.setOrientation(LinearLayout.VERTICAL);
@@ -2573,6 +2587,17 @@ public class MainActivity extends EdgeToEdgeActivity {
         });
     }
 
+    private void moveNavItem(LinearLayout from, int index, LinearLayout to, int destination) {
+        View item = from.getChildAt(index);
+        from.removeViewAt(index);
+        to.addView(item, destination, navSize(to));
+    }
+
+    private LinearLayout.LayoutParams navSize(LinearLayout host) {
+        return host == browserBar ? new LinearLayout.LayoutParams(dp(48), dp(48))
+                : new LinearLayout.LayoutParams(0, dp(48), 1f);
+    }
+
     private void addBrowserButton(int iconRes, String description, boolean accent, Runnable action) {
         addBrowserButton(browserBar, iconRes, description, accent, action);
     }
@@ -2591,8 +2616,7 @@ public class MainActivity extends EdgeToEdgeActivity {
         surface.setCornerRadius(dp(10));
         button.setBackground(new RippleDrawable(
                 ColorStateList.valueOf(Color.rgb(82, 88, 100)), surface, null));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(44), dp(44));
-        host.addView(button, params);
+        host.addView(button, navSize(host));
         button.setOnClickListener(v -> {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
             action.run();
@@ -2626,7 +2650,9 @@ public class MainActivity extends EdgeToEdgeActivity {
             showTabsDialog();
         });
         icon.setOnClickListener(v -> holder.performClick());
-        host.addView(holder, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        badgeLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        tabCountBadge.setTranslationX(dp(13));
+        host.addView(holder, navSize(host));
         updateTabCountBadge();
     }
 

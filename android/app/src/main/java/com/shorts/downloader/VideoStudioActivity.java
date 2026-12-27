@@ -67,6 +67,7 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
     private EditText endSeconds;
     private CheckBox muteAudio;
     private SeekBar timelineSeek;
+    private TrimTrack trimTrack;
     private TextView playheadLabel;
     private TextView rangeLabel;
     private android.widget.Button markStartButton;
@@ -184,17 +185,17 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         videoView = new StudioVideoPreview(this);
         // TextureView does not support background drawables/colors on Android 15.
         // The rounded playerFrame behind this transparent preview supplies the background.
-        playerFrame.addView(videoView, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
+        playerFrame.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
         previewPrompt = StudioUi.text(this, "Select a video to preview", 14, StudioUi.MUTED, true);
         previewPrompt.setGravity(Gravity.CENTER);
         previewPrompt.setLineSpacing(StudioUi.dp(this, 7), 1f);
-        playerFrame.addView(previewPrompt, new FrameLayout.LayoutParams(-1, StudioUi.dp(this, 218), Gravity.CENTER));
+        playerFrame.addView(previewPrompt, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         videoView.setOnFirstFrameRenderedListener(() -> {
             uiHandler.removeCallbacks(previewFrameWatchdog);
             previewPrompt.setVisibility(View.GONE);
             if (status != null) status.setText("Video frame rendering correctly.");
         });
-        previewCard.addView(playerFrame, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 218)));
+        previewCard.addView(playerFrame, new LinearLayout.LayoutParams(-1, StudioUi.stageHeight(this, 32)));
         selectedLabel = StudioUi.text(this, "NO VIDEO SELECTED", 11, StudioUi.MUTED, true);
         selectedLabel.setLetterSpacing(.075f);
         selectedLabel.setPadding(0, StudioUi.dp(this, 12), 0, 0);
@@ -202,7 +203,7 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
 
         LinearLayout timelineCard = StudioUi.card(this);
         LinearLayout timelineHead = StudioUi.row(this);
-        StudioUi.add(timelineHead, StudioUi.text(this, "TIMELINE SCRUBBER", 10, StudioUi.GREEN, true), this, 0);
+        StudioUi.equalWeight(timelineHead, StudioUi.text(this, "TIMELINE SCRUBBER", 12, StudioUi.GREEN, true), this, 6);
         playheadLabel = StudioUi.text(this, "0:00 / 0:00", 11, StudioUi.MUTED, true);
         playheadLabel.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         timelineHead.addView(playheadLabel, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -218,13 +219,17 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         timelineSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 if (durationMs > 0 && playheadLabel != null) playheadLabel.setText(time(durationMs * progress / 1000L) + " / " + time(durationMs));
+                if (trimTrack != null) trimTrack.invalidate();
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) {
                 if (selectedVideo != null && durationMs > 0) videoView.seekTo((int)(durationMs * bar.getProgress() / 1000L));
             }
         });
-        timelineCard.addView(timelineSeek, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 42)));
+        timelineCard.addView(timelineSeek, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 48)));
+        trimTrack = new TrimTrack();
+        timelineCard.addView(trimTrack, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 66)));
+        timelineCard.addView(StudioUi.text(this, "Drag gold ends to trim · Green shows queued cuts", 12, StudioUi.MUTED, false));
         LinearLayout markerRow = StudioUi.row(this);
         markStartButton = StudioUi.button(this, "Set IN point", false); markStartButton.setEnabled(false); markStartButton.setAlpha(.48f);
         markEndButton = StudioUi.button(this, "Set OUT point", false); markEndButton.setEnabled(false); markEndButton.setAlpha(.48f);
@@ -407,8 +412,9 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         StudioUi.add(content, exportActionsRow, this, 7);
         StudioUi.add(content, status, this, 8);
 
-        editorScroll = StudioUi.scroll(this, content);
-        setContentView(editorScroll);
+        startSeconds.addTextChangedListener(trimTrack);
+        endSeconds.addTextChangedListener(trimTrack);
+        editorScroll = StudioUi.mountEditor(this, content, previewActions);
         setEditorBusy(false);
         // Animation Studio can hand off a rendered MP4 directly without making users browse for it.
         Uri animationExport = null;
@@ -1213,6 +1219,7 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
     }
 
     private void refreshCutList() {
+        if (trimTrack != null) trimTrack.invalidate();
         if (cutListLabel == null) return;
         if (keptSegments.isEmpty()) cutListLabel.setText("No segments queued. Export will use the current IN/OUT points.");
         else {
@@ -1449,6 +1456,74 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
     }
 
     private final java.util.ArrayList<android.widget.Button> speedOptionButtons = new java.util.ArrayList<>();
+
+    private final class TrimTrack extends View implements android.text.TextWatcher {
+        private final android.graphics.Paint ink = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int edge = StudioUi.dp(VideoStudioActivity.this, 16);
+        private boolean draggingStart;
+        private long leftMs, rightMs;
+
+        TrimTrack() {
+            super(VideoStudioActivity.this);
+            setContentDescription("Trim selection. Use the IN and OUT buttons or time fields for precise trimming.");
+        }
+
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+        @Override public void afterTextChanged(android.text.Editable s) {
+            if (durationMs <= 0) { invalidate(); return; }
+            leftMs = Math.min(durationMs, parseSeconds(startSeconds, 0));
+            rightMs = Math.min(durationMs, parseSeconds(endSeconds, durationMs));
+            updateRangeLabel(parseSeconds(startSeconds, 0), parseSeconds(endSeconds, durationMs));
+            invalidate();
+        }
+
+        private float x(long ms) {
+            return edge + (getWidth() - 2f * edge) * ms / Math.max(1L, durationMs);
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float h = getHeight();
+            ink.setColor(StudioUi.STROKE);
+            c.drawRoundRect(edge, h*.15f, getWidth()-edge, h*.68f, 8, 8, ink);
+            if (durationMs <= 0) return;
+            float a = x(leftMs), b = x(rightMs);
+            ink.setColor(0x665f91ba);
+            if (a < b) c.drawRect(a, h*.15f, b, h*.68f, ink);
+            ink.setColor(StudioUi.GREEN);
+            for (ClipSegment cut : keptSegments) c.drawRoundRect(x(cut.startMs), h*.78f, x(cut.endMs), h*.92f, 4, 4, ink);
+            ink.setColor(StudioUi.GOLD);
+            c.drawRoundRect(a-edge*.65f, 0, a, h*.75f, 6, 6, ink);
+            c.drawRoundRect(b, 0, b+edge*.65f, h*.75f, 6, 6, ink);
+            ink.setColor(StudioUi.TEXT);
+            float cursor = x(durationMs * timelineSeek.getProgress() / 1000L);
+            c.drawRect(cursor-2, 0, cursor+2, h, ink);
+        }
+
+        @Override public boolean onTouchEvent(android.view.MotionEvent event) {
+            if (busy || !timelineSeek.isEnabled() || durationMs <= 0 || getWidth() <= edge*2) return false;
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
+                draggingStart = event.getX() < (x(leftMs) + x(rightMs)) / 2;
+                getParent().requestDisallowInterceptTouchEvent(true);
+                recordEditorUndo();
+            }
+            if (action == android.view.MotionEvent.ACTION_CANCEL) return true;
+            long at = Math.round(durationMs * (double)(event.getX()-edge) / (getWidth()-2*edge));
+            long gap = Math.min(100, durationMs);
+            long bound = draggingStart ? Math.max(0, Math.min(at, rightMs-gap))
+                    : Math.min(durationMs, Math.max(at, leftMs+gap));
+            (draggingStart ? startSeconds : endSeconds).setText(String.format(Locale.ROOT, "%.3f", bound / 1000d));
+            if (action == android.view.MotionEvent.ACTION_UP) {
+                videoView.seekTo((int) Math.min(Integer.MAX_VALUE, bound));
+                timelineSeek.setProgress((int)(bound * 1000 / durationMs));
+                performClick();
+            }
+            return true;
+        }
+
+        @Override public boolean performClick() { super.performClick(); return true; }
+    }
 
     private void setMarker(boolean start) {
         if (selectedVideo == null || durationMs <= 0) return;

@@ -75,7 +75,7 @@ class ReleaseShareGuideTests(unittest.TestCase):
         expected=['Send and receive','Read the KJV Bible','Read the Quran',
                   'Keep church and study notes','Protect your private files']
         for title in expected: self.assertIn("title: '"+title+"'",code)
-        self.assertEqual(8,code.count("{title: '"))
+        self.assertEqual(12,code.count("{title: '"))  # 11 help topics and one welcome-only page
         self.assertIn('shorts-browser-guide-done-v2',code)
         self.assertIn('Version 9.5.57',(ASSETS/'browser.html').read_text())
 

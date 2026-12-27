@@ -69,6 +69,8 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     private TextView modeButton;
     private TextView selectedLabel;
     private TextView timeReadout;
+    private TextView playbackControl;
+    private boolean focusCanvas;
     private TextView autoKeyButton;
     private LinearLayout autoKeyRow;
     private LinearLayout objectActionsBar;
@@ -111,6 +113,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     }
 
     private void showHome() {
+        focusCanvas = false;
         stopPlayback();
         LinearLayout content = StudioUi.root(this);
         StudioUi.add(content, StudioUi.compactHeader(this, "Animation Studio", this::finish,
@@ -248,13 +251,15 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         LinearLayout header = StudioUi.row(this);
         TextView back = StudioUi.text(this, "‹", 30, StudioUi.GOLD, false);
         back.setGravity(Gravity.CENTER); back.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 14, this));
-        header.addView(back, new LinearLayout.LayoutParams(StudioUi.dp(this, 42), StudioUi.dp(this, 44)));
+        back.setContentDescription("Save and return to animation projects");
+        header.addView(back, new LinearLayout.LayoutParams(StudioUi.dp(this, 48), StudioUi.dp(this, 48)));
         back.setOnClickListener(v -> { saveProject(false); project = null; selectedObject = null; drawMode = false; showHome(); });
         LinearLayout titleBox = new LinearLayout(this); titleBox.setOrientation(LinearLayout.VERTICAL);
         titleBox.setPadding(StudioUi.dp(this, 10), 0, StudioUi.dp(this, 8), 0);
         StudioUi.add(titleBox, StudioUi.text(this, project.name, 17, StudioUi.TEXT, true), this, 0);
         StudioUi.add(titleBox, StudioUi.text(this, "ANIMATION EDITOR", 9, StudioUi.GREEN, true), this, 0);
         header.addView(titleBox, new LinearLayout.LayoutParams(0, -2, 1f));
+        addToolButton(header, "Focus", () -> { focusCanvas = true; showEditor(); });
         TextView save = StudioUi.text(this, "SAVE", 12, StudioUi.GOLD, true); save.setGravity(Gravity.CENTER);
         save.setPadding(StudioUi.dp(this, 10), 0, StudioUi.dp(this, 10), 0); save.setContentDescription("Save animation project");
         save.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 12, this));
@@ -265,10 +270,11 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         LinearLayout modeRow = StudioUi.row(this);
         modeButton = StudioUi.text(this, advancedMode ? "ADVANCED MODE  ▾" : "SIMPLE MODE  ▾", 12, StudioUi.GOLD, true);
         modeButton.setGravity(Gravity.CENTER); modeButton.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 12, this));
-        modeRow.addView(modeButton, new LinearLayout.LayoutParams(0, StudioUi.dp(this, 40), 1f));
+        modeButton.setMinHeight(StudioUi.dp(this, 48));
+        modeRow.addView(modeButton, new LinearLayout.LayoutParams(0, -2, 1f));
         selectedLabel = StudioUi.text(this, selectedObject == null ? "No object selected" : selectedObject.name, 11, StudioUi.MUTED, false);
         selectedLabel.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
-        modeRow.addView(selectedLabel, new LinearLayout.LayoutParams(0, StudioUi.dp(this, 40), 1.1f));
+        modeRow.addView(selectedLabel, new LinearLayout.LayoutParams(0, -2, 1.1f));
         modeButton.setOnClickListener(v -> chooseMode());
         StudioUi.add(root, modeRow, this, 8);
         objectActionsBar = StudioUi.row(this);
@@ -281,9 +287,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         preview = new AnimationPreviewView();
         preview.setBackground(StudioUi.shape(StudioUi.PREVIEW_BG, StudioUi.STROKE, 18, this));
         preview.setContentDescription("Animation canvas preview. Draw on it when Draw mode is active.");
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, 0, 1f);
-        previewParams.height = StudioUi.dp(this, advancedMode ? 180 : 200);
-        previewParams.weight = 0f;
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(-1, StudioUi.stageHeight(this, 34));
         root.addView(preview, previewParams);
 
         status = StudioUi.status(this, drawMode ? "DRAW MODE · Touch and drag on the canvas" : "Select a tool, then preview your animation.");
@@ -324,7 +328,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         }
 
         LinearLayout timelineHeader = StudioUi.row(this);
-        StudioUi.add(timelineHeader, StudioUi.text(this, "TIMELINE", 10, StudioUi.GREEN, true), this, 0);
+        StudioUi.equalWeight(timelineHeader, StudioUi.text(this, "TIMELINE", 12, StudioUi.GREEN, true), this, 6);
         timeReadout = StudioUi.text(this, formatTime(currentTimeMs) + " / " + formatTime(project.durationMs), 10, StudioUi.MUTED, false);
         timelineHeader.addView(timeReadout, new LinearLayout.LayoutParams(0, -2, 1f));
         timeReadout.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -345,6 +349,9 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
             @Override public void onStartTrackingTouch(SeekBar seekBar) { if (playing) stopPlayback(); }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
+        timeline.setMinimumHeight(StudioUi.dp(this, 48));
+        timeline.setProgressTintList(android.content.res.ColorStateList.valueOf(StudioUi.GOLD));
+        timeline.setThumbTintList(android.content.res.ColorStateList.valueOf(StudioUi.GOLD));
         StudioUi.add(root, timeline, this, 4);
         autoKeyRow = StudioUi.row(this);
         autoKeyButton = StudioUi.text(this, autoKey ? "AUTO-KEY  ON" : "AUTO-KEY  OFF", 11, autoKey ? StudioUi.GREEN : StudioUi.MUTED, true);
@@ -372,12 +379,35 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         StudioUi.add(root, keyframeScroll, this, 2);
         LinearLayout quickActions = StudioUi.row(this);
         addSmallButton(quickActions, playing ? "Pause" : "▶ Preview", this::togglePlayback);
+        playbackControl = (TextView) quickActions.getChildAt(0);
         addSmallButton(quickActions, "Undo", this::undoEdit);
         addSmallButton(quickActions, "Redo", this::redoEdit);
         addSmallButton(quickActions, "Export", this::chooseExportFormat);
         StudioUi.add(root, quickActions, this, 5);
         addAudioTimeline(root);
-        setContentView(root);
+        if (focusCanvas) {
+            root.removeView(preview);
+            root.removeView(timeline);
+            timelineHeader.removeView(timeReadout);
+            LinearLayout stage = StudioUi.root(this);
+            stage.setPadding(0, 0, 0, 0);
+            stage.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1f));
+            stage.addView(timeline, new LinearLayout.LayoutParams(-1, -2));
+            HorizontalScrollView rail = new HorizontalScrollView(this);
+            LinearLayout dock = StudioUi.row(this);
+            dock.setBackground(StudioUi.shape(StudioUi.CARD, StudioUi.STROKE, 16, this));
+            addToolButton(dock, "Done", this::exitFocus);
+            addToolButton(dock, "Play", this::togglePlayback);
+            playbackControl = (TextView) dock.getChildAt(1);
+            addToolButton(dock, drawMode ? "Select" : "Draw", this::toggleDrawMode);
+            addToolButton(dock, "Undo", this::undoEdit);
+            addToolButton(dock, "Redo", this::redoEdit);
+            if (drawMode) addToolButton(dock, "Brush", this::chooseBrush);
+            dock.addView(timeReadout, new LinearLayout.LayoutParams(-2, -2));
+            rail.addView(dock);
+            stage.addView(rail, new LinearLayout.LayoutParams(-1, -2));
+            setContentView(stage);
+        } else StudioUi.mountEditor(this, root, preview);
         refreshSelectionStatus();
         updateKeyframeStrip();
         scheduleAutosave();
@@ -386,9 +416,9 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     private void addToolButton(LinearLayout row, String label, Runnable action) {
         TextView button = StudioUi.text(this, label, 12, StudioUi.TEXT, true);
         button.setGravity(Gravity.CENTER); button.setPadding(StudioUi.dp(this, 12), 0, StudioUi.dp(this, 12), 0);
-        button.setMinHeight(StudioUi.dp(this, 42));
+        button.setMinHeight(StudioUi.dp(this, 48));
         button.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 12, this));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, StudioUi.dp(this, 42));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
         params.rightMargin = StudioUi.dp(this, 7); row.addView(button, params);
         button.setOnClickListener(v -> action.run());
     }
@@ -396,7 +426,8 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     private void addSmallButton(LinearLayout row, String label, Runnable action) {
         TextView button = StudioUi.text(this, label, 11, StudioUi.GOLD, true);
         button.setGravity(Gravity.CENTER); button.setBackground(StudioUi.shape(StudioUi.CARD, StudioUi.STROKE, 10, this));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, StudioUi.dp(this, 36), 1f);
+        button.setMinHeight(StudioUi.dp(this, 48));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
         params.rightMargin = StudioUi.dp(this, 6); row.addView(button, params); button.setOnClickListener(v -> action.run());
     }
 
@@ -1200,10 +1231,16 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         return last.length() > 42 ? last.substring(last.length() - 42) : last;
     }
 
+    private void exitFocus() {
+        focusCanvas = false;
+        showEditor();
+    }
+
     private void togglePlayback() {
         if (playing) { stopPlayback(); return; }
         if (currentTimeMs >= project.durationMs) currentTimeMs = 0;
         playing = true; playbackStartUptime = SystemClock.uptimeMillis(); playbackStartTimeMs = currentTimeMs;
+        if (playbackControl != null) playbackControl.setText("Pause");
         Choreographer.getInstance().postFrameCallback(this);
         syncAudioAtCurrentTime();
         if (status != null) status.setText("Preview playing · frame timing is based on the project clock.");
@@ -1231,6 +1268,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     }
 
     private void stopPlayback() {
+        if (playbackControl != null) playbackControl.setText(focusCanvas ? "Play" : "▶ Preview");
         if (playing) Choreographer.getInstance().removeFrameCallback(this);
         playing = false;
         releaseAudioPlayers();
@@ -1445,6 +1483,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
     private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_SHORT).show(); }
 
     @Override public void onBackPressed() {
+        if (focusCanvas) { exitFocus(); return; }
         if (project != null) { saveProject(false); stopPlayback(); project = null; selectedObject = null; showHome(); }
         else super.onBackPressed();
     }
@@ -1492,6 +1531,9 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
 
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (project == null) return super.onTouchEvent(event);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && getParent() != null) {
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
             float scale = Math.min(getWidth() / (float) project.canvasWidth, getHeight() / (float) project.canvasHeight);
             float left = (getWidth() - project.canvasWidth * scale) / 2f;
             float top = (getHeight() - project.canvasHeight * scale) / 2f;

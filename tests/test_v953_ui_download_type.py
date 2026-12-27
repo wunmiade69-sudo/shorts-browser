@@ -40,7 +40,7 @@ class DownloadUsabilityTests(unittest.TestCase):
             self.assertIn(required, self.library)
 
     def test_refresh_is_compact_not_full_width(self):
-        self.assertIn('new LinearLayout.LayoutParams(dp(97), dp(38))', self.library)
+        self.assertIn('new LinearLayout.LayoutParams(dp(97), dp(48))', self.library)
         self.assertIn('"↻  Refresh"', self.library)
         self.assertNotIn('addSecondary("Refresh downloads"', self.library)
 

@@ -39,9 +39,9 @@ class PremiumUiTests(unittest.TestCase):
         self.assertIn('setBrowserChromeVisible(!appPage)', self.main)
         self.assertIn('setSearchScreenVisible(false)', self.main)
 
-    def test_toolbar_and_badge_use_smaller_dimensions(self):
-        self.assertIn('new LinearLayout.LayoutParams(-1, dp(44))', self.main)
-        self.assertIn('new LinearLayout.LayoutParams(dp(44), dp(44))', self.main)
+    def test_toolbar_touch_targets_and_compact_badge(self):
+        self.assertIn('new LinearLayout.LayoutParams(-1, dp(48))', self.main)
+        self.assertIn('new LinearLayout.LayoutParams(dp(48), dp(48))', self.main)
         self.assertIn('new FrameLayout.LayoutParams(dp(16), dp(16)', self.main)
         self.assertIn('tabCountBadge.setTextSize(9)', self.main)
 

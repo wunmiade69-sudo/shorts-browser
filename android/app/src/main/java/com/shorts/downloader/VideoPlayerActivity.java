@@ -243,7 +243,7 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
 
         LinearLayout timeline = new LinearLayout(this);
         timeline.setGravity(Gravity.CENTER_VERTICAL);
-        controls.addView(timeline, new LinearLayout.LayoutParams(-1, dp(39)));
+        controls.addView(timeline, new LinearLayout.LayoutParams(-1, dp(48)));
         timeLabel = label("0:00", 12, WHITE);
         timeLabel.setMinWidth(dp(38));
         timeline.addView(timeLabel);
@@ -252,7 +252,9 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
         progress.setThumbTintList(android.content.res.ColorStateList.valueOf(GOLD));
         progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(87, 94, 108)));
-        LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(0, dp(38), 1);
+        progress.setContentDescription("Seek in video");
+        timeLabel.setFontFeatureSettings("tnum");
+        LinearLayout.LayoutParams seekParams = new LinearLayout.LayoutParams(0, dp(48), 1);
         seekParams.setMargins(dp(5), 0, dp(5), 0);
         timeline.addView(progress, seekParams);
         durationLabel = label("0:00", 12, MUTED);
@@ -300,21 +302,21 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER);
-        controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(42)));
+        controls.addView(footer, new LinearLayout.LayoutParams(-1, dp(48)));
         TextView hint = label("Swipe controls", 11, MUTED);
         footer.addView(hint, new LinearLayout.LayoutParams(0, -2, 1f));
         speedButton = controlButton("1×", "Playback speed", 40);
         speedButton.setTextSize(12);
         speedButton.setOnClickListener(v -> { feedback(v); chooseSpeed(); });
-        footer.addView(speedButton, new LinearLayout.LayoutParams(dp(48), dp(36)));
+        footer.addView(speedButton, new LinearLayout.LayoutParams(dp(60), dp(48)));
         TextView subtitle = controlButton("CC", "Select a subtitle file", 38);
         subtitle.setTextSize(13);
         subtitle.setOnClickListener(v -> { feedback(v); pickSubtitle(); });
-        footer.addView(subtitle, new LinearLayout.LayoutParams(dp(44), dp(36)));
+        footer.addView(subtitle, new LinearLayout.LayoutParams(dp(48), dp(48)));
         lockAction = controlButton("Lock", "Lock video controls", 36);
         lockAction.setTextSize(11);
         lockAction.setOnClickListener(v -> { feedback(v); toggleScreenLock(); });
-        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(dp(45), dp(36));
+        LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(dp(48), dp(48));
         lockParams.leftMargin = dp(5);
         footer.addView(lockAction, lockParams);
     }
@@ -611,6 +613,9 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
         }
         boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         portraitControls = !landscape;
+        int side = Math.max(dp(8), (frame.getWidth() - dp(680)) / 2);
+        int inset = frame.getWidth() < dp(380) ? dp(6) : dp(14);
+        controls.setPadding(inset, dp(4), inset, dp(4));
         rotateButton.setContentDescription(landscape ? "Return to portrait" : "Rotate video to landscape");
         if (landscape) {
             video.setLayoutParams(new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
@@ -619,7 +624,7 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
             headerParams.setMargins(dp(12), dp(9), dp(12), 0);
             header.setLayoutParams(headerParams);
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-            controlParams.setMargins(dp(10), 0, dp(10), dp(12));
+            controlParams.setMargins(side, 0, side, dp(8));
             controls.setLayoutParams(controlParams);
             setControlsVisible(true);
             scheduleHide();
@@ -633,10 +638,10 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
             // A tall video must be fitted and CENTERED, rather than left-aligned in an
             // overly wide VideoView. Keep room for the transport dock on short screens.
             int top = dp(70);
-            int bottomSpace = dp(174); // keep a stable, bottom-aligned control dock
-            int availableHeight = Math.max(dp(170), height - top - bottomSpace);
-            int stage = Math.max(dp(170), Math.min(Math.round(width / aspect), availableHeight));
-            int renderedWidth = Math.min(width, Math.max(dp(110), Math.round(stage * aspect)));
+            int bottomSpace = dp(178);
+            int availableHeight = Math.max(1, height - top - bottomSpace);
+            int stage = Math.max(1, Math.min(Math.round(width / aspect), availableHeight));
+            int renderedWidth = Math.min(width, Math.max(1, Math.round(stage * aspect)));
             if (renderedWidth == width && aspect > 0) stage = Math.min(stage, Math.round(width / aspect));
             FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(
                     renderedWidth, stage, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
@@ -651,7 +656,7 @@ public final class VideoPlayerActivity extends EdgeToEdgeActivity {
             headerParams.setMargins(dp(12), dp(9), dp(12), 0);
             header.setLayoutParams(headerParams);
             FrameLayout.LayoutParams controlParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-            controlParams.setMargins(dp(10), 0, dp(10), dp(12));
+            controlParams.setMargins(side, 0, side, dp(12));
             controls.setLayoutParams(controlParams);
             setControlsVisible(true);
             scheduleHide();

@@ -2,12 +2,23 @@
 <resources>
     <style name="ShortsTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:colorAccent">#D4A84F</item>
+        <item name="android:textColorPrimary">#F5F7FA</item>
+        <item name="android:textColorSecondary">#BAC6D4</item>
+        <item name="android:textColorHint">#ACB8C8</item>
+        <item name="android:colorControlActivated">#ECC981</item>
+        <item name="android:colorControlHighlight">#44ECC981</item>
+        <item name="android:buttonStyle">@style/ShortsButton</item>
         <item name="android:windowBackground">@drawable/splash_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:statusBarColor">#0F1115</item>
         <item name="android:navigationBarColor">#0F1115</item>
         <item name="android:fontFamily">sans</item>
         <item name="android:alertDialogTheme">@style/ShortsDialogTheme</item>
+    </style>
+    <style name="ShortsButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:textAllCaps">false</item>
     </style>
     <style name="ShortsDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
         <item name="android:windowBackground">#171B22</item>
