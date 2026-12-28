@@ -1611,6 +1611,10 @@ public class MainActivity extends EdgeToEdgeActivity {
             final int which = i;
             WebView tab = webTabs.get(i);
             Uri uri = safeUri(tab.getUrl());
+            boolean appTab = isTrustedAppPage(tab.getUrl());
+            String appUrl = tab.getUrl() == null ? "" : tab.getUrl();
+            boolean settingsTab = appTab && Boolean.TRUE.equals(settingsOpenInTabs.get(tab));
+            boolean searchTab = appTab && appUrl.contains("#search");
             if (i % 2 == 0) {   // two tab cards per row
                 gridRow = new LinearLayout(this);
                 gridRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1618,27 +1622,91 @@ public class MainActivity extends EdgeToEdgeActivity {
             }
             LinearLayout cardView = new LinearLayout(this);
             cardView.setOrientation(LinearLayout.VERTICAL);
-            cardView.setPadding(dp(10), dp(10), dp(10), dp(10));
+            cardView.setPadding(dp(10), dp(10), dp(10), dp(8));
             GradientDrawable background = panelShape(card, 16);
             background.setStroke(dp(1), i == activeTabIndex ? gold : line);
             cardView.setBackground(background);
-            ImageView preview = new ImageView(this);
-            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+
+            // Rounded, top-cropped preview that fills its plate edge to edge.
+            FrameLayout previewFrame = new FrameLayout(this);
+            GradientDrawable previewShape = new GradientDrawable();
+            previewShape.setColor(Color.rgb(13, 16, 22));
+            previewShape.setCornerRadius(dp(12));
+            previewShape.setStroke(dp(1), line);
+            previewFrame.setBackground(previewShape);
+            previewFrame.setClipToOutline(true);
             if (tab == webView) rememberTabPreview(tab);   // the visible tab is captured live
             Bitmap cachedPreview = tabPreviews.get(tab);
-            preview.setImageBitmap(cachedPreview != null && !cachedPreview.isRecycled() ? cachedPreview : captureTabPreview(tab));
-            preview.setBackgroundColor(Color.rgb(13, 16, 22));
-            cardView.addView(preview, new LinearLayout.LayoutParams(-1, dp(112)));
-            TextView name = sheetText(tabLabels.get(i), 14, ink);
+            if (cachedPreview == null && tab.getWidth() > 0 && tab.getHeight() > 0) {
+                try {
+                    cachedPreview = captureTabPreview(tab);
+                    tabPreviews.put(tab, cachedPreview);
+                } catch (Throwable ignored) { /* fall back to the monogram tile below */ }
+            }
+            if (cachedPreview != null && !cachedPreview.isRecycled()) {
+                ImageView preview = new ImageView(this);
+                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                preview.setImageBitmap(cachedPreview);
+                previewFrame.addView(preview, new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                // Before a surface exists (fresh or lazily restored tab), show a calm monogram
+                // tile instead of a blank dark rectangle.
+                String seed = appTab ? (searchTab ? "Search" : settingsTab ? "Settings" : "Shorts Browser")
+                        : (uri != null && uri.getHost() != null ? uri.getHost() : "New tab");
+                String mark = seed.trim().isEmpty() ? "S"
+                        : seed.trim().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+                LinearLayout fallback = new LinearLayout(this);
+                fallback.setOrientation(LinearLayout.VERTICAL);
+                fallback.setGravity(Gravity.CENTER);
+                fallback.setBackgroundColor(Color.rgb(20, 25, 34));
+                TextView monogram = sheetText(mark, 25, gold);
+                monogram.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                monogram.setGravity(Gravity.CENTER);
+                fallback.addView(monogram);
+                TextView hint = sheetText(appTab ? "On-device" : "Tap to open", 10, muted);
+                hint.setGravity(Gravity.CENTER);
+                hint.setPadding(0, dp(2), 0, 0);
+                fallback.addView(hint);
+                previewFrame.addView(fallback, new FrameLayout.LayoutParams(-1, -1));
+            }
+            if (i == activeTabIndex) {
+                TextView currentPill = sheetText("CURRENT", 8, panel);
+                currentPill.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+                currentPill.setLetterSpacing(.08f);
+                currentPill.setGravity(Gravity.CENTER);
+                currentPill.setPadding(dp(6), dp(3), dp(6), dp(3));
+                currentPill.setBackground(panelShape(gold, 6));
+                FrameLayout.LayoutParams pillParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+                pillParams.setMargins(dp(7), dp(7), 0, 0);
+                previewFrame.addView(currentPill, pillParams);
+            }
+            cardView.addView(previewFrame, new LinearLayout.LayoutParams(-1, dp(112)));
+
+            String displayName = tabLabels.get(i);
+            if (searchTab) displayName = "Search";
+            else if (settingsTab) displayName = "Settings";
+            else {
+                String trimmed = displayName == null ? "" : displayName.trim();
+                if (trimmed.isEmpty() || trimmed.equals("New tab")
+                        || trimmed.contains("appassets.androidplatform.net")) {
+                    displayName = appTab ? "Start page" : "New tab";
+                }
+            }
+            TextView name = sheetText(displayName, 14, ink);
             name.setMaxLines(2);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, -2);
             nameParams.topMargin = dp(8);
             cardView.addView(name, nameParams);
-            String host = uri != null && uri.getHost() != null ? uri.getHost() : "New tab";
+
+            String location;
+            if (appTab) location = "On-device page";
+            else if (uri != null && uri.getHost() != null) {
+                location = uri.getHost().startsWith("www.") ? uri.getHost().substring(4) : uri.getHost();
+            } else location = "New tab";
             LinearLayout tabActions = new LinearLayout(this);
             tabActions.setGravity(Gravity.CENTER_VERTICAL);
-            TextView meta = sheetText((i == activeTabIndex ? "Current tab · " : "") + host, 11, muted);
+            TextView meta = sheetText((i == activeTabIndex ? "Current tab · " : "") + location, 11, muted);
             meta.setSingleLine(true);
             meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tabActions.addView(meta, new LinearLayout.LayoutParams(0, dp(44), 1f));
@@ -1651,7 +1719,7 @@ public class MainActivity extends EdgeToEdgeActivity {
                 dialog.dismiss();
                 closeTabAt(which);
             });
-            tabActions.addView(closeThis, new LinearLayout.LayoutParams(dp(46), dp(44)));
+            tabActions.addView(closeThis, new LinearLayout.LayoutParams(dp(44), dp(44)));
             cardView.addView(tabActions);
             cardView.setOnClickListener(v -> { dialog.dismiss(); switchToTab(which); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1718,17 +1786,15 @@ public class MainActivity extends EdgeToEdgeActivity {
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(Color.rgb(13, 16, 22));
         if (measuredWidth > 0 && measuredHeight > 0) {
-            float scale = Math.min(width / (float) measuredWidth, height / (float) measuredHeight);
+            // Cover-crop from the top of the page so tall mobile pages fill the card
+            // instead of sitting in a tiny strip between dark side bars.
+            float scale = Math.max(width / (float) measuredWidth, height / (float) measuredHeight);
+            float offsetX = (width - measuredWidth * scale) / 2f;
             int save = canvas.save();
-            canvas.translate((width - measuredWidth * scale) / 2f, (height - measuredHeight * scale) / 2f);
+            canvas.translate(offsetX, 0f);
             canvas.scale(scale, scale);
             tab.draw(canvas);
             canvas.restoreToCount(save);
-        } else {
-            TextView fallback = sheetText("Tab preview", 14, Color.rgb(190, 197, 210));
-            fallback.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
-            fallback.layout(0, 0, width, height);
-            fallback.draw(canvas);
         }
         return bitmap;
     }
@@ -2139,22 +2205,22 @@ public class MainActivity extends EdgeToEdgeActivity {
         final WebView current = webView;
         if (current == null || current.getUrl() == null || isTrustedAppPage(current.getUrl())) {
             new AlertDialog.Builder(this).setTitle("Page downloads")
-                    .setMessage("Open a website with a download button, or paste a direct file link offered by the website.")
+                    .setMessage("Open a webpage that offers files directly, then tap download again. Only genuine file links are listed - pages, app stores and streams are skipped.")
                     .setPositiveButton("Paste file link", (d, w) -> showDirectDownloadPrompt())
                     .setNegativeButton("Browse first", null).show();
             return;
         }
         Uri page = safeUri(current.getUrl());
-        if (!isHttpPage(page)) { toast("Open a website to check for downloads."); return; }
+        if (!isHttpPage(page)) { toast("Open a webpage to look for direct files."); return; }
         final String scannedUrl = current.getUrl();
         // The scan reads the page as it is right now; results that load later are not included.
-        if (current.getProgress() < 100) toast("This page is still loading. Tap download again when it finishes to include later results.");
+        if (current.getProgress() < 100) toast("Page still loading. Tap download again when it finishes for complete results.");
         current.evaluateJavascript(PageMediaScanner.JS, json -> {
             if (isFinishing() || current != webView || !scannedUrl.equals(current.getUrl())) return;
             ArrayList<PageMediaScanner.Entry> found = PageMediaScanner.parse(json);
             if (found.isEmpty()) {
-                new AlertDialog.Builder(this).setTitle("No direct downloads found")
-                        .setMessage("This page doesn't expose a direct downloadable file. For a legal video, open its source website and tap its Download/Save button, then check the Videos category. Streaming-only and protected media cannot be saved this way.")
+                new AlertDialog.Builder(this).setTitle("No direct files found")
+                        .setMessage("This page does not link to a direct downloadable file. Embedded players, streaming video and protected media are not extracted.\n\nYou can still paste a direct file link supplied by the site.")
                         .setPositiveButton("Paste file link", (d, w) -> showDirectDownloadPrompt())
                         .setNegativeButton("Close", null).show();
                 return;
@@ -2163,21 +2229,55 @@ public class MainActivity extends EdgeToEdgeActivity {
         });
     }
 
-    /** Generic slide-out download selector for files exposed directly by the current page.
+    /** Generic download selector for files exposed directly by the current page.
      * This changes presentation only; it does not bypass website protections or access media streams.
      */
     /** File type hints in the selector are based on the site's link metadata, not verified bytes. */
     private String downloadLinkCategory(PageMediaScanner.Entry entry) {
         String mime = entry.mime == null ? "" : entry.mime.toLowerCase(java.util.Locale.ROOT);
-        // Extension may sit in the path or in a query value such as dl.php?file=song.mp3.
+        // Extension may sit in the path, a query value (dl.php?file=song.mp3) or a download hint.
         String ext = PageMediaScanner.extensionOf(entry.url);
+        if (ext.isEmpty()) ext = DirectDownloadPolicy.fileExtension(entry.filenameHint);
+        if (ext.isEmpty()) ext = DirectDownloadPolicy.fileExtension(DirectDownloadPolicy.filenameFromUrl(entry.url));
         if (mime.startsWith("video/") || ext.matches("mp4|m4v|webm|mov|mkv|avi|3gp|flv|wmv|mpg|mpeg|ogv")) return "VIDEO";
         if (mime.startsWith("audio/") || ext.matches("mp3|m4a|aac|ogg|oga|opus|wav|flac|wma|mka")) return "AUDIO";
         if (mime.equals("application/pdf") || ext.equals("pdf")) return "PDF";
-        if (ext.matches("docx|xlsx|pptx|epub")) return "DOCUMENT";
-        if (ext.matches("zip|rar|7z")) return "ARCHIVE";
-        if (ext.equals("apk")) return "APP · APK installer";
+        if (mime.equals("application/epub+zip") || mime.startsWith("text/") && !mime.equals("text/html")
+                || mime.contains("word") || mime.contains("spreadsheet") || mime.contains("presentation")
+                || ext.matches("docx|xlsx|pptx|epub")) return "DOCUMENT";
+        if (mime.equals("application/zip") || mime.contains("rar") || mime.contains("7z") || ext.matches("zip|rar|7z")) return "ARCHIVE";
+        if (mime.equals("application/vnd.android.package-archive") || ext.equals("apk")) return "APP · APK installer";
         return "FILE · Unverified type";
+    }
+
+    /** Representative vector glyph for each type of direct file offered by a page. */
+    private int downloadLinkIcon(String kind) {
+        if ("VIDEO".equals(kind)) return R.drawable.ic_file_video;
+        if ("AUDIO".equals(kind)) return R.drawable.ic_file_audio;
+        if ("PDF".equals(kind) || "DOCUMENT".equals(kind)) return R.drawable.ic_file_document;
+        if ("ARCHIVE".equals(kind)) return R.drawable.ic_file_archive;
+        if (kind != null && kind.startsWith("APP")) return R.drawable.ic_file_app;
+        return R.drawable.ic_file_generic;
+    }
+
+    private int downloadLinkTint(String kind) {
+        if ("VIDEO".equals(kind)) return Color.rgb(239, 192, 81);
+        if ("AUDIO".equals(kind)) return Color.rgb(188, 170, 242);
+        if ("PDF".equals(kind)) return Color.rgb(236, 154, 140);
+        if ("DOCUMENT".equals(kind)) return Color.rgb(126, 194, 226);
+        if ("ARCHIVE".equals(kind)) return Color.rgb(120, 203, 194);
+        if (kind != null && kind.startsWith("APP")) return Color.rgb(126, 207, 160);
+        return Color.rgb(176, 186, 202);
+    }
+
+    private int downloadLinkPlate(String kind) {
+        if ("VIDEO".equals(kind)) return Color.rgb(54, 45, 28);
+        if ("AUDIO".equals(kind)) return Color.rgb(42, 36, 56);
+        if ("PDF".equals(kind)) return Color.rgb(55, 34, 34);
+        if ("DOCUMENT".equals(kind)) return Color.rgb(28, 43, 54);
+        if ("ARCHIVE".equals(kind)) return Color.rgb(26, 48, 50);
+        if (kind != null && kind.startsWith("APP")) return Color.rgb(26, 49, 38);
+        return Color.rgb(37, 44, 56);
     }
 
     private void showDownloadSelectionSheet(WebView source, String pageUrl, ArrayList<PageMediaScanner.Entry> entries) {
@@ -2188,10 +2288,12 @@ public class MainActivity extends EdgeToEdgeActivity {
         final int PANEL = Color.rgb(23, 27, 34);
         final Dialog dialog = new Dialog(this);
 
+        final int CARD = Color.rgb(28, 34, 46);
+        final int CHIP = Color.rgb(37, 43, 56);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setBackground(panelShape(PANEL, 22));
-        sheet.setPadding(dp(18), dp(20), dp(18), dp(24));
+        sheet.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -2205,54 +2307,80 @@ public class MainActivity extends EdgeToEdgeActivity {
         headingText.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1);
         headingParams.setMargins(dp(11), 0, 0, 0);
-        TextView title = sheetText("Available files", 19, WHITE);
+        TextView title = sheetText("Page downloads", 19, WHITE);
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         headingText.addView(title);
-        TextView subtitle = sheetText(entries.size() + (entries.size() == 1 ? " available file link" : " available file links"), 12, MUTED);
+        String pageHost = DirectDownloadPolicy.hostLabel(pageUrl);
+        String countLabel = entries.size() + (entries.size() == 1 ? " direct file" : " direct files");
+        TextView subtitle = sheetText(pageHost.isEmpty() ? countLabel : countLabel + " · " + pageHost, 12, MUTED);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         headingText.addView(subtitle);
         heading.addView(headingText, headingParams);
-        TextView close = sheetText("×", 27, WHITE);
+        TextView close = sheetText("×", 24, WHITE);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription("Close downloads panel");
-        close.setBackground(panelShape(Color.rgb(37, 43, 56), 12));
+        close.setBackground(panelShape(CHIP, 12));
         close.setClickable(true); close.setFocusable(true);
         close.setOnClickListener(v -> dialog.dismiss());
-        heading.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        sheet.addView(heading, new LinearLayout.LayoutParams(-1, dp(58)));
+        heading.addView(close, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        sheet.addView(heading, new LinearLayout.LayoutParams(-1, dp(50)));
 
         View divider = new View(this);
         divider.setBackgroundColor(Color.rgb(45, 52, 66));
         LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(-1, dp(1));
-        dividerParams.setMargins(0, dp(14), 0, dp(8));
+        dividerParams.setMargins(0, dp(12), 0, dp(4));
         sheet.addView(divider, dividerParams);
 
+        int allCount = entries.size();
+        int videoCount = 0, audioCount = 0, otherCount = 0;
+        for (PageMediaScanner.Entry entry : entries) {
+            String entryKind = downloadLinkCategory(entry);
+            if ("VIDEO".equals(entryKind)) videoCount++;
+            else if ("AUDIO".equals(entryKind)) audioCount++;
+            else otherCount++;
+        }
+        LinearLayout selectRow = new LinearLayout(this);
+        selectRow.setGravity(Gravity.CENTER_VERTICAL);
         CheckBox selectAll = new CheckBox(this);
-        selectAll.setText("Select all files");
+        selectAll.setText("Select all");
         selectAll.setTextSize(13);
         selectAll.setTextColor(WHITE);
         selectAll.setButtonTintList(ColorStateList.valueOf(GOLD));
-        sheet.addView(selectAll, new LinearLayout.LayoutParams(-1, dp(48)));
-        // Filter the website's offered direct links by media type, including videos.
+        selectRow.addView(selectAll, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        final TextView selectedSummary = sheetText("None selected", 11, MUTED);
+        selectedSummary.setGravity(Gravity.END);
+        selectRow.addView(selectedSummary, new LinearLayout.LayoutParams(-2, -2));
+        sheet.addView(selectRow, new LinearLayout.LayoutParams(-1, dp(42)));
+        // Filter the website's offered direct links by media type, hiding empty groups.
         LinearLayout typeTabs = new LinearLayout(this);
         typeTabs.setGravity(Gravity.CENTER_VERTICAL);
-        typeTabs.setPadding(0, 0, 0, dp(10));
+        typeTabs.setPadding(0, 0, 0, dp(8));
         final TextView noTypeMatches = sheetText("No direct files of this type were found on this page.", 11, MUTED);
         noTypeMatches.setVisibility(View.GONE);
         final ArrayList<TextView> typeButtons = new ArrayList<>();
         final ArrayList<CheckBox> filteredRows = new ArrayList<>();
+        final ArrayList<View> rowCards = new ArrayList<>();
         for (String category : new String[]{"All", "Videos", "Music", "Files"}) {
-            TextView tab = sheetText(category, 12, "All".equals(category) ? PANEL : WHITE);
+            int categoryCount;
+            if ("All".equals(category)) categoryCount = allCount;
+            else if ("Videos".equals(category)) categoryCount = videoCount;
+            else if ("Music".equals(category)) categoryCount = audioCount;
+            else categoryCount = otherCount;
+            if (!"All".equals(category) && categoryCount == 0) continue;
+            TextView tab = sheetText(category + " · " + categoryCount, 11, "All".equals(category) ? PANEL : WHITE);
             tab.setGravity(Gravity.CENTER);
-            tab.setBackground(panelShape("All".equals(category) ? GOLD : Color.rgb(37, 43, 56), 11));
-            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(37), 1f);
+            tab.setSingleLine(true);
+            tab.setTag(category);
+            tab.setBackground(panelShape("All".equals(category) ? GOLD : CHIP, 11));
+            LinearLayout.LayoutParams tabParams = new LinearLayout.LayoutParams(0, dp(35), 1f);
             tabParams.rightMargin = dp(5);
             typeTabs.addView(tab, tabParams); typeButtons.add(tab);
             tab.setOnClickListener(v -> {
-                String[] categories = {"All", "Videos", "Music", "Files"};
                 for (int j=0; j<typeButtons.size(); j++) {
                     TextView button = typeButtons.get(j);
-                    boolean active = categories[j].equals(category);
-                    button.setBackground(panelShape(active ? GOLD : Color.rgb(37, 43, 56), 11));
+                    boolean active = category.equals(button.getTag());
+                    button.setBackground(panelShape(active ? GOLD : CHIP, 11));
                     button.setTextColor(active ? PANEL : WHITE);
                 }
                 int matchCount = 0;
@@ -2262,6 +2390,7 @@ public class MainActivity extends EdgeToEdgeActivity {
                             || "Videos".equals(category) && "VIDEO".equals(kind)
                             || "Music".equals(category) && "AUDIO".equals(kind)
                             || "Files".equals(category) && !"VIDEO".equals(kind) && !"AUDIO".equals(kind);
+                    rowCards.get(j).setVisibility(shown ? View.VISIBLE : View.GONE);
                     filteredRows.get(j).setVisibility(shown ? View.VISIBLE : View.GONE);
                     if (shown) matchCount++;
                 }
@@ -2296,28 +2425,71 @@ public class MainActivity extends EdgeToEdgeActivity {
             download.setText(count == 0 ? "Select files" : "Download " + count + (count == 1 ? " file" : " files"));
             download.setEnabled(count > 0);
             download.setAlpha(count > 0 ? 1f : .5f);
+            selectedSummary.setText(count == 0 ? "None selected" : count + " selected");
+            selectedSummary.setTextColor(count == 0 ? MUTED : GOLD);
         };
         for (int i = 0; i < entries.size(); i++) {
             final int position = i;
+            PageMediaScanner.Entry file = entries.get(i);
+            String kind = downloadLinkCategory(file);
+            LinearLayout rowCard = new LinearLayout(this);
+            rowCard.setOrientation(LinearLayout.HORIZONTAL);
+            rowCard.setGravity(Gravity.CENTER_VERTICAL);
+            rowCard.setPadding(dp(9), dp(9), dp(4), dp(9));
+            GradientDrawable rowShape = panelShape(CARD, 14);
+            rowShape.setStroke(dp(1), Color.rgb(45, 52, 66));
+            rowCard.setBackground(rowShape);
+
+            ImageView icon = new ImageView(this);
+            icon.setImageResource(downloadLinkIcon(kind));
+            icon.setColorFilter(downloadLinkTint(kind));
+            icon.setPadding(dp(8), dp(8), dp(8), dp(8));
+            icon.setBackground(panelShape(downloadLinkPlate(kind), 11));
+            icon.setContentDescription(kind + " file");
+            rowCard.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+
+            LinearLayout copy = new LinearLayout(this);
+            copy.setOrientation(LinearLayout.VERTICAL);
+            TextView kindLabel = sheetText(kind, 10, downloadLinkTint(kind));
+            kindLabel.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+            kindLabel.setLetterSpacing(.06f);
+            kindLabel.setSingleLine(true);
+            kindLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            copy.addView(kindLabel);
+            TextView fileName = sheetText(file.title, 13, WHITE);
+            fileName.setMaxLines(2);
+            fileName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            copy.addView(fileName);
+            String detail = DirectDownloadPolicy.detailLine(file.url, file.filenameHint);
+            if (!detail.isEmpty()) {
+                TextView source = sheetText(detail, 10, MUTED);
+                source.setSingleLine(true);
+                source.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                copy.addView(source);
+            }
+            LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
+            copyParams.setMargins(dp(10), 0, dp(4), 0);
+            rowCard.addView(copy, copyParams);
+
             CheckBox checkbox = new CheckBox(this);
-            checkbox.setText(downloadLinkCategory(entries.get(i)) + "  ·  " + entries.get(i).title);
-            checkbox.setTextSize(13);
-            checkbox.setTextColor(WHITE);
-            checkbox.setMaxLines(3);
-            checkbox.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            checkbox.setGravity(Gravity.CENTER_VERTICAL);
-            checkbox.setPadding(dp(10), dp(10), dp(10), dp(10));
             checkbox.setButtonTintList(ColorStateList.valueOf(GOLD));
-            checkbox.setBackground(panelShape(Color.rgb(28, 34, 46), 13));
-            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
-            itemParams.setMargins(0, 0, 0, dp(8));
-            fileList.addView(checkbox, itemParams);
-            checkboxes.add(checkbox);
-            filteredRows.add(checkbox);
+            checkbox.setContentDescription("Select " + file.title);
+            checkbox.setPadding(0, 0, 0, 0);
+            rowCard.addView(checkbox, new LinearLayout.LayoutParams(dp(44), dp(48)));
+            rowCard.setClickable(true);
+            rowCard.setOnClickListener(v -> checkbox.toggle());
             checkbox.setOnCheckedChangeListener((view, isChecked) -> {
                 selected[position] = isChecked;
+                rowShape.setStroke(dp(1), isChecked ? GOLD : Color.rgb(45, 52, 66));
+                rowShape.setColor(isChecked ? Color.rgb(38, 35, 28) : CARD);
                 refresh.run();
             });
+            LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
+            itemParams.setMargins(0, 0, 0, dp(8));
+            fileList.addView(rowCard, itemParams);
+            rowCards.add(rowCard);
+            checkboxes.add(checkbox);
+            filteredRows.add(checkbox);
         }
         selectAll.setOnCheckedChangeListener((view, checked) -> {
             for (CheckBox checkbox : checkboxes) if (checkbox.getVisibility() == View.VISIBLE) checkbox.setChecked(checked);
@@ -2325,29 +2497,32 @@ public class MainActivity extends EdgeToEdgeActivity {
         });
         refresh.run();
 
-        TextView note = sheetText("Only files offered directly by the website can be saved.", 11, MUTED);
-        note.setPadding(0, dp(10), 0, dp(14));
+        TextView note = sheetText("Only files offered directly by this page can be saved. Streams and protected media are never extracted.", 10, MUTED);
+        note.setPadding(0, dp(8), 0, dp(9));
         sheet.addView(note, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout secondaryActions = new LinearLayout(this);
+        secondaryActions.setOrientation(LinearLayout.HORIZONTAL);
         Button downloads = new Button(this);
-        downloads.setText("View downloads");
-        downloads.setTextSize(13);
+        downloads.setText("Open Downloads");
+        downloads.setTextSize(12);
         downloads.setAllCaps(false);
         downloads.setTextColor(WHITE);
-        downloads.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
+        downloads.setBackground(panelShape(CHIP, 12));
         downloads.setOnClickListener(v -> { dialog.dismiss(); openLibrary("downloads"); });
-        sheet.addView(downloads, new LinearLayout.LayoutParams(-1, dp(47)));
+        secondaryActions.addView(downloads, new LinearLayout.LayoutParams(0, dp(42), 1f));
         Button paste = new Button(this);
-        paste.setText("Paste direct file link");
-        paste.setTextSize(13);
+        paste.setText("Paste file link");
+        paste.setTextSize(12);
         paste.setAllCaps(false);
         paste.setTextColor(WHITE);
-        paste.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
-        LinearLayout.LayoutParams pasteParams = new LinearLayout.LayoutParams(-1, dp(47));
-        pasteParams.topMargin = dp(8);
-        sheet.addView(paste, pasteParams);
+        paste.setBackground(panelShape(CHIP, 12));
+        LinearLayout.LayoutParams pasteParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        pasteParams.leftMargin = dp(8);
+        secondaryActions.addView(paste, pasteParams);
         paste.setOnClickListener(v -> { dialog.dismiss(); showDirectDownloadPrompt(); });
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(50));
-        actionParams.topMargin = dp(9);
+        sheet.addView(secondaryActions, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, dp(48));
+        actionParams.topMargin = dp(8);
         sheet.addView(download, actionParams);
         download.setOnClickListener(v -> {
             if (source != webView || !pageUrl.equals(source.getUrl())) {
@@ -2379,8 +2554,12 @@ public class MainActivity extends EdgeToEdgeActivity {
         dialog.show();
         if (window != null) {
             int screenWidth = getResources().getDisplayMetrics().widthPixels;
-            window.setGravity(Gravity.RIGHT | Gravity.TOP);
-            window.setLayout(Math.min(screenWidth - dp(12), dp(410)), -1);
+            int screenHeight = getResources().getDisplayMetrics().heightPixels;
+            int maxHeight = Math.max(dp(320), screenHeight - dp(72));
+            int contentHeight = dp(352) + Math.min(entries.size(), 4) * dp(72);
+            int dialogHeight = Math.min(maxHeight, Math.min(dp(640), contentHeight));
+            window.setGravity(Gravity.CENTER);
+            window.setLayout(Math.min(screenWidth - dp(24), dp(424)), dialogHeight);
         }
     }
 
@@ -2638,9 +2817,9 @@ public class MainActivity extends EdgeToEdgeActivity {
         tabCountBadge.setTextSize(9);
         tabCountBadge.setTypeface(null, android.graphics.Typeface.BOLD);
         tabCountBadge.setTextColor(Color.rgb(21, 24, 31));
-        tabCountBadge.setBackground(panelShape(Color.rgb(212, 168, 79), 7));
+        tabCountBadge.setBackground(panelShape(Color.rgb(212, 168, 79), 8));
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.TOP | Gravity.END);
-        badgeLp.setMargins(0, 0, 0, 0);
+        badgeLp.setMargins(0, dp(2), dp(2), 0);
         holder.addView(tabCountBadge, badgeLp);
         holder.setContentDescription("Open tabs");
         holder.setFocusable(true);
@@ -2650,8 +2829,6 @@ public class MainActivity extends EdgeToEdgeActivity {
             showTabsDialog();
         });
         icon.setOnClickListener(v -> holder.performClick());
-        badgeLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        tabCountBadge.setTranslationX(dp(13));
         host.addView(holder, navSize(host));
         updateTabCountBadge();
     }
@@ -2660,6 +2837,17 @@ public class MainActivity extends EdgeToEdgeActivity {
         if (tabCountBadge == null) return;
         int count = webTabs.size();
         tabCountBadge.setText(Integer.toString(count));
+        // Expand the pill for two-digit counts (10–12) instead of clipping the digits.
+        int width = dp(count > 9 ? 23 : 16);
+        ViewGroup.LayoutParams raw = tabCountBadge.getLayoutParams();
+        if (raw instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams badgeLp = (FrameLayout.LayoutParams) raw;
+            if (badgeLp.width != width) {
+                badgeLp.width = width;
+                tabCountBadge.setLayoutParams(badgeLp);
+            }
+        }
+        tabCountBadge.setPadding(count > 9 ? dp(3) : 0, 0, count > 9 ? dp(3) : 0, 0);
         View parent = (View) tabCountBadge.getParent();
         if (parent != null) parent.setContentDescription("Open tabs: " + count);
     }

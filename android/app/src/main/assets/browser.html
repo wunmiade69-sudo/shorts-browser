@@ -50,10 +50,10 @@
           <a href="shorts://library?section=music" class="action-tile"><span class="tile-icon music"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-music"/></svg></span><span><b>My music</b><small>Play music</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://library?section=videos" class="action-tile"><span class="tile-icon video"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-film"/></svg></span><span><b>My videos</b><small>Play videos</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://games" class="action-tile"><span class="tile-icon games"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-games"/></svg></span><span><b>Offline Games</b><small>Eight games · No data</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://reading" class="action-tile"><span class="tile-icon" style="background:#302b44;color:#dbcbff"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-book"/></svg></span><span><b>Reading Library</b><small>KJV · Quran · Notes</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://reading" class="action-tile"><span class="tile-icon reading"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-book"/></svg></span><span><b>Reading Library</b><small>KJV · Quran · Notes</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://nearby" class="action-tile"><span class="tile-icon transfer"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-transfer"/></svg></span><span><b>Send &amp; Receive</b><small>Android sharing · Bluetooth</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
           <a href="shorts://cleaner" class="action-tile"><span class="tile-icon cleaner"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-cleaner-scan"/></svg></span><span><b>Storage Cleaner</b><small>Scan for duplicates automatically</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
-          <a href="shorts://studio" class="action-tile"><span class="tile-icon" style="background:rgba(129,105,211,.17);color:#c6b8ff"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><span><b>Media Studio</b><small>Edit photos, videos &amp; ZIPs</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
+          <a href="shorts://studio" class="action-tile"><span class="tile-icon studio"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><span><b>Media Studio</b><small>Edit photos, videos &amp; ZIPs</small></span><span class="chevron"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></span></a>
         </div>
       </section>
       <section class="section-block shortcuts-section">
@@ -75,33 +75,32 @@
     </section>
 
     <section id="searchPanel" class="panel search-panel" aria-label="Search the web">
-      <div class="search-page-heading">
+      <header class="search-page-heading">
         <button id="searchBack" class="search-back" type="button" aria-label="Back to Shorts Browser home">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         </button>
         <div class="search-heading-copy">
-          <p class="eyebrow">SHORTS BROWSER</p>
-          <h1>Search the web</h1>
-          <p class="subheading">Find what you need, then open any result.</p>
+          <h1>Search</h1>
+          <p class="subheading">Search the web or enter an address.</p>
         </div>
-      </div>
+      </header>
       <form id="searchForm" class="search-form" role="search" autocomplete="off">
         <label class="sr-only" for="searchQuery">Search the web or enter a website</label>
         <svg class="ui-icon search-form-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg>
-        <input id="searchQuery" name="q" type="search" enterkeyhint="search" placeholder="Search or enter a website" maxlength="2048" autocapitalize="none" spellcheck="false" required />
-        <button class="search-submit" type="submit" aria-label="Search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"/></svg></button>
+        <input id="searchQuery" name="q" type="search" enterkeyhint="search" placeholder="Search or enter a website" maxlength="2048" autocapitalize="none" spellcheck="false" required aria-controls="searchSuggestions" />
+        <button class="search-submit" type="submit">Search</button>
       </form>
       <div id="searchSuggestions" class="search-suggestions" aria-label="Search suggestions" hidden></div>
       <section class="search-history-section" aria-labelledby="recentSearchesTitle">
-        <div class="section-heading">
+        <div class="section-heading search-history-heading">
           <h2 id="recentSearchesTitle">Recent searches</h2>
-          <button id="clearSearches" class="text-button" type="button">Clear</button>
+          <button id="clearSearches" class="text-button" type="button" hidden>Clear</button>
         </div>
         <div id="recentSearches" class="search-history" aria-live="polite">
           <p class="empty-state">Your recent searches will appear here.</p>
         </div>
       </section>
-      <p class="search-privacy-note">Your search history is saved on this device.</p>
+      <p class="search-privacy-note">Search history is saved only on this device.</p>
     </section>
 
     <section id="mePanel" class="panel" aria-label="Browser settings">

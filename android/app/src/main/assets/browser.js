@@ -47,7 +47,7 @@
   }
 
   function setThemeIcon(theme) {
-    $('meta[name="theme-color"]').content = theme === 'light' ? '#f4f5f7' : '#0b0d13';
+    $('meta[name="theme-color"]').content = theme === 'light' ? '#f5f2ec' : '#0f1115';
     const button = $('#themeSettingsButton');
     const reference = button.querySelector('use');
     if (reference) reference.setAttribute('href', theme === 'dark' ? '#icon-moon' : '#icon-sun');
@@ -91,6 +91,8 @@
     const list = $('#recentSearches');
     if (!list) return;
     const items = getSearchHistory();
+    const clear = $('#clearSearches');
+    if (clear) clear.hidden = items.length === 0;
     list.replaceChildren();
     if (!items.length) {
       const empty = document.createElement('p');
@@ -105,13 +107,15 @@
       button.className = 'search-history-item';
       const icon = document.createElement('span');
       icon.className = 'search-history-icon';
+      icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"></use></svg>';
       const label = document.createElement('span');
       label.className = 'search-history-copy';
       label.textContent = term;
       const arrow = document.createElement('span');
       arrow.className = 'search-history-arrow';
-      arrow.textContent = '↗';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"></use></svg>';
       button.append(icon, label, arrow);
       button.addEventListener('click', () => submitSearch(term));
       list.append(button);
@@ -129,7 +133,9 @@
     matches.forEach(term => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'search-suggestion';
-      const icon = document.createElement('span'); icon.textContent = '⌕'; icon.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('span'); icon.className = 'search-suggestion-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"></use></svg>';
       const label = document.createElement('span'); label.className = 'search-suggestion-label'; label.textContent = term;
       button.append(icon, label);
       button.addEventListener('click', () => { $('#searchQuery').value = term; submitSearch(term); });
@@ -165,6 +171,8 @@
     $$('.bottom-item').forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
     location.href = 'shorts://screen?view=search';
     renderSearchHistory();
+    const suggestions = $('#searchSuggestions');
+    if (suggestions) { suggestions.replaceChildren(); suggestions.hidden = true; }
     window.scrollTo({top: 0, behavior: 'smooth'});
     if (focusInput) window.setTimeout(() => $('#searchQuery').focus(), 40);
   }
