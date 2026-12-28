@@ -442,6 +442,11 @@ public class MainActivity extends EdgeToEdgeActivity {
     private WebView createConfiguredWebView() {
         WebView view = new WebView(this);
         view.setBackgroundColor(Color.rgb(15, 17, 21));
+        // The app shell is designed as a seamless page; never draw side/bottom scroll tracks over it.
+        view.setVerticalScrollBarEnabled(false);
+        view.setHorizontalScrollBarEnabled(false);
+        view.setScrollbarFadingEnabled(true);
+        view.setOverScrollMode(View.OVER_SCROLL_NEVER);
         // A visible tab gets important renderer priority; Android may reclaim an inactive
         // tab renderer under memory pressure. v9.5.51 recovery recreates it if selected later.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

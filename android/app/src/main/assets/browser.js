@@ -200,30 +200,14 @@
     } catch (_) {}
   }
 
+  function openSavedPage(url) {
+    const target = String(url || '').trim();
+    if (!/^https?:\/\//i.test(target)) return;
+    location.href = `shorts://open?url=${encodeURIComponent(target)}`;
+  }
+
   function renderRecents() {
-    const list = $('#recentSites');
-    const items = getRecents();
-    list.replaceChildren();
-    if (!items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty-state';
-      empty.textContent = 'Pages you visit will show up here.';
-      list.append(empty);
-      return;
-    }
-    items.forEach(item => {
-      let host = item.url;
-      try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (_) {}
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'recent-item';
-      const icon = document.createElement('span'); icon.className = 'recent-favicon'; icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external"></use></svg>'; 
-      const copy = document.createElement('span'); copy.className = 'recent-copy';
-      const title = document.createElement('b'); title.textContent = item.title || host;
-      const subtitle = document.createElement('small'); subtitle.textContent = host;
-      copy.append(title, subtitle); button.append(icon, copy);
-      button.addEventListener('click', () => location.href = `shorts://open?url=${encodeURIComponent(item.url)}`);
-      list.append(button);
-    });
+    // Web history stays out of the home page. The local list is still read for search suggestions.
   }
 
   $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
@@ -260,10 +244,6 @@
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
   $$('[data-action="open-downloads"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=downloads'; }));
-  $('#clearRecentSites').addEventListener('click', () => {
-    try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
-    renderRecents(); toast('Recently visited pages cleared.');
-  });
   $('#clearHistoryButton').addEventListener('click', () => {
     try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
     renderRecents(); location.href = 'shorts://clearhistory';

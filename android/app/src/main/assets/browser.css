@@ -165,7 +165,7 @@ body.settings-view .bottom-nav{display:grid}
 .privacy-shield-copy{min-width:0;flex:1}
 .privacy-shield-kicker{display:flex;align-items:center;gap:7px;margin-bottom:6px;color:#8ed8bf;font-size:9px;font-weight:850;letter-spacing:1.25px}
 .privacy-live-dot{width:7px;height:7px;border-radius:50%;background:#63d7a7;box-shadow:0 0 0 4px rgba(99,215,167,.12)}
-.privacy-shield-copy h2{font-size:18px!important;margin:0 0 5px;letter-spacing:-.4px}
+.privacy-shield-copy h2{font-size:15px!important;margin:0 0 5px;letter-spacing:-.3px}
 .privacy-shield-copy p{margin:0;color:var(--muted);font-size:11px!important;line-height:1.48}
 .privacy-shield-metrics{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 8px;padding:11px 13px;border-radius:13px;background:rgba(7,14,17,.23);border:1px solid rgba(120,200,175,.13)}
 .privacy-metric-label{font-size:11px;color:var(--muted)}
@@ -365,25 +365,30 @@ body:not(.search-view){padding-bottom:72px}
   #browsePanel .hero-card{padding:12px;margin-bottom:12px}
 }
 
-/* Preferences and guided help share a readable measure and touch targets. */
-#mePanel{max-width:720px;margin-inline:auto}
+/* Preferences and guided help share a readable measure and comfortable touch targets. */
+#mePanel{max-width:720px;margin-inline:auto;padding-bottom:8px}
 #mePanel [hidden],.guide-dialog [hidden]{display:none!important}
-#mePanel .settings-card{padding:18px;overflow-wrap:anywhere}
-#mePanel h2{font-size:18px;line-height:1.3}
-#mePanel .settings-card p,#mePanel .setting-row,#mePanel .settings-link,#mePanel .secondary,#mePanel select{font-size:14px;line-height:1.5}
+#mePanel .settings-card{padding:16px;margin:0 0 14px;overflow-wrap:anywhere}
+#mePanel h2{font-size:15px;line-height:1.35;letter-spacing:-.15px;margin:0 0 6px}
+#mePanel .settings-card>p{font-size:12px;line-height:1.55;margin:0 0 12px}
+#mePanel .settings-card>p:last-child{margin-bottom:0}
+#mePanel .setting-row,#mePanel .settings-link,#mePanel .secondary,#mePanel select{font-size:12px;line-height:1.5}
 #mePanel .settings-link,#mePanel .secondary,#mePanel .setting-row,#mePanel select{min-height:48px;height:auto;white-space:normal}
-#mePanel .setting-row{flex-wrap:wrap}
-#appearance label{border-top:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+#mePanel .settings-link{padding:12px 0}
+#mePanel .settings-link+.settings-link{margin-top:2px}
+#mePanel .setting-row{flex-wrap:wrap;gap:12px}
+#mePanel .small-note{font-size:10px!important;line-height:1.55!important;margin-top:10px!important}
+#appearance label{border-top:1px solid var(--border);cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:11px 0}
 #appearance input{accent-color:var(--brand);width:23px;height:23px;margin:0}
-#filterSettings,#guideTopic{display:block;width:100%;min-height:48px;font:inherit;font-size:16px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+#filterSettings,#guideTopic{display:block;width:100%;min-height:46px;font:inherit;font-size:14px;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
 #filterSettings::placeholder{color:var(--muted)}
-#settingsCount{color:var(--muted);font-size:14px;margin:10px 0 14px}
-#topicPicker{display:block;color:var(--muted);font-size:13px;margin-top:16px}
+#settingsCount{color:var(--muted);font-size:12px;margin:8px 2px 14px}
+#topicPicker{display:block;color:var(--muted);font-size:12px;margin-top:16px}
 #guideTopic{margin-top:6px}
 .guide-overlay .guide-dialog{width:min(100%,450px);max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);background:var(--surface);color:var(--text)}
-#guideDescription{font-size:15px;line-height:1.55;color:var(--muted)}
-#guideStep{font-size:13px!important;color:var(--brand-2)}
-.guide-dialog button{min-width:48px;min-height:48px;font-size:15px}
+#guideDescription{font-size:14px;line-height:1.55;color:var(--muted)}
+#guideStep{font-size:12px!important;color:var(--brand-2)}
+.guide-dialog button{min-width:48px;min-height:48px;font-size:14px}
 .guide-actions{flex-wrap:wrap}
 .guide-actions .guide-next{margin-inline-start:auto;background:#efc66d;color:#171b22}
 .guide-dialog .guide-skip{color:var(--text)}
@@ -392,18 +397,19 @@ html :is(button,a,select,input):focus-visible{outline:3px solid var(--brand-2);o
 html[data-theme="light"]{--brand-2:#805308;--muted:#4a5767}
 html.strongContrast{--text:#fff;--muted:#e2e9f2;--border:#9caec3;--bg:#000;--surface:#0b0d13;--brand-2:#ffdf8c}
 html.strongContrast[data-theme="light"]{--text:#000;--muted:#223043;--border:#4b5663;--surface:#fff;--bg:#fff;--brand-2:#613900}
-html.largeText :is(.action-tile b,.hero-search,.settings-card p,.settings-card label,.settings-link,.setting-row,.secondary,.search-input,#guideDescription,#guideTopic,.guide-actions button){font-size:18px!important;line-height:1.5}
-html.largeText :is(.action-tile small,.recent-item small,.shortcut,.brand-caption,.field-label,.search-history-copy small){font-size:15px!important}
+html.largeText :is(.action-tile b,.hero-search,.settings-card p,.settings-card label,.settings-link,.setting-row,.secondary,.search-input,#guideDescription,#guideTopic,.guide-actions button){font-size:17px!important;line-height:1.5}
+html.largeText :is(.action-tile small,.recent-item small,.shortcut,.brand-caption,.field-label,.search-history-copy small){font-size:14px!important}
 html.lessMotion *,html.lessMotion *::before,html.lessMotion *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-@media(max-width:365px){#mePanel .settings-card{padding:13px}.guide-overlay{padding:10px}html.largeText .action-grid{grid-template-columns:1fr}}
+@media(max-width:365px){#mePanel .settings-card{padding:14px}.guide-overlay{padding:10px}html.largeText .action-grid{grid-template-columns:1fr}}
 @media(max-height:500px){.guide-dialog .guide-visual{display:none}.guide-overlay .guide-dialog{padding:12px 18px}}
 
-#appearance .secondary{border-radius:999px;padding-inline:16px}
-#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:none;display:inline-grid;place-items:center;flex:none;width:64px;height:32px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--text);cursor:pointer}
-#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:'Off';font:600 12px system-ui}
-#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked{background:#efc66d;border-color:#efc66d;color:#181d25}
-#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked::before{content:'On'}
-@media(forced-colors:active){#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:auto;width:24px;height:24px}#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:none}}
+#appearance .secondary{border-radius:11px;padding-inline:14px}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:none;-webkit-appearance:none;position:relative;display:inline-block;flex:none;width:49px;height:29px;margin:0;padding:0;border:1px solid #515d67;border-radius:999px;background:#343c44;color:transparent;font-size:0;line-height:0;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#d9e0e6;box-shadow:0 2px 6px #0005;transition:transform .22s cubic-bezier(.2,.8,.2,1),background .18s ease}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked{background:linear-gradient(115deg,#c9952f,#e3bb63);border-color:#e3bb63;color:transparent}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked::before{content:"";transform:translateX(20px);background:#fff}
+#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):focus-visible{outline:2px solid var(--brand-2);outline-offset:3px}
+@media(forced-colors:active){#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){appearance:auto;-webkit-appearance:auto;position:static;width:24px;height:24px;border:initial;background:initial;color:initial}#mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{content:none}}
 
 
 /* v9.5.58 — cohesive light theme, restrained dark chrome, and theme-aware tiles.
@@ -547,9 +553,11 @@ html[data-theme="light"] .privacy-shield-card.shield-paused .privacy-shield-visu
 html[data-theme="light"] .privacy-shield-card.shield-paused .privacy-live-dot{background:var(--brand-2);box-shadow:0 0 0 4px rgba(138,90,18,.12)}
 html[data-theme="light"] .privacy-shield-card.shield-paused .privacy-shield-status{background:#fbf2df;color:var(--brand-2)}
 
-/* Appearance pills and inputs keep full contrast in both themes. */
-html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){background:#f1ece3;border-color:var(--border);color:var(--muted)}
-html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked{background:var(--brand);border-color:var(--brand);color:#fff}
+/* Appearance switches and inputs keep full contrast in both themes. */
+html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies){background:#dcd5c8;border-color:#cbc3b3;color:transparent}
+html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies)::before{background:#fffdf9;box-shadow:0 1px 3px rgba(28,26,23,.24)}
+html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked{background:linear-gradient(115deg,#8a5a12,#ad7c25);border-color:#8a5a12;color:transparent}
+html[data-theme="light"] #mePanel .setting-row :is(#largeText,#strongContrast,#lessMotion,#wifiOnlyDownloads,#blockThirdPartyCookies):checked::before{background:#fff}
 
 /* Guide: matching warm dialog, readable progress track and a solid brass action. */
 html[data-theme="light"] .guide-overlay{background:rgba(28,24,18,.48)}
@@ -573,3 +581,45 @@ html[data-theme="light"] .guide-actions .guide-next{background:var(--brand);colo
 html[data-theme="light"] .guide-actions .guide-next:active{background:var(--brand-2)}
 html[data-theme="light"] #guideStep{color:var(--brand-2)}
 html[data-theme="light"] #topicPicker{color:var(--muted)}
+
+/* Final UI polish: remove accidental scroll tracks, show official brand logos,
+   calm the settings typography and give each feature room to breathe. */
+html,body{scrollbar-width:none;-ms-overflow-style:none;overflow-x:hidden}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}
+body{overflow-x:clip}
+.shortcut .shortcut-icon{background:#fff;border-color:#d9dde4;box-shadow:0 2px 8px rgba(0,0,0,.10);padding:0;overflow:hidden}
+html[data-theme="light"] .shortcut .shortcut-icon{background:#fff;border-color:var(--border);box-shadow:0 1px 2px rgba(44,35,20,.05)}
+.shortcut .shortcut-icon.google,.shortcut .shortcut-icon.youtube,.shortcut .shortcut-icon.wiki,.shortcut .shortcut-icon.drive,.shortcut .shortcut-icon.facebook{background:#fff;color:#20242c}
+html[data-theme="light"] .shortcut .shortcut-icon.google,html[data-theme="light"] .shortcut .shortcut-icon.youtube,html[data-theme="light"] .shortcut .shortcut-icon.wiki,html[data-theme="light"] .shortcut .shortcut-icon.drive,html[data-theme="light"] .shortcut .shortcut-icon.facebook{background:#fff;color:#20242c}
+.shortcut-logo{display:block;width:55%;height:55%;max-width:32px;max-height:32px;object-fit:contain}
+.shortcut-icon.youtube .shortcut-logo{width:66%;height:66%}
+.shortcut-icon.wiki .shortcut-logo{width:62%;height:62%}
+#mePanel .settings-search{margin:0 0 16px}
+#mePanel .settings-heading h1{font-size:23px;line-height:1.15;letter-spacing:-.55px;margin:2px 0 5px}
+#mePanel .settings-heading .subheading{font-size:12px;line-height:1.45}
+#mePanel .settings-card{padding:16px;margin:0 0 14px;border-radius:18px}
+#mePanel .settings-card h2{font-size:15px;line-height:1.35}
+#mePanel .settings-card>p{font-size:12px;line-height:1.55;margin:0 0 12px}
+#mePanel .setting-row{min-height:50px;font-size:12px}
+#mePanel .settings-link{min-height:50px;font-size:12px;padding:12px 0}
+#mePanel #themeSettingsButton{min-height:38px;padding:0 12px;font-size:12px}
+#appearance label{padding:12px 0}
+#mePanel .privacy-shield-card{padding:16px}
+#mePanel .privacy-shield-layout{gap:12px}
+#mePanel .privacy-shield-visual{width:62px;height:62px;flex-basis:62px;border-radius:20px}
+#mePanel .privacy-shield-icon{width:25px;height:25px}
+#mePanel .privacy-shield-kicker{font-size:9px;margin-bottom:5px}
+#mePanel .privacy-shield-copy h2{font-size:15px!important;margin-bottom:4px}
+#mePanel .privacy-shield-copy p{font-size:10.5px!important;line-height:1.5}
+#mePanel .privacy-shield-metrics{margin:13px 0 8px;padding:10px 12px;border-radius:13px}
+#mePanel .privacy-metric-label{font-size:10.5px}
+#mePanel .privacy-shield-metrics strong{font-size:11.5px}
+#mePanel .privacy-toggle-row{margin-top:2px;padding:11px 0;min-height:52px}
+#mePanel .privacy-toggle-row>span{flex:1;min-width:0}
+#mePanel .privacy-toggle{margin:0}
+#mePanel .privacy-toggle-row b{font-size:12px}
+#mePanel .privacy-toggle-row small{font-size:10px;line-height:1.45}
+#mePanel .privacy-shield-status{margin-top:4px;padding:9px 11px;font-size:10px}
+#mePanel .privacy-security-rail{margin-top:12px;gap:8px}
+#mePanel .privacy-security-rail span{padding:9px 10px;font-size:9.5px;line-height:1.4}
+#mePanel .privacy-toggle:active::before{width:21px}

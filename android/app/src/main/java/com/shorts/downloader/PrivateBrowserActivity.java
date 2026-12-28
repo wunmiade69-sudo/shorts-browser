@@ -76,6 +76,11 @@ public final class PrivateBrowserActivity extends EdgeToEdgeActivity {
         screen.addView(warning);
         browser = new WebView(this);
         browser.setBackgroundColor(BG);
+        // Keep the private browser seamless too: no native scroll tracks over web content.
+        browser.setVerticalScrollBarEnabled(false);
+        browser.setHorizontalScrollBarEnabled(false);
+        browser.setScrollbarFadingEnabled(true);
+        browser.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             browser.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
         }
