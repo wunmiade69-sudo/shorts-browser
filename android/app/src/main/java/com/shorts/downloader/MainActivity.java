@@ -2462,10 +2462,10 @@ public class MainActivity extends EdgeToEdgeActivity {
             copy.addView(fileName);
             String detail = DirectDownloadPolicy.detailLine(file.url, file.filenameHint);
             if (!detail.isEmpty()) {
-                TextView source = sheetText(detail, 10, MUTED);
-                source.setSingleLine(true);
-                source.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                copy.addView(source);
+                TextView detailView = sheetText(detail, 10, MUTED);
+                detailView.setSingleLine(true);
+                detailView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                copy.addView(detailView);
             }
             LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(0, -2, 1f);
             copyParams.setMargins(dp(10), 0, dp(4), 0);
