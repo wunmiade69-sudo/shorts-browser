@@ -47,6 +47,7 @@
   }
 
   function setThemeIcon(theme) {
+    $('meta[name="theme-color"]').content = theme === 'light' ? '#f5f2ec' : '#0f1115';
     const button = $('#themeSettingsButton');
     const reference = button.querySelector('use');
     if (reference) reference.setAttribute('href', theme === 'dark' ? '#icon-moon' : '#icon-sun');
@@ -90,6 +91,8 @@
     const list = $('#recentSearches');
     if (!list) return;
     const items = getSearchHistory();
+    const clear = $('#clearSearches');
+    if (clear) clear.hidden = items.length === 0;
     list.replaceChildren();
     if (!items.length) {
       const empty = document.createElement('p');
@@ -104,13 +107,15 @@
       button.className = 'search-history-item';
       const icon = document.createElement('span');
       icon.className = 'search-history-icon';
+      icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"></use></svg>';
       const label = document.createElement('span');
       label.className = 'search-history-copy';
       label.textContent = term;
       const arrow = document.createElement('span');
       arrow.className = 'search-history-arrow';
-      arrow.textContent = '↗';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"></use></svg>';
       button.append(icon, label, arrow);
       button.addEventListener('click', () => submitSearch(term));
       list.append(button);
@@ -128,7 +133,9 @@
     matches.forEach(term => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'search-suggestion';
-      const icon = document.createElement('span'); icon.textContent = '⌕'; icon.setAttribute('aria-hidden', 'true');
+      const icon = document.createElement('span'); icon.className = 'search-suggestion-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-search"></use></svg>';
       const label = document.createElement('span'); label.className = 'search-suggestion-label'; label.textContent = term;
       button.append(icon, label);
       button.addEventListener('click', () => { $('#searchQuery').value = term; submitSearch(term); });
@@ -164,6 +171,8 @@
     $$('.bottom-item').forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
     location.href = 'shorts://screen?view=search';
     renderSearchHistory();
+    const suggestions = $('#searchSuggestions');
+    if (suggestions) { suggestions.replaceChildren(); suggestions.hidden = true; }
     window.scrollTo({top: 0, behavior: 'smooth'});
     if (focusInput) window.setTimeout(() => $('#searchQuery').focus(), 40);
   }
@@ -191,30 +200,14 @@
     } catch (_) {}
   }
 
+  function openSavedPage(url) {
+    const target = String(url || '').trim();
+    if (!/^https?:\/\//i.test(target)) return;
+    location.href = `shorts://open?url=${encodeURIComponent(target)}`;
+  }
+
   function renderRecents() {
-    const list = $('#recentSites');
-    const items = getRecents();
-    list.replaceChildren();
-    if (!items.length) {
-      const empty = document.createElement('p');
-      empty.className = 'empty-state';
-      empty.textContent = 'Pages you visit will show up here.';
-      list.append(empty);
-      return;
-    }
-    items.forEach(item => {
-      let host = item.url;
-      try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (_) {}
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'recent-item';
-      const icon = document.createElement('span'); icon.className = 'recent-favicon'; icon.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-external"></use></svg>'; 
-      const copy = document.createElement('span'); copy.className = 'recent-copy';
-      const title = document.createElement('b'); title.textContent = item.title || host;
-      const subtitle = document.createElement('small'); subtitle.textContent = host;
-      copy.append(title, subtitle); button.append(icon, copy);
-      button.addEventListener('click', () => location.href = `shorts://open?url=${encodeURIComponent(item.url)}`);
-      list.append(button);
-    });
+    // Web history stays out of the home page. The local list is still read for search suggestions.
   }
 
   $('#settingsSearchEngine').addEventListener('change', event => saveEngine(event.target.value));
@@ -228,13 +221,29 @@
     toast('Recent searches cleared.');
   });
   $('#themeSettingsButton').addEventListener('click', setTheme);
+  for (const id of ['largeText', 'strongContrast', 'lessMotion']) {
+    const input = $('#' + id);
+    const key = 'shorts-appearance-' + id;
+    try { input.checked = localStorage.getItem(key) === '1'; } catch (_) {}
+    document.documentElement.classList.toggle(id, input.checked);
+    input.addEventListener('change', () => {
+      document.documentElement.classList.toggle(id, input.checked);
+      try { localStorage.setItem(key, input.checked ? '1' : '0'); } catch (_) {}
+    });
+  }
+  const settingsCards = $$('#mePanel .settings-card');
+  $('#filterSettings').addEventListener('input', event => {
+    const query = event.target.value.trim().toLowerCase();
+    let count = 0;
+    settingsCards.forEach(card => {
+      card.hidden = !card.textContent.toLowerCase().includes(query);
+      if (!card.hidden) count++;
+    });
+    $('#settingsCount').textContent = !query ? '' : count ? `${count} matching section${count === 1 ? '' : 's'}` : 'No matching settings. Try a different word.';
+  });
   $$('[data-panel]').forEach(button => button.addEventListener('click', () => showPanel(button.dataset.panel)));
   $$('[data-action="open-library"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library'; }));
   $$('[data-action="open-downloads"]').forEach(button => button.addEventListener('click', () => { location.href = 'shorts://library?section=downloads'; }));
-  $('#clearRecentSites').addEventListener('click', () => {
-    try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
-    renderRecents(); toast('Recently visited pages cleared.');
-  });
   $('#clearHistoryButton').addEventListener('click', () => {
     try { localStorage.removeItem(RECENTS_KEY); } catch (_) {}
     renderRecents(); location.href = 'shorts://clearhistory';
@@ -289,7 +298,7 @@
   function setNativeTrackerPolicy(enabled, count) { renderTrackerShield(Boolean(enabled), count); }
   function setNativeDownloadPolicy(wifiOnly) { $('#wifiOnlyDownloads').checked = Boolean(wifiOnly); }
   // Local-only first-run guide: never asks for a login or collects personal data.
-  const guideSlides = [
+  const topics = [
     {title: 'Browse and search', description: 'Tap Search the web on the home screen to open dedicated search. While browsing a website, use the browser bar to navigate and manage tabs.', icon: '#icon-search', accent: 'gold'},
     {title: 'Download files', description: 'Save supported files and check their progress in Downloads. Some websites restrict downloads; only save files you have permission to use.', icon: '#icon-download', accent: 'mint'},
     {title: 'Organize your library', description: 'Open the Library to sort, share, rename or remove downloaded files. Use the cleaner carefully; review what will be deleted.', icon: '#icon-book', accent: 'blue'},
@@ -299,7 +308,16 @@
     {title: 'Keep church and study notes', description: 'Record the date, time, church, location, service, speaker, Bible passage, theme and sermon notes. Search old notes later, and export a backup before changing phones. Backup files are not encrypted.', icon: '#icon-book', accent: 'blue'},
     {title: 'Protect your private files', description: 'Use Private Vault for protected files, with your PIN or fingerprint where supported. Do not uninstall or clear app data before checking backups and signing.', icon: '#icon-shield', accent: 'gold'}
   ];
+  topics.push(
+    {title: 'Edit photos and videos', description: 'Open Media Studio. Tap a photo preview to compare edits with the original. For video, drag the gold ends to trim, then preview your selection before exporting.', icon: '#icon-film', accent: 'gold'},
+    {title: 'Draw an animation', description: 'Choose Animation Studio in Media Studio. Open a project, tap Focus for a larger canvas, then Draw. Tap Done to return to the full editor.', icon: '#icon-sparkles', accent: 'blue'},
+    {title: 'Make text easier to read', description: 'Open Settings and find Appearance. Choose a theme, enlarge text, increase contrast or reduce motion. For native Android screens, use your device’s font size settings.', icon: '#icon-settings', accent: 'mint'}
+  );
+  topics.forEach((topic, i) => $('#guideTopic').add(new Option(topic.title, String(i))));
+  const welcome = [topics[0], topics[1], {title: 'Make it yours', description: 'Open Settings to adjust text, contrast and motion. Tap Guide on the home screen for help with transfers, editing, reading and private files.', icon: '#icon-settings', accent: 'mint'}];
+  let guideSlides = topics;
   let guidePage = 0;
+  let guideOrigin;
   let guideOpen = false;
   function renderGuide() {
     const slide = guideSlides[guidePage];
@@ -326,18 +344,28 @@
     void graphic.offsetWidth;
     graphic.classList.add('guide-refresh');
     $('#guideNext').textContent = guidePage === guideSlides.length - 1 ? 'Finish ✓' : 'Next →';
-    $('#guideSkip').hidden = guidePage === guideSlides.length - 1;
+    $('#guideSkip').hidden = guidePage !== 0 || guideSlides !== welcome;
+    $('#guideBack').hidden = guidePage === 0;
+    $('#guideTopic').value = String(guidePage);
+    $('#guideTitle').focus({preventScroll:true});
+    $('.guide-dialog').scrollTop = 0;
   }
-  function openGuide() {
-    guidePage = 0; guideOpen = true; renderGuide();
+  function openGuide(firstRun) {
+    guideOrigin = document.activeElement;
+    guideSlides = firstRun === true ? welcome : topics;
+    $('#topicPicker').hidden = guideSlides === welcome;
+    guidePage = 0; guideOpen = true;
     $('#guideOverlay').hidden = false;
     document.body.classList.add('guide-open');
-    $('#guideNext').focus();
+    $$('.app-shell, .bottom-nav').forEach(el => el.inert = true);
+    renderGuide();
   }
   function closeGuide() {
     guideOpen = false; $('#guideOverlay').hidden = true;
     document.body.classList.remove('guide-open');
+    $$('.app-shell, .bottom-nav').forEach(el => el.inert = false);
     try { localStorage.setItem(GUIDE_KEY, '1'); } catch (_) {}
+    if (guideOrigin && guideOrigin !== document.body && guideOrigin.getClientRects().length) { guideOrigin.focus(); return; }
     if (document.body.classList.contains('settings-view')) $('#openFullGuide').focus();
     else $('#helpButton').focus();
   }
@@ -348,6 +376,8 @@
   });
   $('#guideClose').addEventListener('click', closeGuide);
   $('#guideSkip').addEventListener('click', closeGuide);
+  $('#guideBack').addEventListener('click', () => { if (guidePage > 0) { guidePage--; renderGuide(); } });
+  $('#guideTopic').addEventListener('change', event => { guidePage = Number(event.target.value); renderGuide(); });
   $('#guideNext').addEventListener('click', () => {
     if (guidePage < guideSlides.length - 1) { guidePage++; renderGuide(); }
     else closeGuide();
@@ -367,17 +397,17 @@
     if (event.key === 'Escape') { event.preventDefault(); closeGuide(); return; }
     if (event.key === 'Tab') {
       // Keep keyboard and screen-reader focus in the modal while it is visible.
-      const buttons = [$('#guideClose'), $('#guideSkip'), $('#guideNext')].filter(button => !button.hidden);
+      const buttons = $$('#guideOverlay button, #guideOverlay select').filter(button => button.getClientRects().length);
       const current = buttons.indexOf(document.activeElement);
       if (current >= 0) {
         event.preventDefault();
         buttons[(current + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
-      }
+      } else { event.preventDefault(); buttons[event.shiftKey ? buttons.length - 1 : 0].focus(); }
     }
   });
   let hasCompletedGuide = false;
   try { hasCompletedGuide = localStorage.getItem(GUIDE_KEY) === '1'; } catch (_) {}
-  if (!hasCompletedGuide) openGuide();
+  if (!hasCompletedGuide) openGuide(true);
   window.ShortsBrowser = {saveRecent, showPanel, toast, setNativeRecents, setNativeSearchEngine, setNativeCookiePolicy, setNativeDownloadPolicy, setNativeTrackerPolicy, openGuide, showSearchPanel, backToHome};
   loadPreferences();
   renderRecents();

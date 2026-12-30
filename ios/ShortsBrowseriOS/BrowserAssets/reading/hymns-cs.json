@@ -1,0 +1,370 @@
+{
+ "language": "English",
+ "title": "C&S Classics",
+ "categories": [
+  "Evening & Night",
+  "Morning & Daily Walk"
+ ],
+ "hymns": [
+  {
+   "id": 1,
+   "number": "1",
+   "title": "Awake, My Soul, and with the Sun",
+   "author": "Thomas Ken · 1674",
+   "language": "English",
+   "category": "Morning & Daily Walk",
+   "topics": [
+    "morning",
+    "dedication",
+    "duty",
+    "praise"
+   ],
+   "tune": "MAINZER",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 17:15"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Awake, my soul, and with the sun\nThy daily stage of duty run;\nShake off dull sloth, and joyful rise,\nTo pay thy morning sacrifice.",
+    "Thy precious time misspent, redeem,\nEach present day thy last esteem,\nImprove thy talent with due care;\nFor the great day thyself prepare.",
+    "By influence of the Light divine\nLet thy own light to others shine.\nReflect all Heaven’s propitious ways\nIn ardent love, and cheerful praise.",
+    "In conversation be sincere;\nKeep conscience as the noontide clear;\nThink how all seeing God thy ways\nAnd all thy secret thoughts surveys.",
+    "Wake, and lift up thyself, my heart,\nAnd with the angels bear thy part,\nWho all night long unwearied sing\nHigh praise to the eternal King.",
+    "All praise to Thee, who safe has kept\nAnd hast refreshed me while I slept\nGrant, Lord, when I from death shall wake\nI may of endless light partake."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/a/w/awakemys.htm"
+   }
+  },
+  {
+   "id": 2,
+   "number": "3",
+   "title": "Father, Again in Jesus’ Name We Meet",
+   "author": "Lucy E. Whitmore · 1824",
+   "language": "English",
+   "category": "Morning & Daily Walk",
+   "topics": [
+    "gathering",
+    "mercy",
+    "praise",
+    "confession"
+   ],
+   "tune": "LONGWOOD",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Luke 15:20"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Father, again in Jesus’ Name we meet,\nAnd bow in penitence beneath Your feet;\nAgain to You our feeble voices raise,\nTo sue for mercy, and to sing Your praise.",
+    "O we would bless You for Your ceaseless care,\nAnd all Your works from day to day declare;\nIs not our life with hourly mercies crowned?\nDoes not Your arm encircle us around?",
+    "Alas, unworthy of Your boundless love,\nToo oft with careless feet from You we rove;\nBut now, encouraged by Your voice, we come,\nReturning sinners to a Father’s home.",
+    "O by that Name in Whom all fulness dwells,\nO by that love which ev’ry love excels,\nO by that blood so freely shed for sin,\nOpen blest mercy’s gate and take us in."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/f/a/fatagain.htm"
+   }
+  },
+  {
+   "id": 3,
+   "number": "4",
+   "title": "One Sweetly Solemn Thought",
+   "author": "Phoebe Cary · 1852",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "heaven",
+    "death",
+    "hope",
+    "trust"
+   ],
+   "tune": "NEARER MY HOME",
+   "meter": "8.7.8.7 D",
+   "scripture": [
+    "John 14:2"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "One sweetly solemn thought\nComes to me o’er and o’er;\nNearer to my home today am I\nThan e’er I’ve been before.",
+    "Nearer my Father’s house,\nWhere many mansions be;\nNearer today, the great white throne,\nNearer the crystal sea.",
+    "Nearer the bound of life\nWhere burdens are laid down;\nNearer to leave the heavy cross,\nNearer to gain the crown.",
+    "But lying darkly between,\nWinding down through the night,\nIs the deep and unknown stream\nTo be crossed ere we reach the light.",
+    "Father, perfect my trust!\nStrengthen my power of faith!\nNor let me stand, at last, alone\nUpon the shore of death.",
+    "Be Thee near when my feet\nAre slipping over the brink;\nFor it may be I’m nearer home,\nNearer now than I think."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/o/n/onesweet.htm"
+   }
+  },
+  {
+   "id": 4,
+   "number": "6",
+   "title": "Sun of My Soul",
+   "author": "John Keble · 1820",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "evening",
+    "trust",
+    "presence",
+    "protection"
+   ],
+   "tune": "HURSLEY",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 84:11"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Sun of my soul, Thou Savior dear,\nIt is not night if Thou be near;\nO may no earthborn cloud arise\nTo hide Thee from Thy servant’s eyes.",
+    "When the soft dews of kindly sleep\nMy wearied eyelids gently steep,\nBe my last thought, how sweet to rest\nForever on my Savior’s breast.",
+    "Abide with me from morn till eve,\nFor without Thee I cannot live;\nAbide with me when night is nigh,\nFor without Thee I dare not die.",
+    "If some poor wandering child of Thine\nHas spurned today the voice divine,\nNow, Lord, the gracious work begin;\nLet him no more lie down in sin.",
+    "Watch by the sick, enrich the poor\nWith blessings from Thy boundless store;\nBe every mourner’s sleep tonight,\nLike infants’ slumbers, pure and right.",
+    "Come near and bless us when we wake,\nEre through the world our way we take,\nTill in the ocean of Thy love\nWe lose ourselves in Heaven above."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/s/u/sunosoul.htm"
+   }
+  },
+  {
+   "id": 5,
+   "number": "8",
+   "title": "O Savior, Bless Us Ere We Go",
+   "author": "Frederick W. Faber · 1849",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "evening",
+    "blessing",
+    "prayer",
+    "night"
+   ],
+   "tune": "CHRISTCHURCH",
+   "meter": "S.M (6.6.8.8.8.8)",
+   "scripture": [
+    "Luke 24:50"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Sweet Savior, bless us ere we go;\nThy Word into our minds instill,\nAnd make our lukewarm hearts to glow\nWith lowly love and fervent will.",
+    "The day is done, its hours have run,\nAnd Thou hast taken count of all,\nThe scanty triumphs grace hath won,\nThe broken vow, the frequent fall.",
+    "Grant us, dear Lord, from evil ways\nTrue absolution and release:\nAnd bless us, more than in past days,\nWith purity and inward peace.",
+    "Do more than pardon; give us joy,\nSweet fear, and sober liberty,\nAnd simple hearts without alloy\nThat only long to be like Thee.",
+    "Labor is sweet, for Thou hast toiled,\nAnd care is light, for Thou hast cared;\nLet not our works with self be soiled,\nNor in unsimple ways ensnared.",
+    "For all we love, the poor, the sad,\nThe sinful, unto Thee we call;\nO let Thy mercy make us glad:\nThou art our Jesus, and our All.",
+    "Sweet Savior, bless us; night is come;\nThrough night and darkness near us be;\nGood angels watch about our home,\nAnd we are one day nearer Thee."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/s/w/sweetsbu.htm"
+   }
+  },
+  {
+   "id": 6,
+   "number": "10",
+   "title": "At Even, Ere the Sun Was Set",
+   "author": "Henry Twells · 1868",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "evening",
+    "healing",
+    "trust",
+    "comfort"
+   ],
+   "tune": "ANGELUS",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Mark 1:32–34"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "At even, ere the sun was set,\n\nThe sick, O Lord, around Thee lay;\n\nO, with how many pains they met!\n\nO, with what joy they went away!",
+    "Once more ’tis eventide, and we,\n\nOppressed with various ills, draw near;\n\nWhat if Thyself we cannot see?\n\nWe know that Thou art ever near.",
+    "O Savior Christ, our woes dispel;\n\nFor some are sick, and some are sad;\n\nAnd some have never loved Thee well,\n\nAnd some have lost the love they had.",
+    "And some are pressed with worldly care\n\nAnd some are tried with sinful doubt;\n\nAnd some such grievous passions tear,\n\nThat only Thou canst cast them out.",
+    "And some have found the world is vain,\n\nYet from the world they break not free;\n\nAnd some have friends who give them pain,\n\nYet have not sought a friend in Thee.",
+    "And none, O Lord, have perfect rest,\n\nFor none are wholly free from sin;\n\nAnd they who fain would serve Thee best\n\nAre conscious most of wrong within.",
+    "O Savior Christ, Thou too art man;\n\nThou has been troubled, tempted, tried;\n\nThy kind but searching glance can scan\n\nThe very wounds that shame would hide.",
+    "Thy touch has still its ancient power.\n\nNo word from Thee can fruitless fall;\n\nHear, in this solemn evening hour,\n\nAnd in Thy mercy heal us all."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/a/t/e/atevener.htm"
+   }
+  },
+  {
+   "id": 7,
+   "number": "14",
+   "title": "Forth in Thy Name, O Lord, I Go",
+   "author": "Charles Wesley · 1749",
+   "language": "English",
+   "category": "Morning & Daily Walk",
+   "topics": [
+    "work",
+    "daily labor",
+    "obedience",
+    "devotion"
+   ],
+   "tune": "CANONBURY",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 16:8",
+    "Romans 12:1–2",
+    "Matthew 11:30"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Forth in Thy name, O Lord, I go,\nMy daily labour to pursue,\nThee, only Thee resolved to know\nIn all I think, or speak, or do.",
+    "The task Thy wisdom hath assign'd\nO let me cheerfully fulfil,\nIn all my works Thy presence find,\nAnd prove Thine acceptable will.",
+    "Preserve me from my calling's snare,\nAnd hide my simple heart above,\nAbove the thorns of choking care,\nThe gilded baits of worldly love.",
+    "Thee may I set at my right hand,\nWhose eyes mine inmost substance see.\nAnd labour on at Thy command,\nAnd offer all my works to Thee.",
+    "Give me to bear Thy easy yoke,\nAnd every moment watch and pray,\nAnd still to things eternal look,\nAnd hasten to Thy glorious day.",
+    "For Thee delightfully employ\nWhate'er Thy bounteous grace hath given,\nAnd run my course with even joy,\nAnd closely walk with Thee to heaven."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "Hymnary.org",
+    "url": "https://hymnary.org/text/forth_in_thy_name_o_lord_i_go"
+   }
+  },
+  {
+   "id": 8,
+   "number": "15",
+   "title": "The Day Thou Gavest, Lord, Is Ended",
+   "author": "John Ellerton · 1870",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "evening",
+    "mission",
+    "prayer",
+    "kingdom"
+   ],
+   "tune": "ST. CLEMENT",
+   "meter": "9.8.9.8",
+   "scripture": [
+    "Psalm 42:8"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "The day Thou gavest, Lord, is ended,\nThe darkness falls at Thy behest;\nTo Thee our morning hymns ascended,\nThy praise shall sanctify our rest.",
+    "We thank Thee that Thy church, unsleeping,\nWhile earth rolls onward into light,\nThrough all the world her watch is keeping,\nAnd rests not now by day or night.",
+    "As o’er each continent and island\nThe dawn leads on another day,\nThe voice of prayer is never silent,\nNor dies the strain of praise away.",
+    "The sun that bids us rest is waking\nOur brethren ’neath the western sky,\nAnd hour by hour fresh lips are making\nThy wondrous doings heard on high.",
+    "So be it, Lord; Thy throne shall never,\nLike earth’s proud empires, pass away:\nThy kingdom stands, and grows forever,\nTill all Thy creatures own Thy sway."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/d/a/daythoug.htm"
+   }
+  },
+  {
+   "id": 9,
+   "number": "17",
+   "title": "Abide with Me",
+   "author": "Henry Francis Lyte · 1847",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "evening",
+    "presence",
+    "trust",
+    "comfort"
+   ],
+   "tune": "EVENTIDE",
+   "meter": "10.10.10.10",
+   "scripture": [
+    "Luke 24:29",
+    "Psalms 27:1",
+    "1 Corinthians 15:55",
+    "2 Peter 1:19"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Abide with me: fast falls the eventide;\nthe darkness deepens; Lord, with me abide.\nWhen other helpers fail and comforts flee,\nHelp of the helpless, O abide with me.",
+    "Swift to its close ebbs out life's little day;\nearth's joys grow dim, its glories pass away.\nChange and decay in all around I see.\nO thou who changest not, abide with me.",
+    "I need thy presence every passing hour.\nWhat but thy grace can foil the tempter's power?\nWho like thyself my guide and strength can be?\nThrough cloud and sunshine, O abide with me.",
+    "I fear no foe with thee at hand to bless,\nills have no weight, and tears no bitterness.\nWhere is death's sting? Where, grave, thy victory?\nI triumph still, if thou abide with me.",
+    "Hold thou thy cross before my closing eyes.\nShine through the gloom and point me to the skies.\nHeaven's morning breaks and earth's vain shadows flee;\nin life, in death, O Lord, abide with me."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "Hymnary.org",
+    "url": "https://hymnary.org/text/abide_with_me_fast_falls_the_eventide"
+   }
+  },
+  {
+   "id": 10,
+   "number": "20",
+   "title": "Lead, Kindly Light",
+   "author": "John Henry Newman · 1833",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "guidance",
+    "trust",
+    "light",
+    "pilgrimage"
+   ],
+   "tune": "LUX BENIGNA",
+   "meter": "10.4.10.4.10.10",
+   "scripture": [],
+   "refrain": null,
+   "stanzas": [
+    "Lead, kindly Light, amid the encircling gloom,\nLead thou me on!\nThe night is dark, and I am far from home;\nLead thou me on!\nKeep thou my feet; I do not ask to see\nThe distant scene; one step enough for me.",
+    "I was not ever thus, nor prayed that thou\nShouldst lead me on;\nI loved to choose and see my path; but now\nLead thou me on!\nI loved the garish day, and, spite of fears,\nPride ruled my will: remember not past years.",
+    "So long thy power hath blest me, sure it still\nWill lead me on\nO'er moor and fen, o'er crag and torrent, till\nThe night is gone,\nAnd with the morn those angel faces smile,\nWhich I have loved long since, and lost awhile."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/l/e/a/leadkind.htm"
+   }
+  },
+  {
+   "id": 11,
+   "number": "260",
+   "title": "Pleasant Are Thy Courts Above",
+   "author": "Henry F. Lyte · 1834",
+   "language": "English",
+   "category": "Evening & Night",
+   "topics": [
+    "heaven",
+    "longing",
+    "worship",
+    "pilgrimage"
+   ],
+   "tune": "BENEVENTO",
+   "meter": "7.7.7.7.7.7.7.7",
+   "scripture": [
+    "Psalm 84:10"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Pleasant are Thy courts above,\nIn the land of light and love;\nPleasant are Thy courts below\nIn this land of sin and woe;\nO, my spirit longs and faints\nFor the converse of Thy saints,\nFor the brightness of Thy face,\nFor Thy fullness, God of grace.",
+    "Happy birds that sing and fly\nRound Thy altars, O most High;\nHappier souls that find a rest\nIn a heavenly Father’s breast;\nLike the wandering dove that found\nNo repose on earth around,\nThey can to their ark repair,\nAnd enjoy it ever there.",
+    "Happy souls, their praises flow\nEven in this vale of woe;\nWaters in the desert rise,\nManna feeds them from the skies;\nOn they go from strength to strength,\nTill they reach Thy throne at length,\nAt Thy feet adoring fall,\nWho hast led them safe through all.",
+    "Lord, be mine this prize to win,\nGuide me through a world of sin,\nKeep me by Thy saving grace,\nGive me at Thy side a place;\nSun and shield alike Thou art,\nGuide and guard my erring heart.\nGrace and glory flow from Thee;\nShower, O shower them, Lord, on me."
+   ],
+   "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+   "source": {
+    "name": "The Cyber Hymnal",
+    "url": "https://nethymnal.org/htm/p/a/pathycab.htm"
+   }
+  }
+ ]
+}

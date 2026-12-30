@@ -253,7 +253,9 @@ class HymnReaderUiTests(unittest.TestCase):
         self.assertIn('All 66 KJV book JSON files are committed', provenance)
         for source in ('Hymnary.org', 'The Open Hymnal Project', 'The Cyber Hymnal'):
             self.assertIn(source, provenance)
-        self.assertIn('no C&S lyrics are bundled or republished', provenance)
+        # Copyrighted C&S hymnbook material must not be bundled; only public-domain C&S Classics are.
+        self.assertIn('Copyrighted C&S material is not bundled', provenance)
+        self.assertIn('does not scrape, bulk-copy or redistribute protected C&S lyrics', provenance)
         self.assertIn('Shorts Browser Hymn Pack', provenance)
 
 

@@ -145,14 +145,17 @@ public final class BibleActivity extends EdgeToEdgeActivity {
                 }).show();
     }
     private void startHymnExport(String collection) {
-        pendingHymnExportCollection = ("english".equals(collection) || "yoruba".equals(collection)) ? collection : "cs";
-        new AlertDialog.Builder(this).setTitle("Export offline hymn pack")
-                .setMessage("The JSON file may contain hymn lyrics. Only share a pack if you have permission to redistribute its contents. Choose a private folder for your copy.")
+        pendingHymnExportCollection = ("english".equals(collection) || "yoruba".equals(collection) || "all".equals(collection)) ? collection : "cs";
+        boolean all = "all".equals(pendingHymnExportCollection);
+        new AlertDialog.Builder(this).setTitle(all ? "Download all hymns" : "Export offline hymn pack")
+                .setMessage(all
+                        ? "This saves every bundled hymn collection — English, Yoruba and C&S Classics — as one JSON file you can keep, back up or move to another phone. Only share a pack if you have permission to redistribute its contents."
+                        : "The JSON file may contain hymn lyrics. Only share a pack if you have permission to redistribute its contents. Choose a private folder for your copy.")
                 .setNegativeButton("Cancel", null).setPositiveButton("Continue", (d,w) -> {
                     Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("application/json");
-                    intent.putExtra(Intent.EXTRA_TITLE, "shorts-" + pendingHymnExportCollection + "-hymns-offline.json");
+                    intent.putExtra(Intent.EXTRA_TITLE, all ? "shorts-all-hymns-offline.json" : "shorts-" + pendingHymnExportCollection + "-hymns-offline.json");
                     try { startActivityForResult(intent, EXPORT_HYMNS); }
                     catch (ActivityNotFoundException e) { showError("No document storage provider available."); }
                 }).show();
@@ -210,7 +213,10 @@ public final class BibleActivity extends EdgeToEdgeActivity {
             });
         } else if(request==EXPORT_HYMNS){
             final String collection = pendingHymnExportCollection;
-            reader.evaluateJavascript("window.ReaderOfflineHymns && window.ReaderOfflineHymns.exportPack("+JSONObject.quote(collection)+")", value -> {
+            final String exportCall = "all".equals(collection)
+                    ? "window.ReaderOfflineHymns && window.ReaderOfflineHymns.exportAllPacks()"
+                    : "window.ReaderOfflineHymns && window.ReaderOfflineHymns.exportPack("+JSONObject.quote(collection)+")";
+            reader.evaluateJavascript(exportCall, value -> {
                 try {
                     Object resultValue = new org.json.JSONTokener(value).nextValue();
                     if (!(resultValue instanceof String)) throw new IllegalArgumentException("No hymn pack is available");
@@ -239,7 +245,9 @@ public final class BibleActivity extends EdgeToEdgeActivity {
                     }
                     payload = new String(buffer.toByteArray(), StandardCharsets.UTF_8);
                     JSONObject pack = new JSONObject(payload);
-                    if (pack.optInt("format") != 1 || !"Shorts Browser Hymn Pack".equals(pack.optString("app")) || !pack.has("hymns"))
+                    boolean single = pack.has("hymns");
+                    boolean combined = pack.has("collections");
+                    if (pack.optInt("format") != 1 || !"Shorts Browser Hymn Pack".equals(pack.optString("app")) || (!single && !combined))
                         throw new IllegalArgumentException("This is not a Shorts Browser Hymn Pack JSON file");
                 } catch (Exception exception) { error = "Hymn import failed: "+exception.getMessage(); }
                 final String contents = payload, problem = error;

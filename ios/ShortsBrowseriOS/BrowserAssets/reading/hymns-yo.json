@@ -1,126 +1,537 @@
 {
-  "language": "Yoruba",
-  "title": "Yoruba Hymns",
-  "hymns": [
-    {
-      "id": 1,
-      "title": "Olúwa, Mo Dúpẹ́",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Olúwa, mo dúpẹ́ fún ọjọ́ tuntun,\nFún ẹ̀mí, ìlera àti ìmọ́lẹ̀.\nJẹ́ kí ọkàn mi rántí oore Rẹ,\nKí n máa rìn ní ọ̀nà ìfẹ́ Rẹ.",
-        "Ní iṣẹ́ mi àti ní ìsinmi,\nMáa tọ́ mi sójú ọ̀nà rere.\nKí gbogbo ohun tí ọwọ́ mi bá ṣe,\nLé fi ọlá fún orúkọ Rẹ.",
-        "Ní alẹ́, ní òwúrọ̀, mo máa yin Ọ,\nFún ìfẹ́ tí kò kọ̀ mí sílẹ̀.\nGba ọpẹ́ mi, Baba ọ̀run,\nKí ayé mi jẹ́ ẹ̀rí oore Rẹ."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 2,
-      "title": "Olùṣọ́ Mi, Tọ́ Mi Lọ́nà",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Olùṣọ́ mi, tọ́ mi lọ́nà,\nNígbà tí ọkàn mi bá rẹ̀.\nJẹ́ ìmọ́lẹ̀ fún ìgbésẹ̀ mi,\nMá jẹ́ kí n ṣìnà kúrò lọ́dọ̀ Rẹ.",
-        "Níbi òkùnkùn, fún mi ní ìgboyà,\nNíbi ìbànújẹ́, fún mi ní ìtùnú.\nKọ́ mi láti gbẹ́kẹ̀ lé ọgbọ́n Rẹ,\nKí n sì fi sùúrù dúró de ìrànlọ́wọ́ Rẹ.",
-        "Ní gbogbo ọ̀nà tí mo bá gbà,\nJẹ́ kí ìwà rere máa bá mi lọ.\nOlùṣọ́ mi, máa tọ́ mi lọ́nà,\nTítí tí mo fi dé ilé àlàáfíà."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 3,
-      "title": "Ẹ Jẹ́ Ká Yìn Olúwa",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Ẹ jẹ́ ká yìn Olúwa pẹ̀lú ayọ̀,\nPẹ̀lú ọkàn mímọ́ àti ọpẹ́.\nOhun gbogbo tí ó fún wa ni ẹ̀bùn,\nJẹ́ ká rántí rẹ̀ pẹ̀lú ìfẹ́.",
-        "Ẹ jẹ́ ká ṣiṣẹ́ fún aládùúgbò,\nKá pín ire fún ẹni tí ó nílò.\nKí ọ̀rọ̀ wa kún fún ìwà pẹ̀lẹ́,\nKí ìṣe wa sì fi ìfẹ́ hàn.",
-        "Ní ilé wa àti nínú ìjọ,\nJẹ́ kí àlàáfíà máa jọba.\nẸ jẹ́ ká yin Olúwa lójoojúmọ́,\nPẹ̀lú ìṣọ̀kan àti ìdùnnú."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 4,
-      "title": "Baba Ọ̀run, Dá Wa Lẹ́kọ̀ọ́",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Baba Ọ̀run, dá wa lẹ́kọ̀ọ́,\nKí a lè mọ ohun tí ó tọ́.\nFún wa ní ọgbọ́n àti sùúrù,\nKí a má ṣe fi ìbínú dáhùn.",
-        "Kọ́ wa láti gbọ́ ara wa,\nLáti bọ̀wọ̀ fún gbogbo ènìyàn.\nJẹ́ kí ìfẹ́ ṣe àkóso ọ̀rọ̀ wa,\nKí ìrẹ̀lẹ̀ sì máa tọ́ wa.",
-        "Ní ilé, ní ṣọ́ọ̀ṣì, níbi iṣẹ́,\nJẹ́ kí ìwà rere hàn nínú wa.\nBaba Ọ̀run, dá wa lẹ́kọ̀ọ́,\nKí àlàáfíà le pọ̀ sí i."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 5,
-      "title": "Ìmọ́lẹ̀ Rẹ Máa Tan",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Ìmọ́lẹ̀ Rẹ máa tan sí ọkàn mi,\nNígbà tí ọ̀nà bá dà bí òkùnkùn.\nFún mi ní ìrètí tuntun,\nKí n máa rìn láìbẹ̀rù.",
-        "Kí ìmọ́lẹ̀ Rẹ wà nínú ọ̀rọ̀ mi,\nKí ọwọ́ mi ṣe iṣẹ́ rere.\nJẹ́ kí ẹni tí mo bá pàdé,\nRí ìwà pẹ̀lẹ́ àti ìrànlọ́wọ́.",
-        "Láti òwúrọ̀ títí di alẹ́,\nMáa tọ́ mi ní òtítọ́.\nÌmọ́lẹ̀ Rẹ máa tan sí ọkàn mi,\nKí n lè jẹ́ ìbùkún fún ẹlòmíràn."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 6,
-      "title": "Àlàáfíà Fún Ilé Wa",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Olúwa, fi àlàáfíà sínú ilé wa,\nJẹ́ kí ọ̀rọ̀ rere gbilẹ̀ níbẹ̀.\nKí ìbínú má bà a lé ìfẹ́ jáde,\nKí ìdáríjì máa ṣí ọ̀nà sí ìṣọ̀kan.",
-        "Bù kún àwọn ọmọ àti àwọn òbí,\nFún àwọn àgbà ní agbára àti ọlá.\nRántí àwọn tó ń ṣọ̀fọ̀ àti aláìní,\nKí ọwọ́ wa lè ràn wọ́n lọ́wọ́.",
-        "Jẹ́ kí gbogbo wa kọ́ láti fetí sí ara wa,\nKí a sì bọ̀wọ̀ fún ìyàtọ̀ wa.\nÀlàáfíà fún ilé wa, Olúwa,\nKí ìfẹ́ lè dúró títí láé."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 7,
-      "title": "Ọpẹ́ Fún Ìtọ́jú Rẹ",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Mo dúpẹ́ fún ìtọ́jú Rẹ,\nNí àwọn ọjọ́ tí mo mọ̀ àti tí n kò mọ̀.\nFún ìrànlọ́wọ́ tí ó dé ní àkókò,\nFún àwọn ọ̀rẹ́ tí ń gbé mi ró.",
-        "Nígbà tí iṣẹ́ bá ṣòro,\nRántí mi pé kí n má ṣe juwọ́ sílẹ̀.\nFún mi ní agbára láti tún bẹ̀rẹ̀,\nPẹ̀lú ọkàn tó kún fún ìrètí.",
-        "Gbogbo ọjọ́ mi ni ẹ̀bùn,\nGbogbo ìgbésẹ̀ mi ni àǹfààní.\nMo dúpẹ́ fún ìtọ́jú Rẹ,\nKí n sì fi ìṣe rere dáhùn."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 8,
-      "title": "Ẹ̀mí Ìfẹ́, Kún Wa",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Ẹ̀mí ìfẹ́, kún ọkàn wa,\nKí a máa ṣiṣẹ́ ní ìṣọ̀kan.\nYọ ìlara àti ìjà sí ẹ̀gbẹ́,\nKọ́ wa láti máa ṣe rere.",
-        "Jẹ́ kí a gbé ẹni tó rẹ̀ ró,\nKí a pín ohun tí a ní.\nKí a má ṣe wo ènìyàn sílẹ̀,\nKí a fi ọlá fún gbogbo ènìyàn.",
-        "Nígbà tí a bá péjọ láti jọ́sìn,\nJẹ́ kí ọkàn wa ṣọ̀kan nínú ire.\nẸ̀mí ìfẹ́, kún wa,\nKí a sì mú àlàáfíà lọ sí ayé."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 9,
-      "title": "Ọgbọ́n àti Ìgboyà",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Fún wa ní ọgbọ́n láti yan rere,\nFún wa ní ìgboyà láti dúró ṣinṣin.\nNígbà tí ọ̀pọ̀ ènìyàn bá yà,\nJẹ́ kí òtítọ́ máa tọ́ wa.",
-        "Kí a rántí ẹni tí kò ní ohùn,\nKí a gbọ́ ẹni tí a sábà kọ̀.\nFún wa ní ọkàn ìdájọ́ òdodo,\nKí a má ṣe fi ojúsàájú ṣe ìpinnu.",
-        "Ọgbọ́n àti ìgboyà ni a bèèrè,\nPẹ̀lú ìrẹ̀lẹ̀ láti kọ́ sí i.\nTọ́ wa nínú gbogbo ìpinnu,\nKí a lè ṣiṣẹ́ fún àlàáfíà."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    },
-    {
-      "id": 10,
-      "title": "Jẹ́ Kí A Rìn Nínú Ìfẹ́",
-      "author": "Orin àpilẹ̀kọ tuntun",
-      "stanzas": [
-        "Jẹ́ kí a rìn nínú ìfẹ́,\nKí a máa ran ara wa lọ́wọ́.\nKí a má fi ẹ̀gàn dáhùn,\nKí a máa fi ọ̀rọ̀ ìtùnú sọ̀rọ̀.",
-        "Ní ọ̀nà wa ojoojúmọ́,\nKí ìwà rere jẹ́ àmì wa.\nNíbi tí ìbànújẹ́ bá wà,\nKí a mú ìrètí àti ìtùnú dé.",
-        "Jẹ́ kí a rìn nínú ìfẹ́,\nPẹ̀lú òtítọ́ àti ìrẹ̀lẹ̀.\nKí iṣẹ́ ọwọ́ wa máa sọ̀rọ̀,\nNípa àánú tí a ní sí ara wa."
-      ],
-      "language": "Yoruba",
-      "rights": "Original Yoruba text written for this reader; it is not a translation of a modern copyrighted hymn."
-    }
-  ]
+ "language": "Yoruba",
+ "title": "Yoruba Hymns",
+ "categories": [
+  "Comfort & Guidance",
+  "Cross & Devotion",
+  "Evening & Night",
+  "Grace & Salvation",
+  "Mission & Witness",
+  "Morning & Daily Walk",
+  "Praise & Adoration"
+ ],
+ "hymns": [
+  {
+   "id": 1,
+   "title": "Ji, Ọkàn Mi, Ba Òòrùn Jí",
+   "author": "Thomas Ken · 1674",
+   "language": "Yoruba",
+   "category": "Morning & Daily Walk",
+   "topics": [
+    "ìsìnlá",
+    "ọjọ́ kíkáà",
+    "ojúwé"
+   ],
+   "tune": "MORNING HYMN",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 17:15"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Ji, ọkàn mi, ba orùn ji,\nMura si iṣẹ òjọ rẹ;\nMá ṣe ilọra, ji kùtu,\nK’ o san gbèse ẹbọ orọ̀",
+    "Rò gbogb’ ọjọ t’ o fi ṣòfo;\nBẹrẹ si rere ‘se loni;\nKiyes’ ìrìn rẹ laiye yi;\nK’o sì mura d’ọjọ nla nì.",
+    "Gbà ninu imolẹ ọrun,\nSi tanmọlẹ nà f’ẹlomi;\nJẹ ki ogo Ọlọrun rẹ\nHàn n’nu ìwa at’ise re.",
+    "Ji, gbọn’ra nù, ‘wọ ọkàn mi,\nYàn ipò rẹ larin Angel,\nAwọn ti nwọn nkọrin iyìn\nNi gbogbo oru s’ Ọba wa. Amin.",
+    "Mo ji, mo ji, ogun ọrun,\nK’ emi l’agbara bi ti nyin;\nK’ emi ba le lo ọjọ mi\nFun iyìn Olugbala mi.",
+    "Ogo fun Enit’ o ṣọ mi,\nT’o tù mi lara loj’ orun;\nOluwa ijọ mo ba ku,\nJi mi s’aiye ainipẹkun.",
+    "Oluwa mo tún ẹ̀jẹ́ jẹ,\nTu ẹ̀sẹ ka b’ ìri orọ;\nṢọ akọronu mi oni,\nSi f’Ẹmi Rẹ kun inu mì",
+    "Ọrọ at’ iṣe mi oni\nKi nwọn le ri bi ẹkọ Rẹ;\nK’ emi si f’ ipà mi gbogbo\nṢiṣẹ rere fun Ogo Rẹ. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/1/awake-my-soul-and-with-the-sun"
+   },
+   "englishTitle": "Awake, My Soul, and with the Sun",
+   "csNumber": "1"
+  },
+  {
+   "id": 2,
+   "title": "Ore-Ọ̀fẹ́! B’Ó Ti Dùn Tó!",
+   "author": "John Newton · 1779",
+   "language": "Yoruba",
+   "category": "Grace & Salvation",
+   "topics": [
+    "ìfẹ́ Ọlọrun",
+    "ìgbàgbọ́",
+    "ààfi"
+   ],
+   "tune": "NEW BRITAIN",
+   "meter": "C.M (8.6.8.6)",
+   "scripture": [
+    "Ephesians 2:4–9"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Ore-ọfẹ!—b’ o ti dùn to!\nT’o gba em’ abòṣi;\nMo ti sọnu, o wa mi ri,\nO si ṣi mi loju.",
+    "Or’ọfẹ kọ mi ki ‘m’ bẹ̀ru,\nO si l’ẹ̀ru mi lọ;\nB’ ore-ọfẹ na ti hàn to\nNigba mo kọ gbagbọ!",
+    "Ọpọ ewu at’ idẹkùn\nNi mo ti là kọja;\nOr’ọfẹ npa mi mọ d’oni,\nY’o si sìn mi de ‘le.",
+    "Njẹ gbat’ ara at’ ọkàn yẹ̀,\nTi ẹmi ba si pin,\nNgo gb’ ayọ̀ at’ alafia\nLoke ọrun lọhun. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/351/amazing-grace-how-sweet-the-sound"
+   },
+   "englishTitle": "Amazing Grace"
+  },
+  {
+   "id": 3,
+   "title": "Wà Ba Mi Gbé! Alẹ Fẹ̀rẹ Lẹ Tàn",
+   "author": "Henry F. Lyte · 1847",
+   "language": "Yoruba",
+   "category": "Evening & Night",
+   "topics": [
+    "alẹ",
+    "ìfẹ́ Ọlọrun",
+    "ìdánilójú"
+   ],
+   "tune": "EVENTIDE",
+   "meter": "10.10.10.10",
+   "scripture": [
+    "Luke 24:29"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Wà ba mi gbe! alẹ fẹrẹ lẹ tan,\nOkuukun nṣú; Oluwa ba mi gbe,\nBi oluranlọwọ miran ba yẹ̀,\nIranwọ alaini, wà ba mi gbe!",
+    "Ọjo aiye mi nsare lọ s’opin,\nAyọ aiye nkú, ogo rẹ̀ nwọmi;\nAyida at’ ibajẹ ni mo nri;\n‘Wọ ti ki yipada wá ba mi gbe.",
+    "Má wá l’ẹrù b’Ọba awọn ọba,\nṢugbọn ki o ma bọ̀ b’oninure;\nKi o si ma kanu fun ègbé mi;\nWa, Ọrẹ eleṣe, wa ba mi gbe.",
+    "Mo nfẹ Ọ ri, ni wakati gbogbo:\nKi l’o le ṣẹgun Eṣu b’ore Rẹ?\nTal’ o le ṣe amọna mi bi Rẹ?\nN’nu ‘banujẹ at’ ayọ, ba bi gbe!",
+    "Pẹlu ‘bukun Rẹ, ẹ̀ru ko ba mi:\nIbi kò wuwo, ẹkún kò korò;\nOró ikú da? ‘ṣegun isà da?\nNgo ṣẹgun sibẹ, b’ Iwọ ba mi gbe.",
+    "Wa ba mi gbe ni wakati iku,\nṢe ‘mọlẹ mi, si tọka si ọrun:\nB’ aiye ti nkọja, k’ ilẹ ọrun mọ,\nNi yiyè, ni kiku, wà ba mi gbe. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/15/abide-with-me-fast-falls-the-eventide"
+   },
+   "englishTitle": "Abide with Me"
+  },
+  {
+   "id": 4,
+   "title": "Ìwọ Ìmọ́lẹ̀ Ọkàn Mi",
+   "author": "John Keble · 1820",
+   "language": "Yoruba",
+   "category": "Evening & Night",
+   "topics": [
+    "alẹ",
+    "ìtọ́nà",
+    "ààbọ"
+   ],
+   "tune": "HURSLEY",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 84:11"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Iwo Imọlẹ ọkàn mi,\nLi ọdọ Rẹ oru kò si,\nKi kuku aiye má bò Ọ,\nKuro l’ oju iranṣẹ Rẹ.",
+    "Nigbat’ orun alẹ didun\nBa npa ipenpeju mi de,\nK’ erò mi je lati simi\nLai, l’aiya Olugbala mi.",
+    "Ba mi gbe l’ orọ tit; alẹ,\nLaisi Rẹ, emi kò lè wà;\nBa mi gbe gbat’ ilẹ ba nṣú,\nLaisi Rẹ, emi ko le kù.",
+    "Bi otoṣi ọmọ Rẹ kan\nBa tapa s’ọrọ Rẹ loni,\nOluwa ṣiṣe ore Rẹ,\nMá jẹ k’o sùn ninu ẹ̀ṣẹ.",
+    "Bukun fun awọn alaisan,\nPèse fun awọn talaka;\nK’orun alawẹ̀ l’ alẹ yi,\npp Dabi orun ọmọ titun.",
+    "Sure tun wa nigbat’ a ji,\nK’ a to m’ ohun aiye yi ṣe,\nTiti awa o de b’ ìfe\nT’ a o si de ìjọba Rẹ. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/16/sun-of-my-soul-o-savior-dear"
+   },
+   "englishTitle": "Sun of My Soul",
+   "csNumber": "6"
+  },
+  {
+   "id": 5,
+   "title": "Ọ̀wọ́ Ìmọ́lẹ̀! Lárin Okùn Ayé",
+   "author": "John Henry Newman · 1833",
+   "language": "Yoruba",
+   "category": "Evening & Night",
+   "topics": [
+    "ìtọ́nà",
+    "ìmọ́lẹ̀",
+    "ìrìnàjò"
+   ],
+   "tune": "LUX BENIGNA",
+   "meter": "10.4.10.4.10.10",
+   "scripture": [
+    "Psalm 119:105"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "‘Wọ Imọlẹ ! larin okun aiye\nMa sìn mi lọ.\nOkunkun ṣù, mo si jina s’ ile;\nMa sìn mi lọ.",
+    "Tọ ‘ṣisẹ mi: ohun ẹhin ọla\nEmi kò bere : ‘ṣisẹ̀ kan to fun mi.\nNigbakan ri, emi ko bẹ Ọ, pe,\nMa sìn mi lọ.",
+    "Bẹni nkò fẹ Ọ; ṣugbọn nigbayi\nMa sìn mi lọ.\nAfẹ aiye ni mo ti ntọ lẹhin;\nṢugbọn Jesu, má ranti igbani.",
+    "Ipa Rẹ l’o ti ndi mi mu, y’o si\nMa sìn mi lọ.\nNinu ẹrẹ̀ ati yangi aiye,\nMa sìn mi lọ.",
+    "Titi em’ o fi ri awọn wọnni\nTi mo fẹ, ti nwọn ti f’ aiye silẹ.\nK’o to d’igba na, lọna aiye yi\nT’ iwọ ti rin,",
+    "Ma sìn mi lọ, Jesu Olugbala\nS’ile Baba;\nKi nle simi lẹhin ija aiye\nNinu imọle ti ko nipẹkun. Amin"
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/20/lead-kindly-light-amid-the-encircling-gloom"
+   },
+   "englishTitle": "Lead, Kindly Light",
+   "csNumber": "20"
+  },
+  {
+   "id": 6,
+   "title": "Olúwa Mi, Mo ń Jáde Lọ",
+   "author": "Charles Wesley · 1749",
+   "language": "Yoruba",
+   "category": "Morning & Daily Walk",
+   "topics": [
+    "iṣẹ́",
+    "ojúwé",
+    "ìwà"
+   ],
+   "tune": "CANONBURY",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Psalm 16:8"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Oluwa mi, mo njade lọ,\nLati ṣe iṣẹ ojọ mi;\nIwọ nikan l’emi o mọ̀\nL’ ọrọ, l’erò, ati n’ iṣe.",
+    "Iṣẹ t’o yan mi, l’ anu Rẹ,\nJẹ ki nlè se tayọtayọ;\nKi nr’ oju Rẹ ni iṣẹ mi,\nK’ emi si lè f’ ìfẹ Rẹ han.",
+    "Dabobò mi lọwọ ‘danwo,\nK’ o pa ọkàn mi mọ kuro\nL’ ọwọ aniyan aiye yi,\nAti gbogbo ifẹkufẹ.",
+    "Iwo t’oju Rẹ r’ọkàn mi,\nMa wà lọw’ ọtùn mi titi,\nKi mma ṣiṣẹ lọ l’aṣẹ Rẹ,\nKi nf’ iṣẹ mi gbogbo fun Ọ.",
+    "Jẹ ki nrẹrù Rẹ t’o fuyẹ,\nKi mma ṣọra nigbagbogbo;\nKi mma f’oju si nkan t’ ọrun,\nKi nsì mura d’ọjọ ogo.",
+    "Ohunkohun t’o fi fun mi\nJẹ ki nle lò fun ogo Rẹ:\nKi nfayọ̀ sure ije mi;\nKi mba Ọ rìn titi d’ọrun. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/4/forth-in-thy-name-o-lord-i-go"
+   },
+   "englishTitle": "Forth in Thy Name, O Lord, I Go",
+   "csNumber": "14"
+  },
+  {
+   "id": 7,
+   "title": "Ìbọ̀ Rẹ Tí L’Ẹ̀wà Tó!",
+   "author": "Henry F. Lyte · 1834",
+   "language": "Yoruba",
+   "category": "Evening & Night",
+   "topics": [
+    "ọ̀run",
+    "ìfẹ́",
+    "ìjọ̀dọ́kàn"
+   ],
+   "tune": "BENEVENTO",
+   "meter": "7.7.7.7.7.7.7.7",
+   "scripture": [
+    "Psalm 84:10"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "‘Bugbe Rẹ ti l’ẹwa to!\nN’ ilẹ ‘mọlẹ at’ ifẹ;\nBugbe Re ti l’ẹwa to!\nLaiye ẹṣẹ ati’ òṣì,",
+    "Ọkan mi nfà nitotọ\nFun idapọ̀ enia Rẹ,\nFun imọlẹ oju Rẹ,\nFun ẹ̀kún Rẹ, Ọlọrun.",
+    "Ayọ̀ ba awọn ẹiyẹ,\nTi nfò yi pẹpẹ Rẹ ka;\nAyọ̀ ọkàn t’o simi\nL’aiya Baba l’o pọju!",
+    "Gẹgẹ b’adaba Noa,\nTi ko r’ibi simi le,\nNwọn pada sọdọ Baba,\nNwọn sì nyọ̀ titi aiye.",
+    "Nwọn kò simi iyìn wọn,\nNinu aiye oṣi yi;\nOmi nsun ni aginju,\nManna nt’ọrun wa fun wọn;",
+    "Nwọn nlọ lat’ ipa de ‘pa,\nTiti nwọn fi yọ si Ọ;\nNwọn si wolẹ l’ẹsẹ Rẹ,\nT’ o mu wọn là ewu já.",
+    "Baba, jẹ ki njère bẹ,\nṢ’amọna mi laiye yi;\nF’ ore-ọfẹ pa mi mọ.\nFun mi l’àye lọdọ Rẹ:",
+    "Iwọ l’ Orùn at’ Asà,\nTọ́ ọkàn ìṣina mi;\nIwọ l’ Orisun ore,\nRọ̀ òjo rẹ̀ sori mi."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/237/pleasant-are-thy-courts-above"
+   },
+   "englishTitle": "Pleasant Are Thy Courts Above",
+   "csNumber": "260"
+  },
+  {
+   "id": 8,
+   "title": "Mímọ́, Mímọ́, Mímọ́! Olódùmáré!",
+   "author": "Reginald Heber · 1826",
+   "language": "Yoruba",
+   "category": "Praise & Adoration",
+   "topics": [
+    "ìmímọ́",
+    "trinity",
+    "ìsìnlá"
+   ],
+   "tune": "NICAEA",
+   "meter": "11.12.12.10",
+   "scripture": [
+    "Isaiah 6:3"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Mimọ́, mimọ́, mimọ́ ! Olodumare!\nNi kutukutu n’iwọ o gbọ orin wa;\nMimọ́, mimọ́, mimọ́! Oniyọnu julọ!\nOlogo mẹta lai Olubukun!",
+    "Mimọ́, mimọ́, mimọ́ ! awọn t’ọrun nyìn,\nNwọn nfi ade wura wọn lelẹ̀ y’itẹ ka:\nKerubim, Serafim nwolẹ̀ niwaju Rẹ.\nf. Wọ t’ O ti wà, t’O si wà titi la:",
+    "Mimọ́, mimọ́, mimọ́ ! b’ okunkun pa Ọ mọ,\nBi oju ẹlẹṣẹ kò lè ri ogo Rẹ.\nIwọ nikan l’O mọ́, kò tun si ẹlomì,\nPipe ‘nu agbara ati n’ ifẹ.",
+    "Mimọ́, mimọ́, mimọ́ ! Olodumare !\nGbogbo iṣẹ rẹ n’ ilẹ̀ l’okè l’ o nyìn Ọ;\nf. Mimọ́, mimọ́, mimọ́ ! Oniyọnu julọ,\nOlogo mẹta, lai Olubukun!",
+    "Mimọ́, mimọ́, mimọ́ ! Olodumare!\nBaba, Ọmọ, Ẹmì, Ẹlẹda Oloto;\nMimọ́, mimọ́, mimọ́ ! olododo julọ!\nPipe ‘nu ìwa, lai Olubukun.",
+    "Mimọ́, mimọ́, mimọ́ ! gbogbo aiye gberin,\nKọrin ‘yìn; k’ aiye yin Ẹni Mẹtalọkan,\nỌlọrun Alagbara, Ọlọrun Olufẹ,\nOlupamọra, Olore ọfẹ.",
+    "Mimọ́, mimọ́, mimọ́ ! Yọ̀, ẹni rapada,\nDa ohun nyin pọ̀ mọ t’awọn ti nyin l’ ọrun;\nTiti lai ni k’ẹ yin; “Mimọ́, mimọ́, mimọ́!”\nF’ Ẹni Mẹtalọkan aiyeraiye.",
+    "Mimọ́, mimọ́, mimọ́ ! Olodumare!\nOgo, Ọla, Ọgbọn, Agbara ni Tirẹ;\nMimọ́ fun Ẹni Mimọ́ ti o gunwá,\n“Ẹlẹru ni iyin, Ẹni yanu”. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/280/holy-holy-holy-lord-god-almighty"
+   },
+   "englishTitle": "Holy, Holy, Holy! Lord God Almighty"
+  },
+  {
+   "id": 9,
+   "title": "Gbogbo Ayé, Gbe Jesu Gà",
+   "author": "Edward Perronet · 1780",
+   "language": "Yoruba",
+   "category": "Praise & Adoration",
+   "topics": [
+    "ọba",
+    "ìsìnlá",
+    "Jesu"
+   ],
+   "tune": "CORONATION",
+   "meter": "C.M (8.6.8.6)",
+   "scripture": [
+    "Philippians 2:9–11"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Gbogbo aiye, gbe Jesu ga,\nAngẹl, ẹ wolẹ fun;\nẸ mu ade Ọba Rẹ̀ wa,\nṢe l’Ọba awọn ọba.",
+    "Ẹ ṣe l’Ọba, ẹnyin Martyr,\nTi npè ni pẹpẹ Rẹ̀;\nGbe gbongbo-igi Jesse ga,\nṢe l’Ọba awọn oba.",
+    "Ẹnyin iru-ọmọ Israẹl,\nTi a ti rapadà;\nẸ ki Ẹnit’ o gbà nyin là,\nṢe l’Ọba awọn oba.",
+    "Gbogbo enia ẹlẹṣẹ,\nRanti ‘banujẹ nyin;\nẸ tẹ́ ‘kogun nyin s’ẹsẹ Rẹ̀,\nṢe l’Ọba awọn oba.",
+    "Ki gbogbo orilẹ-ede,\nNi gbogbo agbaiye;\nKi nwọn ki, “Kabiyesilẹ,”\nṢe l’Ọba awọn oba.",
+    "A ba le pẹl’ awọn t’ọrun,\nLati ma juba Rẹ̀;\nK’a ba le jọ jumọ kọrin,\nṢe l’Ọba awọn oba. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/561/all-hail-the-power-of-jesus-name"
+   },
+   "englishTitle": "All Hail the Power of Jesus’ Name"
+  },
+  {
+   "id": 10,
+   "title": "Ìṣun Kan Wà Tí Ó Kún F’Ẹ̀jẹ̀",
+   "author": "William Cowper · 1772",
+   "language": "Yoruba",
+   "category": "Cross & Devotion",
+   "topics": [
+    "ẹ̀jẹ̀ Jesu",
+    "ìfèsìwájú"
+   ],
+   "tune": "CANTICLES",
+   "meter": "C.M (8.6.8.6)",
+   "scripture": [
+    "Zechariah 13:1"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Isun kan wà t’ o kun f’ ẹ̀jẹ,\nTo ti ‘ha Jesu yọ;\nẸlẹṣẹ mokùn ninu rẹ̀,\nO bọ ninu ẹbi.",
+    "‘Gba mo f’ igbagbọ r’ isun na,\nTi nṣàn fun ẹ̀jẹ Rẹ̀,\nIrapada d’ orin fun mi,\nTi ngo ma kọ titi.",
+    "Orin t’o dùn ju eyi lọ,\nLi emi o ma kọ;\nGbat’ akololo ahọn yi\nBa dakẹ ni boji.",
+    "Mo gbagbọ p’ O pese fun mi\n(Bi mo tilẹ ss’àiyẹ),\nẸbun ọ̀fẹ t’ a f’ẹjẹ rà,\nAti durù wura.",
+    "Durù t’ a tọw’ Ọlọrun ṣe,\nTi kò ni bajẹ lai;\nTi ao ma fi yìn Baba wa,\nOrukọ Rẹ̀ nikan. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/316/there-is-a-fountain-filled-with-blood"
+   },
+   "englishTitle": "There Is a Fountain Filled with Blood"
+  },
+  {
+   "id": 11,
+   "title": "Ẹ̀ Máà Tẹ̀ Síwájú, Kristiyan Ologun",
+   "author": "Sabine Baring-Gould · 1865",
+   "language": "Yoruba",
+   "category": "Mission & Witness",
+   "topics": [
+    "ìjọ́kọ́",
+    "ogbòòrò",
+    "ìṣẹ́"
+   ],
+   "tune": "ST. PATRICK",
+   "meter": "11.11.11.11",
+   "scripture": [
+    "Ephesians 6:10–18"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Ẹ ma tẹ̀ siwaju, Kristian ologun,\nMa tẹjumọ Jesu t’o mbẹ niwaju:\nKristi Oluwa wa ni Balogun wa,\nWo! asia Rẹ̀ wà niwaju ogun,",
+    "Ẹ ma tẹ̀ siwaju, Kristian ologun,\nSa tẹjumọ Jesu t’o mbẹ niwaju.\nNi orukọ Jesu, ogun Eṣu sa,\nNjẹ Kristian ologun, ma nṣo si ‘ṣẹgun;",
+    "Ọrun apàdi mì ni hìhó iyin.\nArá, gbohùn nyin ga, gb’ orin nyin soke\nẸ ma tẹ̀ siwaju, &c.\nBi ẹgbẹ́ ogun nlá, n’ Ijọ Ọlọrun,",
+    "Ará, a nrin l’ọna t’awọn mimọ rin:\nA kò yà wa n’ipa, ẹgbẹ kan ni wa,\nỌkan n’ireti, l’ẹkọ́, ọ̀kan n’ifẹ.\nẸ ma tẹ̀ siwaju, &c.",
+    "Itẹ at’ ijọba, wọnyi le parun,\nṢugbọn Ijọ Jesu y’o wà titi lai;\nỌrun apadi kò le bor’ Ijọ yi,\nA n’ileri Kristi, eyi kò le yẹ̀.",
+    "Ẹ ma tẹ̀ siwaju, &c.\nẸ ma ba ni kalọ, ẹnyin enia,\nD’ohun nyin pọ̀ mọ wa, l’orin iṣẹgun;\nOgo, iyìn, ọla, fun Kristi Ọba,",
+    "Eyi ni y’o ma jẹ orin wa titì.\nẸ ma tẹ̀ siwaju, Kristian ologun,\nSa tẹjumọ Jesu t’o mbẹ niwaju. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/367/onward-christian-soldiers-marching-as-to-war"
+   },
+   "englishTitle": "Onward, Christian Soldiers"
+  },
+  {
+   "id": 12,
+   "title": "Apata Àìyérayé",
+   "author": "Augustus M. Toplady · 1776",
+   "language": "Yoruba",
+   "category": "Cross & Devotion",
+   "topics": [
+    "ààfi",
+    "agbára",
+    "àwòrán"
+   ],
+   "tune": "TOPLADY",
+   "meter": "7.7.7.7.7.7",
+   "scripture": [
+    "Psalm 61:2"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Apata aiyeraye,\nṢe ibi isadi mi;\nJẹ ki omi on ẹjẹ\nT’ o ṣàn lati iha Rẹ,",
+    "Ṣe iwosan f’ ẹ̀ṣẹ mi,\nK’ o si sọ mi di mimọ́.\nK’ iṣe iṣẹ ọwọ mi\nL’ o lè mu ofin Rẹ ṣẹ;",
+    "B’ itara mi kò l’ àrẹ́,\nT’ omije mi nṣan titi;\nNwọn kò to fun ètutu,\n‘Wọ nikan l’ o lè gbala.",
+    "Ko s’ ohun ti mo mu wá\nMo rọ̀ mọ agbelebu;\nMo wà, k’ o d’aṣọ bò mi,\nMo nwò Ọ fun iranwọ;",
+    "Mo wá sib’ orisun nì,\nWẹ mi, Olugbala mi.\n‘Gbati ẹmi mi ba nlọ,\nT’ ikú ba p’ oju mi de,",
+    "Ti mba nlọ s’ aiye aimọ̀,\nTi nri Ọ n’ itẹ dajọ;\ndi Apata aiyeraiye,\nṢe ibi isadi mi. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/169/rock-of-ages-cleft-for-me"
+   },
+   "englishTitle": "Rock of Ages, Cleft for Me"
+  },
+  {
+   "id": 13,
+   "title": "Ọkàn Mi, Yìn Ọba Ọ̀run",
+   "author": "Henry F. Lyte · 1834",
+   "language": "Yoruba",
+   "category": "Praise & Adoration",
+   "topics": [
+    "ìsìnlá",
+    "ọba Ọlọrun"
+   ],
+   "tune": "LYTE",
+   "meter": "8.7.8.7.4.7",
+   "scripture": [
+    "Psalm 103:1–5"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Ọkàn mi, yìn Ọba ọrun,\nMu ọrẹ wa s’ọdọ Rẹ̀;\n‘Wọ t’a wòsan t’a dariji,\nTal’ a ba ha yìn bi Rẹ̀?",
+    "Yìn Oluwa, yìn Oluwa,\nYin Ọba ainipẹkun.\nYin, fun anu t’O ti fihàn,\nF’awọn baba ‘nu pọnju;",
+    "Yìn I, ọkan nà ni titi,\nO lọra lati binu:\nYìn Oluwa, yìn Oluwa,\nOlogo n’nu otitọ.",
+    "Bi baba ni O ntọju wa,\nO si mọ̀ ailera wa;\nJẹjẹ l’o ngbe wa l’apa Rẹ̀,\nO gbà wa lọwọ ọ̀ta;",
+    "Yìn Oluwa, yìn Oluwa,\nAnu rẹ̀ yi aiye ka.\nA ngbà b’ itàná eweko,\nT’ afẹfẹ nfẹ, t’o si nrọ;",
+    "‘Gbati a nwà, ti a si nkú,\nỌlọrun wà bakannà;\nYìn Oluwa, yìn Oluwa,\nỌba alainipẹkun.",
+    "Angẹl, ẹ jumọ ba wa bọ,\nẸnyin nri lojukoju;\nOrùn, oṣupa, ẹ wolẹ̀,\nAti gbogbo agbaiye.",
+    "Ẹ ba wa yìn, Ẹ ba wa yìn\nỌlọrun Olotitọ. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/568/praise-my-soul-the-king-of-heaven"
+   },
+   "englishTitle": "Praise, My Soul, the King of Heaven"
+  },
+  {
+   "id": 14,
+   "title": "Wá, Ìwọ Ìṣun Ìbùkún",
+   "author": "Robert Robinson · 1758",
+   "language": "Yoruba",
+   "category": "Grace & Salvation",
+   "topics": [
+    "ìbùkún",
+    "orin",
+    "ìfẹ́"
+   ],
+   "tune": "NETTLETON",
+   "meter": "8.7.8.7.8.7.8.7",
+   "scripture": [
+    "Psalm 65:11"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Wá, iwọ Isun ibukun,\nMu mi kọrin ore Rẹ:\nOdò anu ti nṣàn, titi\nBère orin ‘yìn kikan.",
+    "Oluwa, kọ́ mi l’orin na,\nT’ ogun ọrun nkọ loke;\nJẹ ki nròhin iṣura na,\nTi ifẹ Ọlọrun mi.",
+    "Nihin l’a ràn mi lọwọ de,\nMo gbe Ebenesar ro;\nMo nreti nipa ‘nu’re Rẹ,\nKi nde ‘le l’alafia.",
+    "L’ alejo ni Jesu wá mi,\nGba mo ṣako lọ l’agbo,\nLati yọ mi ninu ègbé,\nO f’ ẹ̀jẹ Rẹ̀ s’ ètutu.",
+    "Nit’ or-ọfẹ, lojojumọ\nNi ‘gbèse mi sì npọ̀ si;\nK’ore-ọfẹ yi já ẹ̀wọn\nTi nṣe ‘dèna ọkàn mi,",
+    "Ki nṣako ṣa l’ ọkàn mi nfẹ,\nKi nkọ̀ Jesu ti mo fẹ́:\nOlugbala, gbà aìya mi,\nMu yẹ f’ agbala ọrun. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/544/come-thou-fount-of-every-blessing"
+   },
+   "englishTitle": "Come, Thou Fount of Every Blessing"
+  },
+  {
+   "id": 15,
+   "title": "Ma Tọ́jú Mi, Jehófá Nlá",
+   "author": "William Williams · 1745",
+   "language": "Yoruba",
+   "category": "Comfort & Guidance",
+   "topics": [
+    "ìtọ́nà",
+    "ìdánilójú",
+    "ojúwé"
+   ],
+   "tune": "CWM RHONDDA",
+   "meter": "8.7.8.7.8.7",
+   "scripture": [
+    "Exodus 13:21–22"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "Ma tọju mi Jehofah nla,\nErò l’aiye oṣì yi;\nEmi kò n’okun, iwọ ní,\nF’ ọw’ agbara di mi mu:",
+    "Onjẹ ọrun, Onjẹ orun,\nMa bọ mi titi lailai.\nṢilẹkun isun ogo nì,\nOrisun ìmarale;",
+    "Jẹ ki imọlẹ Rẹ ọrun\nṢe amọnà mi jalẹ:\nOlugbala, Olugbala,\nṢ’ agbara at’ asà mi.",
+    "‘Gba mo ba tẹ̀ ẹ̀ba Jordan,\nF’ọkàn ẹ̀rù mi balẹ;\nIwọ t’ o ti ṣẹgun iku,\nMù mi gunlẹ Kenaan jẹ;",
+    "Orin iyin, Orin iyin\nL’emi o fun Ọ titi. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/359/guide-me-o-thou-great-jehovah"
+   },
+   "englishTitle": "Guide Me, O Thou Great Jehovah"
+  },
+  {
+   "id": 16,
+   "title": "L’Ojú Alẹ́, ‘Gbátí Òòrùn Wọ̀",
+   "author": "Henry Twells · 1868",
+   "language": "Yoruba",
+   "category": "Evening & Night",
+   "topics": [
+    "alẹ",
+    "ìwòsàn",
+    "ìdánilójú"
+   ],
+   "tune": "ANGELUS",
+   "meter": "L.M (8.8.8.8)",
+   "scripture": [
+    "Mark 1:32–34"
+   ],
+   "refrain": null,
+   "stanzas": [
+    "L’oju alẹ, ‘gbat ‘orùn wọ̀,\nNwon gbe abirùn w’ ọdọ Rẹ:\nOniruru ni aisàn wọn,\nṢugbọn nwọn f’ayọ lọ ‘le wọn.",
+    "Jesu a de l’ oj’ alẹ yi,\nA sunmọ, t’ awa t’ àrun wa,\nBi a ko tilẹ lè ri Ọ,\nṢugbọn a mọ̀ p’ O sunmọ wa.",
+    "Olugbala, wò òṣi wa;\nOmi kò sàn, mì banuje,\nOmi kò ni ifẹ si Ọ,\nIfẹ ẹlomi si tutu.",
+    "Omi mọ pe, asan l’ aiye\nBẹni nwọn kò f’ aiye silẹ\nOmi l’ ọrẹ́ ti ko se ‘re,\nBẹni nwọn ko fi Ọ ṣ’ọrẹ́.",
+    "Ko s’ ọkan ninu wa t’ o pé\nGbogbo wa si ni ẹlẹṣẹ;\nAwọn t’ o si nsìn Ọ totọ\nMọ ara wọn ni alaipé.",
+    "Ṣugbọn Jesu Olugbala,\nẸni bi awa n’ Iwo ‘se:\n‘Wọ ti ri ‘danwo bi awa\n‘Wọ si ti mọ ailera wa.",
+    "Agbar’ ọwọ Rẹ wà sibẹ̀\nOre Rẹ si li agbara\nGbó adura alẹ wa yi\nNi anu, wo gbogbo wa sàn. Amin."
+   ],
+   "rights": "Public-domain Yoruba translation from the CMS Iwe Orin Mimo tradition (19th–early 20th century); modern orthography normalised. Not the copyrighted C&S hymnbook.",
+   "source": {
+    "name": "Iwe Orin Mimo (CMS)",
+    "url": "https://iom.webbuild.org.ng/orin/17/at-even-ere-the-sun-was-set"
+   },
+   "englishTitle": "At Even, Ere the Sun Was Set",
+   "csNumber": "10"
+  }
+ ]
 }

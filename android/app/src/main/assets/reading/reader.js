@@ -99,7 +99,7 @@ function show(sectionName){
  document.querySelectorAll('.tabs button').forEach(b=>{b.hidden=!(b.dataset.faith==='both'||b.dataset.faith===faithGroup);const active=b.dataset.primary===primary;b.classList.toggle('selected',active);b.setAttribute('aria-current',active?'page':'false');});
  const hymnOpen=section.indexOf('hymns-')===0;$('hymnTabs').hidden=!hymnOpen;
  document.querySelectorAll('#hymnTabs button').forEach(b=>{const active=b.dataset.hymn===section;b.classList.toggle('selected',active);b.setAttribute('aria-current',active?'page':'false');});
- $('library').hidden=!isCollection(section); $('chapter').hidden=true; $('notes').hidden=section!=='notes'; $('saved').hidden=section!=='saved'; $('csHymns').hidden=section!=='hymns-cs'; $('hymnPackToolbar').hidden=!(section==='hymns-en'||section==='hymns-yo'||section==='hymns-cs');
+ $('library').hidden=!isCollection(section); $('chapter').hidden=true; $('notes').hidden=section!=='notes'; $('saved').hidden=section!=='saved'; $('csHymns').hidden=section!=='hymns-cs'; $('hymnPackToolbar').hidden=!(section==='hymns-en'||section==='hymns-yo');
  if(isCollection(section)){
   syncHymnPackToolbar();
   filter='all';$('search').value='';$('testamentFilters').hidden=section!=='bible';$('hymnFilters').hidden=!(section==='hymns-en'||section==='hymns-yo');
@@ -342,12 +342,12 @@ function renderCSHymns(){
 }
 function syncHymnPackToolbar(){
  if(!$('hymnPackToolbar'))return;
- const isYoruba=section==='hymns-yo',isEnglish=section==='hymns-en',isCs=section==='hymns-cs';
- $('hymnPackToolbar').hidden=!(isYoruba||isEnglish||isCs);
- if(isYoruba||isEnglish||isCs){
-  const name=isCs?'C&S Classics':isYoruba?'Yoruba':'English';
-  $('hymnPackTitle').textContent=name+' · offline';
-  $('hymnPackHelp').textContent=(isCs?'The public-domain C&S Classics bundled with the app':isYoruba?'The Yoruba hymn texts bundled with the app':'The public-domain English hymn texts bundled with the app')+' are ready without internet. Export a pack for backup, or import additional hymns you have permission to store offline.';
+ const isYoruba=section==='hymns-yo',isEnglish=section==='hymns-en';
+ $('hymnPackToolbar').hidden=!(isYoruba||isEnglish);
+ if(isYoruba||isEnglish){
+  const name=isYoruba?'Yoruba':'English';
+  $('hymnPackTitle').textContent=name+' hymns · offline';
+  $('hymnPackHelp').textContent=(isYoruba?'The Yoruba hymn texts bundled with the app':'The public-domain English hymn texts bundled with the app')+' are ready without internet. Download a copy to keep or move phones, export this collection, or import additional hymns you have permission to store.';
  }
 }
 function localDate(date){const d=date||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -396,6 +396,8 @@ $('openMuslim').addEventListener('click',()=>openFaith('muslim'));
 $('faithBack').addEventListener('click',showFaithHome);
 $('csSearch').addEventListener('input',renderCSHymns);
 $('downloadCsClassics').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=cs';});
+$('downloadAllHymns').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=all';});
+$('downloadAllHymnsCs').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=all';});
 $('importCsHymns').addEventListener('click',()=>{location.href='shorts://hymns/import';});
 $('exportCsHymns').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=cs';});
 $('exportHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/export?collection='+(section==='hymns-yo'?'yoruba':section==='hymns-cs'?'cs':'english');});
@@ -479,11 +481,35 @@ window.ReaderOfflineHymns={
   const hymns=builtinHymns(collection);
   return JSON.stringify({format:1,app:OFFLINE_PACK_APP,collection,language:collection==='yoruba'?'Yoruba':collection==='english'?'English':'Mixed',rightsNotice:'Use and share this pack only where you have permission to store and redistribute the included lyrics.',hymnCount:hymns.length,hymns});
  },
+ exportAllPacks(){
+  // One combined pack with every bundled collection so a user can download the whole library at once.
+  const collections={};let hymnCount=0;
+  ['english','yoruba','cs'].forEach(name=>{
+   const hymns=builtinHymns(name);
+   collections[name]={language:name==='yoruba'?'Yoruba':name==='english'?'English':'Mixed',hymnCount:hymns.length,hymns};
+   hymnCount+=hymns.length;
+  });
+  return JSON.stringify({format:1,app:OFFLINE_PACK_APP,collection:'all',rightsNotice:'Use and share this pack only where you have permission to store and redistribute the included lyrics.',hymnCount,collections});
+ },
  importPack(payload){
   try{
    if(typeof payload!=='string'||payload.length>2097152)return false;
    const incoming=JSON.parse(payload);
-   if(!incoming||incoming.format!==1||incoming.app!==OFFLINE_PACK_APP||!['cs','english','yoruba'].includes(incoming.collection)||!Array.isArray(incoming.hymns)||incoming.hymns.length>1500)return false;
+   if(!incoming||incoming.format!==1||incoming.app!==OFFLINE_PACK_APP)return false;
+   if(incoming.collection==='all'){
+    // Combined pack: split into per-collection packs and import each.
+    if(!incoming.collections||typeof incoming.collections!=='object')return false;
+    let imported=0;
+    ['english','yoruba','cs'].forEach(name=>{
+     const sub=incoming.collections[name];
+     if(!sub||!Array.isArray(sub.hymns)||!sub.hymns.length)return;
+     const subPack=JSON.stringify({format:1,app:OFFLINE_PACK_APP,collection:name,language:sub.language||'Mixed',hymns:sub.hymns});
+     if(this.importPack(subPack))imported+=sub.hymns.length;
+    });
+    if(imported)notice(imported+' hymns imported across all collections.');
+    return imported>0;
+   }
+   if(!['cs','english','yoruba'].includes(incoming.collection)||!Array.isArray(incoming.hymns)||incoming.hymns.length>1500)return false;
    const normalized=[],seen=new Set();let total=0;
    for(let i=0;i<incoming.hymns.length;i++){
     const h=normalizeImportedHymn(incoming.hymns[i],i);if(!h||seen.has(h.id))return false;seen.add(h.id);total+=JSON.stringify(h).length;if(total>1800000)return false;normalized.push(h);

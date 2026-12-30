@@ -1,0 +1,20 @@
+Official brand logos used by the Shorts Browser favourite-site shortcuts.
+Each PNG was rendered locally from the corresponding official Wikimedia Commons SVG
+at 192x192 with a transparent background, then stored in this folder so the start
+page works fully offline. Brand names and logos remain trademarks of their owners.
+
+- google.png
+  Source: https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg
+  File: Google "G" logo.svg
+- youtube.png
+  Source: https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg
+  File: YouTube full-color icon (2017).svg
+- wikipedia.png
+  Source: https://upload.wikimedia.org/wikipedia/commons/8/80/Wikipedia-logo-v2.svg
+  File: Wikipedia-logo-v2.svg
+- drive.png
+  Source: https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg
+  File: Google Drive icon (2020).svg
+- facebook.png
+  Source: https://upload.wikimedia.org/wikipedia/commons/b/b9/2023_Facebook_icon.svg
+  File: 2023 Facebook icon.svg

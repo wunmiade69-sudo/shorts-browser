@@ -196,3 +196,233 @@ footer{margin-top:22px;padding:14px 2px;font-size:10px}
 :root{--native-safe-top:0px;--native-safe-bottom:0px}
 .topbar{height:calc(72px + var(--native-safe-top));min-height:calc(72px + var(--native-safe-top));padding:calc(8px + var(--native-safe-top)) 16px 8px;scroll-margin-top:0}
 main{padding-bottom:calc(24px + var(--native-safe-bottom))}
+
+.topbar{height:auto;gap:8px;align-items:center}
+.topbar .theme-toggle,.topbar .back-home,.tabs button,.filters button,.reader-tools .tool{min-height:48px;border-radius:999px}
+.topbar .app-brand,.faith-card,.continue-copy,.reader-head{min-width:0;overflow-wrap:anywhere}
+.reader-tools,.filters{flex-wrap:wrap}
+.verse-search-row{flex-wrap:wrap}
+.verse-search{flex:1 1 180px}
+#verseSearchCount{flex:1 1 100px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.reader-tools select,.reader-tools .tool,.verse-search{min-height:48px}
+.verse{overflow-wrap:anywhere}
+:is(button,a,select,input,.verse):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(max-width:385px){.topbar{flex-wrap:wrap;padding-inline:12px}.app-brand small{display:none}.topbar .theme-toggle,.topbar .back-home{font-size:12px;padding-inline:10px}}
+
+/* Organised Bible shelves, hymn sub-navigation, category chips and hymn reader details. */
+.faith-stats{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.faith-stats span{display:inline-flex;align-items:baseline;gap:4px;border:1px solid #56624f;border-radius:999px;padding:5px 8px;font-size:10px;color:var(--secondary);background:#ffffff0a}
+.faith-stats b{color:var(--gold);font-size:12px}
+.muslim-card .faith-stats span{border-color:#3f6157}
+.muslim-card .faith-stats b{color:#b3e8d5}
+
+.hymn-tabs{display:flex;gap:8px;margin:-8px 0 16px;padding:5px;border:1px solid var(--line);border-radius:18px;background:#111c26;overflow-x:auto;scrollbar-width:none}
+.hymn-tabs button{flex:1;min-width:max-content;min-height:48px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--secondary);padding:9px 12px;font-size:12px;font-weight:750}
+.hymn-tabs button.selected{background:linear-gradient(135deg,#e9c77a,#caa35c);color:#1b242b;border-color:#e9c77a}
+
+.shelf-list{display:flex;flex-direction:column;gap:16px}
+.shelf-group{border:1px solid var(--line);border-radius:18px;padding:13px;background:linear-gradient(150deg,#172531,#13202b)}
+.shelf-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.shelf-titles{min-width:0}
+.shelf-head h3{margin:0;font:700 18px/1.25 Georgia,serif;letter-spacing:-.2px}
+.shelf-note{margin:4px 0 0;font-size:11px;line-height:1.45;color:var(--secondary)}
+.shelf-count{flex:none;border-radius:999px;padding:5px 8px;background:#1c3a31;color:#b7ead9;border:1px solid #345c4e;font-size:10px;font-weight:800;white-space:nowrap}
+.shelf-group .book-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+
+.bible-card{min-height:76px;gap:3px;padding:11px 12px}
+.card-kicker{font-size:9px;letter-spacing:.9px;text-transform:uppercase;color:var(--gold);font-weight:850;opacity:.85}
+.bible-card strong{font-size:14px}
+.bible-card small{font-size:10px}
+
+.hymn-filters{gap:6px;padding-bottom:2px}
+.hymn-filters button{min-height:48px;border-radius:999px;font-size:11px;padding:8px 11px}
+.hymn-card{min-height:112px;justify-content:flex-start;gap:4px}
+.hymn-card-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.hymn-number{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 5px;border-radius:9px;background:#343021;color:var(--gold);font-size:10px;font-weight:850;border:1px solid #5e5437}
+.hymn-category{font-size:9px;font-weight:800;letter-spacing:.4px;color:#b8e6d6;background:#17342c;border:1px solid #31594d;border-radius:999px;padding:3px 6px;line-height:1.3}
+.hymn-card .card-author{font-size:10px;color:var(--secondary);line-height:1.35}
+.hymn-card-meta{font-size:10px;color:var(--gold);line-height:1.35}
+.hymn-card .offline-ready{align-self:flex-start;margin-top:auto}
+
+.hymn-meta{margin:0 0 13px;padding:12px;border:1px solid #4d4a37;border-radius:15px;background:linear-gradient(145deg,#202d2f,#182530)}
+.hymn-meta-grid{display:flex;flex-wrap:wrap;gap:6px}
+.hymn-meta-pill{display:inline-flex;align-items:baseline;gap:5px;max-width:100%;padding:5px 8px;border:1px solid #3d4c58;border-radius:10px;background:#ffffff08;font-size:10px;color:var(--secondary);overflow-wrap:anywhere}
+.hymn-meta-pill b{color:var(--gold);font-size:9px;text-transform:uppercase;letter-spacing:.8px;flex:none}
+.hymn-source,.hymn-rights{margin:9px 0 0;font-size:10px;line-height:1.5;color:var(--secondary)}
+.hymn-source a{color:var(--mint);text-decoration:underline;font-weight:700}
+
+.hymn-refrain{margin:0 0 16px;padding:12px 13px;border-left:3px solid var(--gold);border-radius:0 12px 12px 0;background:#ffffff0a}
+.refrain-label{display:block;margin-bottom:5px;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;font-weight:850;color:var(--gold)}
+.refrain-text{margin:0;white-space:pre-line;font:italic 400 calc(var(--script) - 1px)/1.75 Georgia,'Times New Roman',serif;color:#f7e9c8}
+.hymn-verses .verse{white-space:pre-line}
+
+html[data-theme="light"] .hymn-tabs{background:#e9eff2;border-color:#d0dce1}
+html[data-theme="light"] .hymn-tabs button{color:#546771}
+html[data-theme="light"] .hymn-tabs button.selected{background:#e8c777;color:#2a2d2b;border-color:#c5a04a}
+html[data-theme="light"] .shelf-group{background:linear-gradient(150deg,#ffffff,#f1f5f6);border-color:#d6e0e3}
+html[data-theme="light"] .shelf-count{background:#e1f3eb;color:#276d56;border-color:#b9ddce}
+html[data-theme="light"] .card-kicker{color:#8a6418}
+html[data-theme="light"] .hymn-number{background:#f3ead5;color:#7a5717;border-color:#d9c59c}
+html[data-theme="light"] .hymn-category{background:#e1f3eb;color:#276d56;border-color:#b9ddce}
+html[data-theme="light"] .hymn-card-meta{color:#7d5c1d}
+html[data-theme="light"] .hymn-meta{background:linear-gradient(145deg,#ffffff,#f0f4f5);border-color:#d6e0e3}
+html[data-theme="light"] .hymn-meta-pill{background:#f7fafb;border-color:#d1dde1}
+html[data-theme="light"] .hymn-meta-pill b{color:#8a6418}
+html[data-theme="light"] .hymn-source a{color:#1f6f58}
+html[data-theme="light"] .hymn-rights{color:#5d7079}
+html[data-theme="light"] .hymn-refrain{background:#f4f7f3;border-left-color:#b78c38}
+html[data-theme="light"] .refrain-label{color:#8a6418}
+html[data-theme="light"] .refrain-text{color:#2c4036}
+html[data-theme="light"] .faith-stats span{background:#f7faf8;border-color:#d3ded8;color:#546771}
+html[data-theme="light"] .faith-stats b{color:#8a6418}
+html[data-theme="light"] .muslim-card .faith-stats b{color:#27775f}
+
+@media(hover:hover){.hymn-tabs button:not(.selected):hover{border-color:var(--gold);color:var(--gold)}}
+@media(max-width:360px){
+  .shelf-group{padding:10px}
+  .shelf-group .book-grid{gap:7px}
+  .hymn-tabs{gap:5px;padding:4px;margin-top:-6px}
+  .hymn-tabs button{padding-inline:9px;font-size:10px}
+  .hymn-meta{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){.hymn-tabs button{transition:none}}
+
+/* Compact catalogue typography; reading text and its size controls stay unchanged. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.hero h1{font-size:24px;line-height:1.2;letter-spacing:-.5px}
+.section-line h2,.reader-head h2,.faith-bar h2{font-size:20px;line-height:1.3}
+.faith-card strong{font-size:19px;line-height:1.3}
+.backup-toolbar strong,.note-context h3{font-size:15px}
+
+/* Editorial redesign — restrained book-like palette, clearer hierarchy, less visual noise. */
+:root{--bg:#0e151c;--panel:#161f28;--panel2:#1e2a35;--line:#2a3844;--text:#e8e4dc;--secondary:#9aa8b4;--gold:#c9a961;--mint:#6db89a;--script:18px}
+html[data-theme="light"]{--bg:#f5f1e8;--panel:#ffffff;--panel2:#ede8df;--line:#d4cfc4;--text:#2a2520;--secondary:#5c554c;--gold:#8b6914;--mint:#2d7a5f}
+body{font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif;font-size:15px;line-height:1.55;letter-spacing:.01em}
+.topbar{background:#0e151cf5;border-bottom:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html[data-theme="light"] .topbar{background:#f5f1e8f5}
+.back-home{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;letter-spacing:.02em}
+.app-brand strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.02em}
+.app-brand small{font-family:system-ui,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;font-size:9px}
+.brand-symbol{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:4px;font-size:18px}
+.theme-toggle{border:1px solid var(--line);background:var(--panel);color:var(--gold);border-radius:6px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;letter-spacing:.04em}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:28px 24px;margin-bottom:24px;border-left:3px solid var(--gold)}
+.hero h1{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.03em;font-size:clamp(22px,6vw,28px);line-height:1.15;margin:8px 0 12px;color:var(--text)}
+.hero p{color:var(--secondary);margin:0;max-width:540px;font-size:14px;line-height:1.6}
+.eyebrow{font-family:system-ui,-apple-system,sans-serif;font-size:9px;letter-spacing:2.5px;color:var(--gold);font-weight:700;text-transform:uppercase}
+.tabs{gap:6px;padding-bottom:4px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.tabs button{border:1px solid var(--line);background:transparent;color:var(--secondary);border-radius:4px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;font-size:12px;letter-spacing:.03em;min-height:48px;padding:10px 14px}
+.tabs button.selected{background:var(--gold);color:#0e151c;border-color:var(--gold)}
+html[data-theme="light"] .tabs button.selected{color:#fff}
+.hymn-tabs{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:4px;gap:4px}
+.hymn-tabs button{border-radius:3px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;font-size:11px;letter-spacing:.03em;min-height:48px}
+.hymn-tabs button.selected{background:var(--gold);color:#0e151c;border-color:var(--gold)}
+html[data-theme="light"] .hymn-tabs button.selected{color:#fff}
+.faith-home{gap:12px;margin-bottom:20px}
+.faith-card{border:1px solid var(--line);border-radius:4px;padding:20px;background:var(--panel);min-height:200px;gap:10px}
+.christian-card{border-left:3px solid var(--gold)}
+.muslim-card{border-left:3px solid var(--mint)}
+.faith-icon{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:4px;font-size:20px;width:36px;height:36px}
+.muslim-card .faith-icon{border-color:var(--mint);color:var(--mint)}
+.faith-card strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.02em;font-size:20px}
+.faith-copy{color:var(--secondary);font-size:12px;line-height:1.55}
+.faith-open{color:var(--gold);font-family:system-ui,-apple-system,sans-serif;font-weight:700;font-size:11px;letter-spacing:.04em}
+.muslim-card .faith-open{color:var(--mint)}
+.faith-stats span{border:1px solid var(--line);border-radius:3px;padding:4px 7px;font-family:system-ui,-apple-system,sans-serif;font-size:9px;letter-spacing:.04em}
+.faith-stats b{color:var(--gold);font-size:11px}
+.muslim-card .faith-stats b{color:var(--mint)}
+.faith-bar{border-bottom:1px solid var(--line);padding:6px 0 12px}
+.faith-bar h2{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.02em}
+.faith-bar .text-back{border:1px solid var(--line);border-radius:4px;background:var(--panel);font-family:system-ui,-apple-system,sans-serif;font-weight:600}
+.section-line h2,.reader-head h2{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.02em}
+.helper{color:var(--secondary);font-size:12px;line-height:1.6}
+.count{background:transparent;border:1px solid var(--mint);color:var(--mint);border-radius:3px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;font-size:9px;letter-spacing:.06em;text-transform:uppercase}
+.search,select,#noteTitle{background:var(--panel);border:1px solid var(--line);border-radius:4px;font-family:system-ui,-apple-system,sans-serif}
+.filters button{border:1px solid var(--line);background:transparent;color:var(--secondary);border-radius:3px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;font-size:10px;letter-spacing:.03em;min-height:48px}
+.filters .active{border-color:var(--gold);color:var(--gold)}
+.book-card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px;min-height:88px;gap:4px}
+.book-card strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.01em;font-size:14px;line-height:1.3}
+.book-card small{font-family:system-ui,-apple-system,sans-serif;font-size:10px;color:var(--secondary);letter-spacing:.02em}
+.card-kicker{font-family:system-ui,-apple-system,sans-serif;font-size:8px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold);font-weight:700}
+.text-back{color:var(--mint);font-family:system-ui,-apple-system,sans-serif;font-weight:600;font-size:12px;letter-spacing:.02em}
+.tool{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:4px;font-family:system-ui,-apple-system,sans-serif;font-weight:600;font-size:11px;min-height:48px}
+.action{border:1px solid var(--gold);background:var(--gold);color:#0e151c;border-radius:4px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;font-size:11px;letter-spacing:.03em;min-height:48px}
+html[data-theme="light"] .action{color:#fff}
+.verses{border:1px solid var(--line);border-radius:4px;padding:20px;background:var(--panel)}
+.verse{font-family:'Iowan Old Style',Palatino,Georgia,serif;color:var(--text);font-size:var(--script);line-height:1.85}
+.verse sup{font-family:system-ui,-apple-system,sans-serif;font-weight:700;color:var(--gold);font-size:10px}
+.verses.arabic .verse{font-family:'Noto Naskh Arabic','Noto Sans Arabic',serif}
+.note-context,.note-editor{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px}
+.note-context h3{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.note-context textarea,#noteBody{background:var(--bg);border:1px solid var(--line);border-radius:4px;font-family:system-ui,-apple-system,sans-serif}
+.status{background:var(--panel);border:1px solid var(--mint);color:var(--mint);border-radius:4px;font-family:system-ui,-apple-system,sans-serif;font-size:12px}
+footer{border-top:1px solid var(--line);color:var(--secondary);font-family:system-ui,-apple-system,sans-serif;font-size:10px;letter-spacing:.02em}
+footer a{color:var(--mint)}
+details summary{font-family:system-ui,-apple-system,sans-serif;font-weight:600;letter-spacing:.04em}
+.backup-toolbar{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:16px}
+.backup-toolbar strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.source-card{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:14px}
+.source-card strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.source-card small{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary)}
+.source-icon{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:4px}
+.source-arrow{color:var(--mint)}
+.source-note{border-left:2px solid var(--gold);background:var(--panel);border-radius:0 4px 4px 0;font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:11px;line-height:1.6}
+.cs-hymns h3{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.continue-card{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:12px}
+.continue-symbol{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:4px}
+.continue-copy strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.continue-copy small{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary)}
+.hymn-card{min-height:100px}
+.hymn-card-top{gap:5px}
+.hymn-number{background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:3px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;font-size:9px;min-width:22px;height:22px}
+.hymn-category{font-family:system-ui,-apple-system,sans-serif;font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:transparent;border:1px solid var(--mint);border-radius:3px;padding:2px 5px}
+.hymn-card .card-author{font-family:system-ui,-apple-system,sans-serif;font-size:10px;color:var(--secondary)}
+.hymn-card-meta{font-family:system-ui,-apple-system,sans-serif;font-size:10px;color:var(--gold);letter-spacing:.02em}
+.hymn-card .offline-ready{font-family:system-ui,-apple-system,sans-serif;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mint);background:transparent;border:1px solid var(--mint);border-radius:3px;padding:4px 7px}
+.hymn-meta{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:14px}
+.hymn-meta-pill{border:1px solid var(--line);border-radius:3px;background:transparent;font-family:system-ui,-apple-system,sans-serif;font-size:10px}
+.hymn-meta-pill b{color:var(--gold);font-size:8px;letter-spacing:1px;text-transform:uppercase}
+.hymn-source,.hymn-rights{font-family:system-ui,-apple-system,sans-serif;font-size:10px;line-height:1.6;color:var(--secondary)}
+.hymn-source a{color:var(--mint)}
+.hymn-refrain{border-left:2px solid var(--gold);border-radius:0 4px 4px 0;background:transparent;padding:12px 14px}
+.refrain-label{font-family:system-ui,-apple-system,sans-serif;font-size:8px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:var(--gold)}
+.refrain-text{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-style:italic;color:var(--text)}
+.hymn-verses{background:var(--panel);border-color:var(--line)}
+.hymn-verses .verse{border-bottom:1px solid var(--line);color:var(--text)}
+.shelf-group{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:14px}
+.shelf-head h3{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+.shelf-note{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:11px}
+.shelf-count{background:transparent;border:1px solid var(--mint);color:var(--mint);border-radius:3px;font-family:system-ui,-apple-system,sans-serif;font-weight:700;font-size:9px;letter-spacing:.06em}
+.bible-card{min-height:72px}
+.bible-card strong{font-family:'Iowan Old Style',Palatino,Georgia,serif;font-weight:700}
+.reader-tip{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:10px}
+.verse-search{background:var(--panel);border:1px solid var(--line);border-radius:4px}
+#verseSearchCount{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:10px}
+.reader-tools label{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:10px;letter-spacing:.04em;text-transform:uppercase}
+.verse-highlighted{background:linear-gradient(90deg,#c9a96120,#c9a96108);box-shadow:inset 2px 0 var(--gold);color:var(--text)!important}
+.verses.arabic .verse-highlighted{box-shadow:inset -2px 0 var(--gold)}
+.note-editor label{font-family:system-ui,-apple-system,sans-serif;color:var(--secondary);font-size:11px;letter-spacing:.03em}
+.note-editor input:not([type="checkbox"]),.note-editor select{background:var(--bg);border:1px solid var(--line);border-radius:4px;font-family:system-ui,-apple-system,sans-serif}
+.danger{color:#c75c5c}
+html[data-theme="light"] .hero{background:var(--panel);border-color:var(--line);border-left-color:var(--gold)}
+html[data-theme="light"] .hero p{color:var(--secondary)}
+html[data-theme="light"] .tabs button{background:transparent;color:var(--secondary);border-color:var(--line)}
+html[data-theme="light"] .tabs button.selected{background:var(--gold);color:#fff;border-color:var(--gold)}
+html[data-theme="light"] .hymn-tabs{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .hymn-tabs button.selected{background:var(--gold);color:#fff}
+html[data-theme="light"] .faith-card{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .book-card{background:var(--panel);border-color:var(--line);color:var(--text)}
+html[data-theme="light"] .verses{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .verse{color:var(--text)}
+html[data-theme="light"] .hymn-verses{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .hymn-verses .verse{color:var(--text)}
+html[data-theme="light"] .shelf-group{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .hymn-meta{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .hymn-meta-pill{background:transparent;border-color:var(--line)}
+html[data-theme="light"] .hymn-refrain{background:transparent;border-left-color:var(--gold)}
+html[data-theme="light"] .refrain-text{color:var(--text)}
+html[data-theme="light"] .count{border-color:var(--mint);color:var(--mint)}
+html[data-theme="light"] .status{background:var(--panel);border-color:var(--mint);color:var(--mint)}
+html[data-theme="light"] .continue-card{background:var(--panel);border-color:var(--line)}
+html[data-theme="light"] .offline-ready{border-color:var(--mint);color:var(--mint)}
+html[data-theme="light"] .hymn-category{border-color:var(--mint);color:var(--mint)}
+html[data-theme="light"] .hymn-number{border-color:var(--gold);color:var(--gold)}

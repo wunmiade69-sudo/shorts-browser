@@ -67,4 +67,19 @@ class OfflineHymnPackTests(unittest.TestCase):
         self.assertIn('"collection": "cs"', doc)
         self.assertIn('placeholders', doc)
 
+    def test_download_all_hymns_exports_every_collection(self):
+        # Users can download the whole bundled library (English + Yoruba + C&S Classics) as one pack.
+        html=(ASSETS/'reading/index.html').read_text(encoding='utf-8')
+        self.assertIn('Download all hymns', html)
+        self.assertIn('id="downloadAllHymns"', html)
+        self.assertIn('id="downloadAllHymnsCs"', html)
+        js=(ASSETS/'reading/reader.js').read_text(encoding='utf-8')
+        for token in ('exportAllPacks', "collection:'all'", "shorts://hymns/export?collection=all",
+                      "incoming.collection==='all'", 'incoming.collections'):
+            self.assertIn(token, js)
+        java=JAVA.read_text(encoding='utf-8')
+        for token in ('"all".equals(collection)', 'exportAllPacks', 'shorts-all-hymns-offline.json',
+                      'pack.has("collections")'):
+            self.assertIn(token, java)
+
 if __name__ == '__main__': unittest.main()
