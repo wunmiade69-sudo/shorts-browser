@@ -167,7 +167,7 @@ public class VaultActivity extends EdgeToEdgeActivity {
         header.addView(back, new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
-        TextView screenTitle = label(title, 22, text, true);
+        TextView screenTitle = label(title, 20, text, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(screenTitle, true);
         titleBlock.addView(screenTitle);
         titleBlock.addView(label(subtitle, 11, muted, false));

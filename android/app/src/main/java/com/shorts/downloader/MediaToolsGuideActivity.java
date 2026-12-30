@@ -22,15 +22,15 @@ public final class MediaToolsGuideActivity extends EdgeToEdgeActivity {
 
         addGuide(content, R.drawable.ic_media_photo, "Photo Studio", new String[]{
                 "Choose a photo. The image preview stays at the top while you edit.",
-                "Use the tool strip to open Transform, Crop, Looks, Adjust, Frame or Text. Only one tool panel is shown at a time.",
+                "Use the tool grid to open Transform, Crop, Looks, Adjust, Frame or Text. Only one tool panel is shown at a time.",
                 "Undo and Redo restore previous edit settings. Save a copy keeps the original file unchanged.",
                 "Large photos are sampled for preview on low-memory phones; export may take longer for very large files."
         });
         addGuide(content, R.drawable.ic_media_video, "Video Studio", new String[]{
                 "Choose a video and wait until the preview says it is ready. Tap Preview to play or pause.",
-                "Scrub the timeline and use Set IN and Set OUT to choose a range. The Cut panel can keep segments or remove a selected middle range.",
-                "The Audio panel selects an M4A/AAC soundtrack. This version replaces the video's original audio; it does not mix the tracks.",
-                "The current MP4 export is a fast stream-copy trim with keyframe-aligned cuts. Preview speed does not change exported speed.",
+                "Scrub the timeline and use Set start and Set end to choose a range. Cut & join can keep segments or remove a selected middle range.",
+                "The Audio panel chooses your soundtrack. Effects & tracks adds more audio layers; mute the original audio if you do not want it mixed in.",
+                "MP4 export re-renders your edit, including effects, captions, transitions and output sizing. Keep free storage available. Preview speed only changes playback in the preview.",
                 "Export shows progress and can be cancelled. When it finishes, use Open saved video or Share video. A failed or cancelled export removes its partial destination when the file provider allows it."
         });
         addGuide(content, R.drawable.ic_media_archive, "ZIP & APK tools", new String[]{

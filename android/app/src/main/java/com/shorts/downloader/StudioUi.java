@@ -86,7 +86,7 @@ final class StudioUi {
     }
 
     static TextView heading(Activity activity, String value) {
-        TextView t = text(activity, value, 28, TEXT, true);
+        TextView t = text(activity, value, 22, TEXT, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(t, true);
         t.setLetterSpacing(-.025f);
         t.setPadding(0, dp(activity, 4), 0, dp(activity, 3));
@@ -94,7 +94,7 @@ final class StudioUi {
     }
 
     static TextView paragraph(Activity activity, String value) {
-        TextView t = text(activity, value, 14, MUTED, false);
+        TextView t = text(activity, value, 13, MUTED, false);
         t.setGravity(Gravity.TOP);
         t.setLineSpacing(dp(activity, 3), 1.03f);
         t.setPadding(0, dp(activity, 2), 0, dp(activity, 4));
@@ -133,7 +133,7 @@ final class StudioUi {
         TextView kicker = text(activity, eyebrow, 10, GOLD, true);
         kicker.setLetterSpacing(.16f);
         hero.addView(kicker);
-        TextView titleView = text(activity, title, 29, TEXT, true);
+        TextView titleView = text(activity, title, 22, TEXT, true);
         titleView.setLetterSpacing(-.035f);
         titleView.setPadding(0, dp(activity, 7), 0, dp(activity, 5));
         hero.addView(titleView);
@@ -201,7 +201,7 @@ final class StudioUi {
         back.setFocusable(true);
         back.setOnClickListener(v -> onBack.run());
         header.addView(back, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
-        TextView heading = text(activity, title, 23, TEXT, true);
+        TextView heading = text(activity, title, 20, TEXT, true);
         androidx.core.view.ViewCompat.setAccessibilityHeading(heading, true);
         heading.setLetterSpacing(-.025f);
         LinearLayout.LayoutParams headingParams = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -247,7 +247,7 @@ final class StudioUi {
     static LinearLayout section(Activity activity, String title, String subtitle) {
         LinearLayout section = new LinearLayout(activity);
         section.setOrientation(LinearLayout.VERTICAL);
-        TextView h = text(activity, title, 17, TEXT, true);
+        TextView h = text(activity, title, 15, TEXT, true);
         h.setPadding(0, dp(activity, 2), 0, dp(activity, 3));
         section.addView(h);
         if (subtitle != null && !subtitle.trim().isEmpty()) {
@@ -273,7 +273,7 @@ final class StudioUi {
     static Button button(Activity activity, String value, boolean primary) {
         Button b = new Button(activity);
         b.setText(value);
-        b.setTextSize(14);
+        b.setTextSize(13);
         b.setAllCaps(false);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         b.setGravity(Gravity.CENTER);

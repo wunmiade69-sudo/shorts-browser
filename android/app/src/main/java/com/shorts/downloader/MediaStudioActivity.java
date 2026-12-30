@@ -30,7 +30,7 @@ public final class MediaStudioActivity extends EdgeToEdgeActivity {
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setPadding(StudioUi.dp(this, 12), 0, 0, 0);
-        StudioUi.add(heading, StudioUi.text(this, "Media Studio", 23, StudioUi.TEXT, true), this, 1);
+        StudioUi.add(heading, StudioUi.text(this, "Media Studio", 20, StudioUi.TEXT, true), this, 1);
         StudioUi.add(heading, StudioUi.text(this, "Create something of your own", 12, StudioUi.MUTED, false), this, 0);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView help = StudioUi.text(this, "?", 18, StudioUi.GOLD, true);

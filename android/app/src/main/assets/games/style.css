@@ -143,3 +143,8 @@
 .settings-panel .settings-close{min-width:48px}
 .settings-panel button:focus-visible,.game-tile:focus-visible{outline:3px solid #efc66d;outline-offset:3px}
 @media(max-width:350px){.home-screen .game-tile{padding:9px}.home-screen .tile-copy strong{font-size:15px}}
+
+/* Compact catalogue typography; do not resize the active games or their boards. */
+.home-screen{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.home-screen .hero h1{font-size:24px;line-height:1.2;letter-spacing:-.5px}
+.home-screen .section-title h2{font-size:17px}

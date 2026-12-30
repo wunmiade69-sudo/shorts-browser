@@ -91,7 +91,7 @@ public final class UpdateActivity extends EdgeToEdgeActivity {
         back.setContentDescription("Back to settings");
         header.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
         back.setOnClickListener(v -> { haptic(v); finish(); });
-        TextView title = text("App updates", 21, WHITE, true);
+        TextView title = text("App updates", 20, WHITE, true);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.leftMargin = dp(12);
         header.addView(title, titleParams);
@@ -106,7 +106,7 @@ public final class UpdateActivity extends EdgeToEdgeActivity {
         screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout hero = card();
-        hero.addView(text("Shorts Browser", 21, WHITE, true));
+        hero.addView(text("Shorts Browser", 20, WHITE, true));
         currentVersion = text("Installed version " + installedVersion(), 13, MUTED, false);
         currentVersion.setPadding(0, dp(9), 0, dp(6));
         currentVersion.setContentDescription("Installed version " + installedVersion());

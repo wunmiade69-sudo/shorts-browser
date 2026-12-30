@@ -230,11 +230,11 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         mode="system-home";
         layout("File sharing", "Android sharing · No account needed");
         LinearLayout hero=card(PANEL);
-        label(hero,"Share with another phone",24,WHITE,true,0);
+        label(hero,"Share with another phone",22,WHITE,true,0);
         label(hero,"Choose your files, then pick Bluetooth or another sharing service available on this phone.",14,MUTED,false,11);
         addButton(hero,"Send files",true,v->pickForSystemShare());
         LinearLayout receive=card(PANEL);
-        label(receive,"Receive files",20,WHITE,true,0);
+        label(receive,"Receive files",18,WHITE,true,0);
         label(receive,"Use Bluetooth or Quick Share on the receiving phone. Android manages the connection and asks before accepting files.",13,MUTED,false,8);
         addButton(receive,"Receive instructions",false,v->showSystemReceive());
         LinearLayout links=card(PANEL);
@@ -432,7 +432,7 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         // No continuous animation on the Send screen: prevents excess work on
         // budget phones while keeping the pairing instructions visible.
         card.addView(scanArtwork(),new LinearLayout.LayoutParams(-1,d(132)));
-        label(card,"Scan the receiver's QR",21,WHITE,true,5);
+        label(card,"Scan the receiver's QR",18,WHITE,true,5);
         label(card,"On the other phone, tap Receive and show its code.",13,MUTED,false,8);
         addButton(card,"Scan QR to connect",true,v->scanCode());
         animate(card,0);
@@ -459,7 +459,7 @@ public final class NearbyTransferActivity extends EdgeToEdgeActivity {
         LinearLayout connection=card(PANEL);
         connection.setBackground(gradient(0xff183a35,0xff253044,22));
         TextView state=t("● CONNECTED",12,MINT,true);connection.addView(state);
-        label(connection,connectedPeer,22,WHITE,true,7);
+        label(connection,connectedPeer,18,WHITE,true,7);
         label(connection,"You can both send and receive until Disconnect is tapped.",12,MUTED,false,5);
         addButton(connection,"Disconnect",false,v->new AlertDialog.Builder(this)
             .setTitle("Disconnect from " + connectedPeer + "?")

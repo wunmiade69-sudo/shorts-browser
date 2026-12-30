@@ -20,3 +20,6 @@ Dependency direction: shared tool-grid helper → photo/video; animation and lau
 - Large font wrapping: avoid fixed text heights and use two-column or stacked controls with 48dp minimum targets.
 
 Tasks tracked in tasks/todo.md.
+
+## Follow-up: app-wide typography
+User subsequently requested compact Settings and remaining screens. Continue with SPEC-compact-app-typography.md: browser chrome → reading/game catalogue chrome → native studio/utility headings → full verification. Do not replace the existing pending APK verification task.

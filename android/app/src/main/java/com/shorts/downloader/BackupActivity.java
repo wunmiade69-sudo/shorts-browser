@@ -38,7 +38,7 @@ public final class BackupActivity extends EdgeToEdgeActivity {
         LinearLayout body = new LinearLayout(this);
         body.setPadding(dp(18), dp(18), dp(18), dp(25)); body.setOrientation(LinearLayout.VERTICAL);
         scrolling.addView(body); page.addView(scrolling);
-        TextView heading = label("‹    Backup & restore", 21, Color.WHITE);
+        TextView heading = label("‹    Backup & restore", 20, Color.WHITE);
         heading.setOnClickListener(v -> finish());
         body.addView(heading);
         TextView intro = label("Keep a copy of bookmarks, playlists and browser preferences.", 14, Color.rgb(170, 180, 196));

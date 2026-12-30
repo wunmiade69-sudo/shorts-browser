@@ -1851,7 +1851,7 @@ public class MainActivity extends EdgeToEdgeActivity {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setBackground(panelShape(Color.rgb(23, 27, 34), 22));
         sheet.setPadding(dp(18), dp(17), dp(18), dp(15));
-        TextView heading = sheetText("Browser menu", 20, Color.rgb(246, 247, 251));
+        TextView heading = sheetText("Browser menu", 18, Color.rgb(246, 247, 251));
         heading.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         sheet.addView(heading);
         ScrollView scroll = new ScrollView(this);
@@ -1867,7 +1867,7 @@ public class MainActivity extends EdgeToEdgeActivity {
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(14), dp(11), dp(14), dp(11));
             row.setBackground(panelShape(Color.rgb(34, 40, 51), 13));
-            row.addView(sheetText(actions[i], 15, Color.rgb(240, 243, 249)));
+            row.addView(sheetText(actions[i], 13, Color.rgb(240, 243, 249)));
             row.addView(sheetText(details[i], 11, Color.rgb(149, 159, 177)));
             LinearLayout.LayoutParams itemParams = new LinearLayout.LayoutParams(-1, -2);
             itemParams.bottomMargin = dp(7);

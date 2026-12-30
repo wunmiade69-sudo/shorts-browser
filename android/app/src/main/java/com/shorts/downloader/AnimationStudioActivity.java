@@ -119,7 +119,7 @@ public final class AnimationStudioActivity extends EdgeToEdgeActivity implements
         StudioUi.add(content, StudioUi.compactHeader(this, "Animation Studio", this::finish,
                 () -> showInfo("Animation Studio", "Create frame-by-frame cartoons, animate text and shapes, and build editable scenes. Projects are stored locally on this phone.")), this, 16);
         LinearLayout hero = StudioUi.card(this);
-        StudioUi.add(hero, StudioUi.text(this, "Make things move.", 25, StudioUi.TEXT, true), this, 5);
+        StudioUi.add(hero, StudioUi.text(this, "Make things move.", 22, StudioUi.TEXT, true), this, 5);
         StudioUi.add(hero, StudioUi.paragraph(this, "Start with a drawing or animated text below. Preview as you go; your editable projects stay on this device."), this, 13);
         StudioUi.add(hero, StudioUi.button(this, "＋  New animation", true), this, 0);
         hero.getChildAt(hero.getChildCount() - 1).setOnClickListener(v -> promptNewProject());
