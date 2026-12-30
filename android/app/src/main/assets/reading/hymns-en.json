@@ -1,323 +1,837 @@
 {
   "language": "English",
   "title": "English Hymns",
+  "categories": [
+    "Praise & Adoration",
+    "Grace & Salvation",
+    "Cross & Devotion",
+    "Comfort & Guidance",
+    "Creation & Providence",
+    "Church & Faith",
+    "Joy & Peace"
+  ],
   "hymns": [
     {
       "id": 1,
       "title": "Amazing Grace",
       "author": "John Newton · 1779",
-      "stanzas": [
-        "Amazing grace! how sweet the sound,\nThat saved a wretch like me!\nI once was lost, but now am found,\nWas blind, but now I see.",
-        "’Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear\nThe hour I first believed.",
-        "Through many dangers, toils and snares,\nI have already come;\n’Tis grace hath brought me safe thus far,\nAnd grace will lead me home.",
-        "The Lord has promised good to me,\nHis word my hope secures;\nHe will my shield and portion be,\nAs long as life endures."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Grace & Salvation",
+      "topics": [
+        "grace",
+        "salvation",
+        "faith",
+        "love",
+        "lost and found"
+      ],
+      "tune": "NEW BRITAIN",
+      "meter": "8.6.8.6",
+      "scripture": [
+        "Romans 5:2",
+        "John 1:16",
+        "John 9:25"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Amazing grace! how sweet the sound\nthat saved a wretch like me!\nI once was lost, but now am found,\nwas blind, but now I see.",
+        "'Twas grace that taught my heart to fear,\nand grace my fears relieved;\nhow precious did that grace appear\nthe hour I first believed!",
+        "Through many dangers, toils and snares,\nI have already come;\n'tis grace hath brought me safe thus far,\nand grace will lead me home.",
+        "The Lord has promised good to me,\nhis word my hope secures;\nhe will my shield and portion be,\nas long as life endures.",
+        "Yea, when this flesh and heart shall fail,\nand mortal life shall cease,\nI shall possess, within the veil,\na life of joy and peace.",
+        "The earth shall soon dissolve like snow,\nthe sun forbear to shine;\nbut God, who called me here below,\nwill be forever mine."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/amazing_grace_how_sweet_the_sound?page=4&extended=true"
+      }
     },
     {
       "id": 2,
       "title": "Holy, Holy, Holy! Lord God Almighty",
       "author": "Reginald Heber · 1826",
-      "stanzas": [
-        "Holy, holy, holy! Lord God Almighty!\nEarly in the morning our song shall rise to Thee;\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity!",
-        "Holy, holy, holy! all the saints adore Thee,\nCasting down their golden crowns around the glassy sea;\nCherubim and seraphim falling down before Thee,\nWhich wert, and art, and evermore shalt be.",
-        "Holy, holy, holy! though the darkness hide Thee,\nThough the eye of sinful man Thy glory may not see;\nOnly Thou art holy; there is none beside Thee,\nPerfect in power, in love, and purity.",
-        "Holy, holy, holy! Lord God Almighty!\nAll Thy works shall praise Thy Name, in earth, and sky, and sea;\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity!"
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Praise & Adoration",
+      "topics": [
+        "holiness",
+        "trinity",
+        "worship",
+        "praise",
+        "morning"
+      ],
+      "tune": "NICAEA",
+      "meter": "11.12.12.10",
+      "scripture": [
+        "Isaiah 6:3",
+        "Revelation 4:8"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Holy, holy, holy! Lord God Almighty!\nEarly in the morning our song shall rise to thee.\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity!",
+        "Holy, holy, holy! all the saints adore thee,\nCasting down their golden crowns around the glassy sea.\nCherubim and seraphim, falling down before thee,\nWho was and is and evermore shall be.",
+        "Holy, Holy, Holy! though the darkness hide thee,\nThough the eye of sinful man thy glory may not see,\nOnly thou art holy; there is none beside thee,\nPerfect in pow'r, in love, and purity.",
+        "Holy, holy, holy! Lord God Almighty!\nAll thy works shall praise thy name, in earth, and sky, and sea;\nHoly, holy, holy! merciful and mighty!\nGod in three Persons, blessed Trinity."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/holy_holy_holy_lord_god_almighty_early?page=1"
+      }
     },
     {
       "id": 3,
       "title": "When I Survey the Wondrous Cross",
       "author": "Isaac Watts · 1707",
-      "stanzas": [
-        "When I survey the wondrous cross\nOn which the Prince of glory died,\nMy richest gain I count but loss,\nAnd pour contempt on all my pride.",
-        "Forbid it, Lord, that I should boast,\nSave in the death of Christ my God;\nAll the vain things that charm me most,\nI sacrifice them to His blood.",
-        "See from His head, His hands, His feet,\nSorrow and love flow mingled down;\nDid e’er such love and sorrow meet,\nOr thorns compose so rich a crown?",
-        "Were the whole realm of nature mine,\nThat were a present far too small;\nLove so amazing, so divine,\nDemands my soul, my life, my all."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Cross & Devotion",
+      "topics": [
+        "cross",
+        "crucifixion",
+        "sacrifice",
+        "commitment",
+        "suffering"
+      ],
+      "tune": "HAMBURG",
+      "meter": "8.8.8.8",
+      "scripture": [
+        "Galatians 6:14",
+        "Philippians 3:7",
+        "Romans 12:1"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "When I survey the wondrous cross\non which the Prince of glory died,\nmy richest gain I count but loss,\nand pour contempt on all my pride.",
+        "Forbid it, Lord, that I should boast\nsave in the death of Christ, my God!\nAll the vain things that charm me most,\nI sacrifice them through his blood.",
+        "See, from his head, his hands, his feet,\nsorrow and love flow mingled down.\nDid e'er such love and sorrow meet,\nor thorns compose so rich a crown?",
+        "Were the whole realm of nature mine,\nthat were a present far too small.\nLove so amazing, so divine,\ndemands my soul, my life, my all."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/PsH/384?highlight=america&media=text"
+      }
     },
     {
       "id": 4,
       "title": "Abide with Me",
       "author": "Henry Francis Lyte · 1847",
-      "stanzas": [
-        "Abide with me; fast falls the eventide;\nThe darkness deepens; Lord, with me abide.\nWhen other helpers fail and comforts flee,\nHelp of the helpless, O abide with me.",
-        "Swift to its close ebbs out life’s little day;\nEarth’s joys grow dim, its glories pass away;\nChange and decay in all around I see;\nO Thou who changest not, abide with me.",
-        "I need Thy presence every passing hour;\nWhat but Thy grace can foil the tempter’s power?\nWho, like Thyself, my guide and stay can be?\nThrough cloud and sunshine, O abide with me.",
-        "Hold Thou Thy cross before my closing eyes;\nShine through the gloom, and point me to the skies.\nHeaven’s morning breaks, and earth’s vain shadows flee;\nIn life, in death, O Lord, abide with me."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Comfort & Guidance",
+      "topics": [
+        "evening",
+        "presence",
+        "trust",
+        "comfort"
+      ],
+      "tune": "EVENTIDE",
+      "meter": "10.10.10.10",
+      "scripture": [
+        "Luke 24:29",
+        "Psalms 27:1",
+        "1 Corinthians 15:55",
+        "2 Peter 1:19"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Abide with me: fast falls the eventide;\nthe darkness deepens; Lord, with me abide.\nWhen other helpers fail and comforts flee,\nHelp of the helpless, O abide with me.",
+        "Swift to its close ebbs out life's little day;\nearth's joys grow dim, its glories pass away.\nChange and decay in all around I see.\nO thou who changest not, abide with me.",
+        "I need thy presence every passing hour.\nWhat but thy grace can foil the tempter's power?\nWho like thyself my guide and strength can be?\nThrough cloud and sunshine, O abide with me.",
+        "I fear no foe with thee at hand to bless,\nills have no weight, and tears no bitterness.\nWhere is death's sting? Where, grave, thy victory?\nI triumph still, if thou abide with me.",
+        "Hold thou thy cross before my closing eyes.\nShine through the gloom and point me to the skies.\nHeaven's morning breaks and earth's vain shadows flee;\nin life, in death, O Lord, abide with me."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/abide_with_me_fast_falls_the_eventide"
+      }
     },
     {
       "id": 5,
       "title": "Guide Me, O Thou Great Jehovah",
-      "author": "William Williams · 1745",
-      "stanzas": [
-        "Guide me, O Thou great Jehovah,\nPilgrim through this barren land;\nI am weak, but Thou art mighty;\nHold me with Thy powerful hand.\nBread of heaven, bread of heaven,\nFeed me till I want no more.",
-        "Open now the crystal fountain,\nWhence the healing stream doth flow;\nLet the fiery, cloudy pillar\nLead me all my journey through.\nStrong Deliverer, strong Deliverer,\nBe Thou still my strength and shield.",
-        "When I tread the verge of Jordan,\nBid my anxious fears subside;\nDeath of death, and hell’s destruction,\nLand me safe on Canaan’s side.\nSongs of praises, songs of praises,\nI will ever give to Thee."
-      ],
+      "author": "William Williams · 1745; tr. Peter Williams",
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Comfort & Guidance",
+      "topics": [
+        "guidance",
+        "pilgrimage",
+        "trust",
+        "exodus"
+      ],
+      "tune": "CWM RHONDDA",
+      "meter": "8.7.8.7.8.7 with repeat",
+      "scripture": [
+        "Exodus 13:21",
+        "Deuteronomy 8:2"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Guide me, O thou great Jehovah,\npilgrim through this barren land;\nI am weak, but thou art mighty;\nhold me with thy pow'rful hand;\nBread of heaven, Bread of heaven,\nfeed me till I want no more,\nfeed me till I want no more.",
+        "Open now the crystal fountain,\nwhence the healing stream doth flow;\nlet the fire and cloudy pillar\nlead me all my journey through;\nstrong Deliv'rer, strong Deliv'rer,\nbe thou still my strength and shield,\nbe thou still my strength and shield.",
+        "When I tread the verge of Jordan,\nbid my anxious fears subside;\nDeath of death, and hell's Destruction,\nland me safe on Canaan's side;\nsongs of praises, songs of praises\nI will ever give to thee,\nI will ever give to thee."
+      ],
+      "rights": "Public-domain hymn words and translation (US); tune in public domain. Wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/TH1990/598?highlight=&media=text"
+      }
     },
     {
       "id": 6,
       "title": "What a Friend We Have in Jesus",
       "author": "Joseph M. Scriven · 1855",
-      "stanzas": [
-        "What a Friend we have in Jesus,\nAll our sins and griefs to bear!\nWhat a privilege to carry\nEverything to God in prayer!\nO what peace we often forfeit,\nO what needless pain we bear,\nAll because we do not carry\nEverything to God in prayer.",
-        "Have we trials and temptations?\nIs there trouble anywhere?\nWe should never be discouraged;\nTake it to the Lord in prayer.\nCan we find a friend so faithful,\nWho will all our sorrows share?\nJesus knows our every weakness;\nTake it to the Lord in prayer.",
-        "Are we weak and heavy-laden,\nCumbered with a load of care?\nPrecious Savior, still our refuge—\nTake it to the Lord in prayer.\nDo thy friends despise, forsake thee?\nTake it to the Lord in prayer;\nIn His arms He’ll take and shield thee,\nThou wilt find a solace there."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Comfort & Guidance",
+      "topics": [
+        "prayer",
+        "friendship",
+        "comfort",
+        "refuge",
+        "trust"
+      ],
+      "tune": "CONVERSE",
+      "meter": "8.7.8.7 D",
+      "scripture": [
+        "John 15:15",
+        "Ephesians 6:18",
+        "1 Thessalonians 5:17",
+        "Matthew 11:28"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "What a friend we have in Jesus,\nall our sins and griefs to bear!\nWhat a privilege to carry\neverything to God in prayer!\nO what peace we often forfeit,\nO what needless pain we bear,\nall because we do not carry\neverything to God in prayer!",
+        "Have we trials and temptations?\nIs there trouble anywhere?\nWe should never be discouraged;\ntake it to the Lord in prayer!\nCan we find a friend so faithful\nwho will all our sorrows share?\nJesus knows our every weakness;\ntake it to the Lord in prayer!",
+        "Are we weak and heavy laden,\ncumbered with a load of care?\nPrecious Savior, still our refuge--\ntake it to the Lord in prayer!\nDo your friends despise, forsake you?\nTake it to the Lord in prayer!\nIn his arms he'll take and shield you;\nyou will find a solace there."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/what_a_friend_we_have_in_jesus_all_our_s?page=7&extended=true"
+      }
     },
     {
       "id": 7,
       "title": "Rock of Ages, Cleft for Me",
       "author": "Augustus M. Toplady · 1776",
-      "stanzas": [
-        "Rock of Ages, cleft for me,\nLet me hide myself in Thee;\nLet the water and the blood,\nFrom Thy wounded side which flowed,\nBe of sin the double cure,\nSave from wrath and make me pure.",
-        "Not the labors of my hands\nCan fulfill Thy law’s demands;\nCould my zeal no respite know,\nCould my tears forever flow,\nAll for sin could not atone;\nThou must save, and Thou alone.",
-        "Nothing in my hand I bring,\nSimply to Thy cross I cling;\nNaked, come to Thee for dress;\nHelpless, look to Thee for grace;\nFoul, I to the fountain fly;\nWash me, Savior, or I die."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Cross & Devotion",
+      "topics": [
+        "refuge",
+        "rock",
+        "atonement",
+        "forgiveness"
+      ],
+      "tune": "TOPLADY",
+      "meter": "7.7.7.7.7.7",
+      "scripture": [
+        "Exodus 33:22",
+        "Psalms 61:1",
+        "1 Corinthians 10:4",
+        "Ephesians 2:8"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Rock of Ages, cleft for me,\nlet me hide myself in thee.\nLet the water and the blood\nfrom thy wounded side which flowed\nbe of sin the double cure,\ncleanse from guilt and make me pure.",
+        "Not the labors of my hands\ncan fulfill thy law’s demands.\nCould my zeal no respite know,\ncould my tears forever flow,\nall for sin could not atone.\nThou must save, and thou alone.",
+        "Nothing in my hand I bring;\nsimply to thy cross I cling;\nnaked, come to thee for dress,\nhelpless, look to thee for grace;\nfoul, I to the fountain fly;\nwash me, Savior, or I die.",
+        "While I draw this fleeting breath,\nwhen my eyelids close in death,\nwhen I soar to worlds unknown,\nsee thee on thy judgment throne,\nRock of Ages, cleft for me,\nlet me hide myself in thee."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/GG2013/438"
+      }
     },
     {
       "id": 8,
       "title": "All Things Bright and Beautiful",
       "author": "Cecil Frances Alexander · 1848",
-      "stanzas": [
-        "All things bright and beautiful,\nAll creatures great and small,\nAll things wise and wonderful,\nThe Lord God made them all.",
-        "Each little flower that opens,\nEach little bird that sings,\nHe made their glowing colors,\nHe made their tiny wings.",
-        "The purple-headed mountain,\nThe river running by,\nThe sunset, and the morning\nThat brightens up the sky.",
-        "He gave us eyes to see them,\nAnd lips that we might tell\nHow great is God Almighty,\nWho has made all things well."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Creation & Providence",
+      "topics": [
+        "creation",
+        "creator",
+        "children",
+        "nature"
+      ],
+      "tune": "ROYAL OAK",
+      "meter": "7.6.7.6 with refrain",
+      "scripture": [
+        "Genesis 1:31",
+        "Psalms 104",
+        "Psalms 148"
+      ],
+      "refrain": "All things bright and beautiful,\nall creatures great and small,\nall things wise and wonderful,\nthe Lord God made them all.",
+      "stanzas": [
+        "Each little flower that opens,\neach little bird that sings,\nHe made their glowing colors,\nHe made their tiny wings.",
+        "The purple-headed mountain,\nthe river running by,\nthe sunset and the morning\nthat brightens up the sky.",
+        "The cold wind in the winter,\nthe pleasant summer sun,\nthe ripe fruits in the garden:\nHe made them every one."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/all_creatures_bright_and_beautiful"
+      }
     },
     {
       "id": 9,
       "title": "Nearer, My God, to Thee",
-      "author": "Sarah Flower Adams · 1841",
-      "stanzas": [
-        "Nearer, my God, to Thee, nearer to Thee!\nE’en though it be a cross that raiseth me;\nStill all my song shall be, nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee.",
-        "Though like a wanderer, the sun gone down,\nDarkness be over me, my rest a stone;\nYet in my dreams I’d be nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee.",
-        "There let the way appear, steps unto heaven;\nAll that Thou sendest me, in mercy given;\nAngels to beckon me nearer, my God, to Thee,\nNearer, my God, to Thee, nearer to Thee."
-      ],
+      "author": "Sarah Flower Adams · 1840",
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Comfort & Guidance",
+      "topics": [
+        "closeness to god",
+        "trust",
+        "comfort",
+        "jacob's ladder"
+      ],
+      "tune": "BETHANY",
+      "meter": "6.4.6.4.6.6.6.4",
+      "scripture": [
+        "Genesis 28:12",
+        "Psalms 73:28"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Nearer, my God, to thee, nearer to thee!\nE'en though it be a cross that raiseth me,\nstill all my song shall be,\nnearer, my God, to thee;\nnearer, my God, to thee, nearer to thee!",
+        "Though like the wanderer, the sun gone down,\ndarkness be over me, my rest a stone;\nyet in my dreams I'd be\nnearer, my God, to thee;\nnearer, my God, to thee, nearer to thee!",
+        "There let the way appear, steps unto heaven;\nall that thou sendest me, in mercy given;\nangels to beckon me\nnearer, my God, to thee;\nnearer, my God, to thee, nearer to thee!",
+        "Then, with my waking thoughts bright with thy praise,\nout of my stony griefs Bethel I'll raise;\nso by my woes to be\nnearer, my God, to thee;\nnearer, my God, to thee, nearer to thee!",
+        "Or if, on joyful wing cleaving the sky,\nsun, moon, and stars forgot, upward I fly,\nstill all my song shall be,\nnearer, my God, to thee;\nnearer, my God, to thee, nearer to thee!"
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/nearer_my_god_to_thee_nearer_to_thee_een?page=17&extended=true"
+      }
     },
     {
       "id": 10,
       "title": "Praise to the Lord, the Almighty",
-      "author": "Joachim Neander · 1680",
-      "stanzas": [
-        "Praise to the Lord, the Almighty, the King of creation!\nO my soul, praise Him, for He is thy health and salvation!\nAll ye who hear, now to His temple draw near;\nJoin me in glad adoration.",
-        "Praise to the Lord, who o’er all things so wondrously reigneth,\nShelters thee under His wings, yea, so gently sustaineth!\nHast thou not seen how thy desires e’er have been\nGranted in what He ordaineth?",
-        "Praise to the Lord, who doth prosper thy work and defend thee;\nSurely His goodness and mercy here daily attend thee.\nPonder anew what the Almighty can do,\nIf with His love He befriend thee."
-      ],
+      "author": "Joachim Neander · 1680; tr. Catherine Winkworth · 1863",
       "language": "English",
-      "rights": "Public-domain hymn text; exact wording may differ between hymnbook editions."
+      "category": "Praise & Adoration",
+      "topics": [
+        "praise",
+        "psalm",
+        "providence"
+      ],
+      "tune": "LOBE DEN HERREN",
+      "meter": "14.14.4.7.8",
+      "scripture": [
+        "Psalms 103",
+        "Psalms 150"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Praise to the Lord! the Almighty, the King of creation!\nO my soul, praise Him, for He is thy health and salvation!\nAll ye who hear,\nNow to His temple draw near,\nJoin me in glad adoration!",
+        "Praise to the Lord! who o'er all things so wondrously reigneth,\nShelters thee under His wings, yea so gently sustaineth;\nHast thou not seen\nHow thy desires have been\nGranted in what He ordaineth?",
+        "Praise to the Lord! who doth prosper thy work and defend thee,\nSurely His goodness and mercy here daily attend thee;\nPonder anew\nWhat the Almighty can do,\nIf with His love He befriend thee!",
+        "Praise to the Lord! Oh let all that is in me adore Him!\nAll that hath life and breath, come now with praises before Him!\nLet the Amen\nSound from His people again,\nGladly for aye we adore Him!"
+      ],
+      "rights": "Public-domain hymn words and translation (US); tune in public domain. Wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/praise_to_the_lord_the_almighty_the_king"
+      }
     },
     {
       "id": 11,
       "title": "All Hail the Power of Jesus’ Name",
-      "author": "Edward Perronet · 1779",
-      "stanzas": [
-        "All hail the power of Jesus’ name!\nLet angels prostrate fall;\nBring forth the royal diadem,\nAnd crown Him Lord of all.",
-        "Ye chosen seed of Israel’s race,\nYe ransomed from the fall,\nHail Him who saves you by His grace,\nAnd crown Him Lord of all.",
-        "Let every kindred, every tribe,\nOn this terrestrial ball,\nTo Him all majesty ascribe,\nAnd crown Him Lord of all."
-      ],
+      "author": "Edward Perronet · 1780; alt. John Rippon",
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Praise & Adoration",
+      "topics": [
+        "praise",
+        "christ as king",
+        "victory",
+        "lordship"
+      ],
+      "tune": "CORONATION",
+      "meter": "8.6.8.6.8.6",
+      "scripture": [
+        "Revelation 5:12",
+        "Philippians 2:10"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "All hail the power of Jesus' name!\nLet angels prostrate fall.\nBring forth the royal diadem,\nand crown him Lord of all.\nBring forth the royal diadem,\nand crown him Lord of all!",
+        "O seed of Israel's chosen race\nnow ransomed from the fall,\nhail him who saves you by his grace,\nand crown him Lord of all.\nHail him who saves you by his grace,\nand crown him Lord of all!",
+        "Let every tongue and every tribe\non this terrestrial ball,\nto him all majesty ascribe,\nand crown him Lord of all.\nTo him all majesty ascribe,\nand crown him Lord of all!",
+        "Oh, that with all the sacred throng\nwe at his feet may fall!\nWe'll join the everlasting song\nand crown him Lord of all.\nWe'll join the everlasting song\nand crown him Lord of all!"
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/LUYH2013/601?instrument=existing"
+      }
     },
     {
       "id": 12,
       "title": "A Mighty Fortress Is Our God",
-      "author": "Martin Luther · 1529; traditional English translation",
-      "stanzas": [
-        "A mighty fortress is our God,\nA bulwark never failing;\nOur helper He, amid the flood\nOf mortal ills prevailing.",
-        "Did we in our own strength confide,\nOur striving would be losing;\nWere not the right Man on our side,\nThe Man of God’s own choosing.",
-        "And though this world, with devils filled,\nShould threaten to undo us,\nWe will not fear, for God hath willed\nHis truth to triumph through us."
-      ],
+      "author": "Martin Luther · 1529; tr. Frederick H. Hedge",
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Church & Faith",
+      "topics": [
+        "strength",
+        "fortress",
+        "spiritual warfare",
+        "trust"
+      ],
+      "tune": "EIN FESTE BURG",
+      "meter": "8.7.8.7.6.6.6.6.7",
+      "scripture": [
+        "Psalms 46",
+        "Ephesians 6:11"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "A mighty fortress is our God, a bulwark never failing;\nour helper he, amid the flood of mortal ills prevailing.\nFor still our ancient foe doth seek to work us woe;\nhis craft and power are great, and, armed with cruel hate,\non earth is not his equal.",
+        "Did we in our own strength confide, our striving would be losing,\nwere not the right man on our side, the man of God's own choosing.\nDost ask who that may be? Christ Jesus, it is he;\nLord Sabaoth, his name, from age to age the same,\nand he must win the battle.",
+        "And though this world, with devils filled, should threaten to undo us,\nwe will not fear, for God hath willed his truth to triumph through us.\nThe Prince of Darkness grim, we tremble not for him;\nhis rage we can endure, for lo, his doom is sure,\none little word shall fell him.",
+        "That word above all earthly powers, no thanks to them, abideth;\nthe Spirit and the gifts are ours thro' him who with us sideth.\nLet goods and kindred go, this mortal life also;\nthe body they may kill: God's truth abideth still;\nhis kingdom is forever."
+      ],
+      "rights": "Public-domain hymn words and translation (US); tune in public domain. Wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/TWC/43?instrument=Accompaniment"
+      }
     },
     {
       "id": 13,
       "title": "Come Thou Fount of Every Blessing",
       "author": "Robert Robinson · 1758",
-      "stanzas": [
-        "Come, Thou Fount of every blessing, tune my heart to sing Thy grace;\nStreams of mercy, never ceasing, call for songs of loudest praise.",
-        "Here I raise my Ebenezer; hither by Thy help I’m come;\nAnd I hope, by Thy good pleasure, safely to arrive at home.",
-        "O to grace how great a debtor daily I’m constrained to be!\nLet Thy goodness, like a fetter, bind my wandering heart to Thee."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Grace & Salvation",
+      "topics": [
+        "grace",
+        "praise",
+        "guidance",
+        "salvation"
+      ],
+      "tune": "NETTLETON",
+      "meter": "8.7.8.7 D",
+      "scripture": [
+        "1 Samuel 7:12",
+        "Psalms 23",
+        "Luke 15:4",
+        "Ephesians 2:8"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Come, thou Fount of every blessing;\ntune my heart to sing thy grace;\nstreams of mercy, never ceasing,\ncall for songs of loudest praise.\nTeach me some melodious sonnet,\nsung by flaming tongues above;\npraise the mount! I’m fixed upon it,\nmount of God’s unchanging love!",
+        "Here I raise my Ebenezer;\nhither by thy help I’m come;\nand I hope, by thy good pleasure,\nsafely to arrive at home.\nJesus sought me when a stranger,\nwandering from the fold of God;\nhe, to rescue me from danger,\ninterposed his precious blood.",
+        "O to grace how great a debtor\ndaily I’m constrained to be!\nLet that grace now, like a fetter,\nbind my wandering heart to thee.\nProne to wander, Lord, I feel it,\nprone to leave the God I love;\nhere’s my heart; O take and seal it;\nseal it for thy courts above."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/come_thou_fount_of_every_blessing"
+      }
     },
     {
       "id": 14,
       "title": "It Is Well with My Soul",
       "author": "Horatio G. Spafford · 1873",
-      "stanzas": [
-        "When peace, like a river, attendeth my way,\nWhen sorrows like sea billows roll;\nWhatever my lot, Thou hast taught me to say,\nIt is well, it is well with my soul.",
-        "Though Satan should buffet, though trials should come,\nLet this blest assurance control,\nThat Christ has regarded my helpless estate,\nAnd hath shed His own blood for my soul.",
-        "My sin—oh, the bliss of this glorious thought—\nMy sin, not in part but the whole,\nIs nailed to the cross, and I bear it no more;\nPraise the Lord, praise the Lord, O my soul!"
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Joy & Peace",
+      "topics": [
+        "peace",
+        "assurance",
+        "trust",
+        "suffering",
+        "sorrow",
+        "atonement"
+      ],
+      "tune": "VILLE DU HAVRE",
+      "meter": "11.8.11.9 with refrain",
+      "scripture": [
+        "Romans 8:28",
+        "Philippians 4:7",
+        "John 14:27"
+      ],
+      "refrain": "It is well with my soul;\nit is well, it is well with my soul.",
+      "stanzas": [
+        "When peace like a river attendeth my way,\nwhen sorrows like sea billows roll;\nwhatever my lot, thou hast taught me to say,\n\"It is well, it is well with my soul.\"",
+        "Though Satan should buffet, though trials should come,\nlet this blest assurance control:\nthat Christ has regarded my helpless estate,\nand has shed his own blood for my soul.",
+        "My sin - oh, the bliss of this glorious thought!\nmy sin, not in part, but the whole,\nis nailed to the cross, and I bear it no more;\npraise the Lord, praise the Lord, O my soul!",
+        "O Lord, haste the day when my faith shall be sight,\nthe clouds be rolled back as a scroll;\nthe trump shall resound and the Lord shall descend;\neven so, it is well with my soul."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/LUYH2013/451?highlight=&media=text"
+      }
     },
     {
       "id": 15,
       "title": "Joy to the World",
       "author": "Isaac Watts · 1719",
-      "stanzas": [
-        "Joy to the world, the Lord is come!\nLet earth receive her King;\nLet every heart prepare Him room,\nAnd heaven and nature sing.",
-        "Joy to the earth, the Saviour reigns!\nLet all their songs employ;\nWhile fields and floods, rocks, hills and plains\nRepeat the sounding joy.",
-        "He rules the world with truth and grace,\nAnd makes the nations prove\nThe glories of His righteousness,\nAnd wonders of His love."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Joy & Peace",
+      "topics": [
+        "joy",
+        "king",
+        "reign",
+        "christmas",
+        "creation"
+      ],
+      "tune": "ANTIOCH",
+      "meter": "8.6.8.6.6.8",
+      "scripture": [
+        "Psalms 98",
+        "Psalms 96",
+        "Luke 2:10"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Joy to the world! the Lord is come:\nlet earth receive her King;\nlet every heart prepare him room,\nand heaven and nature sing,\nand heaven and nature sing,\nand heaven, and heaven and nature sing.",
+        "Joy to the earth! the Savior reigns:\nlet all their songs employ,\nwhile fields and floods, rocks, hills, and plains\nrepeat the sounding joy,\nrepeat the sounding joy,\nrepeat, repeat the sounding joy.",
+        "No more let sin and sorrow grow,\nnor thorns infest the ground;\nhe comes to make his blessings flow\nfar as the curse is found,\nfar as the curse is found,\nfar as, far as the curse is found.",
+        "He rules the world with truth and grace,\nand makes the nations prove\nthe glories of his righteousness\nand wonders of his love,\nand wonders of his love,\nand wonders, wonders of his love."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/luyh2013/92"
+      }
     },
     {
       "id": 16,
       "title": "Lead, Kindly Light",
       "author": "John Henry Newman · 1833",
-      "stanzas": [
-        "Lead, kindly Light, amid the encircling gloom,\nLead Thou me on!\nThe night is dark, and I am far from home;\nLead Thou me on!",
-        "Keep Thou my feet; I do not ask to see\nThe distant scene; one step enough for me.\nI was not ever thus, nor prayed that Thou\nShouldst lead me on.",
-        "So long Thy power hath blest me, sure it still\nWill lead me on,\nO’er moor and fen, o’er crag and torrent, till\nThe night is gone."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Comfort & Guidance",
+      "topics": [
+        "guidance",
+        "trust",
+        "light",
+        "pilgrimage"
+      ],
+      "tune": "LUX BENIGNA",
+      "meter": "10.4.10.4.10.10",
+      "scripture": [],
+      "refrain": null,
+      "stanzas": [
+        "Lead, kindly Light, amid the encircling gloom,\nLead thou me on!\nThe night is dark, and I am far from home;\nLead thou me on!\nKeep thou my feet; I do not ask to see\nThe distant scene; one step enough for me.",
+        "I was not ever thus, nor prayed that thou\nShouldst lead me on;\nI loved to choose and see my path; but now\nLead thou me on!\nI loved the garish day, and, spite of fears,\nPride ruled my will: remember not past years.",
+        "So long thy power hath blest me, sure it still\nWill lead me on\nO'er moor and fen, o'er crag and torrent, till\nThe night is gone,\nAnd with the morn those angel faces smile,\nWhich I have loved long since, and lost awhile."
+      ],
+      "rights": "Public-domain words (John Henry Newman, 1833) and tune LUX BENIGNA (John B. Dykes, 1865).",
+      "source": {
+        "name": "The Cyber Hymnal",
+        "url": "https://nethymnal.org/htm/l/e/a/leadkind.htm"
+      }
     },
     {
       "id": 17,
       "title": "Love Divine, All Loves Excelling",
       "author": "Charles Wesley · 1747",
-      "stanzas": [
-        "Love divine, all loves excelling, joy of heaven, to earth come down;\nFix in us Thy humble dwelling; all Thy faithful mercies crown.",
-        "Jesus, Thou art all compassion, pure, unbounded love Thou art;\nVisit us with Thy salvation; enter every trembling heart.",
-        "Finish then Thy new creation; pure and spotless let us be;\nLet us see Thy great salvation perfectly restored in Thee."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Grace & Salvation",
+      "topics": [
+        "love",
+        "divine love",
+        "salvation",
+        "sanctification",
+        "new creation"
+      ],
+      "tune": "BEECHER",
+      "meter": "8.7.8.7 D",
+      "scripture": [
+        "Revelation 21:3",
+        "2 Corinthians 5:17"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Love divine, all loves excelling,\nJoy of Heav'n to Earth come down,\nFix in us thy humble dwelling,\nAll thy faithful mercies crown;\nJesus, thou art all compassion,\nPure, unbounded love thou art;\nVisit us with thy salvation,\nEnter ev'ry trembling heart.",
+        "Breathe, O breathe thy loving Spirit\nInto ev'ry troubled breast;\nLet us all in thee inherit,\nLet us find thy promised rest;\nTake away our love of sinning;\nAlpha and Omega be;\nEnd of faith as its beginning,\nSet our hearts at liberty.",
+        "Come, Almighty to deliver;\nLet us all thy grace receive;\nSuddenly return, and never,\nNever more thy temples leave.\nThee we would be always blessing,\nServe thee as thy host above,\nPray, and praise thee without ceasing,\nGlory in thy perfect love.",
+        "Finish, then, thy new creation;\nPure and spotless let us be;\nLet us see thy great salvation\nPerfectly restored in thee;\nChanged from glory into glory\nTill in Heav'n we take our place,\nTill we cast our crowns before thee,\nLost in wonder, love, and praise!"
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/text/love_divine_all_love_excelling_joy_of_he?page=0&extended=true"
+      }
     },
     {
       "id": 18,
       "title": "O God, Our Help in Ages Past",
       "author": "Isaac Watts · 1719",
-      "stanzas": [
-        "O God, our help in ages past, our hope for years to come,\nOur shelter from the stormy blast, and our eternal home.",
-        "Under the shadow of Thy throne Thy saints have dwelt secure;\nSufficient is Thine arm alone, and our defence is sure.",
-        "Before the hills in order stood, or earth received her frame,\nFrom everlasting Thou art God, to endless years the same."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Church & Faith",
+      "topics": [
+        "assurance",
+        "trust",
+        "refuge",
+        "eternity"
+      ],
+      "tune": "ST. ANNE",
+      "meter": "8.6.8.6",
+      "scripture": [
+        "Psalms 90:1",
+        "Psalms 90:2",
+        "Psalms 90:4",
+        "Psalms 90:5"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Our God, our help in ages past,\nour hope for years to come,\nour shelter from the stormy blast,\nand our eternal home:",
+        "Under the shadow of your throne\nyour saints have dwelt secure;\nsufficient is your arm alone,\nand our defense is sure.",
+        "Before the hills in order stood\nor Earth received her frame,\nfrom everlasting you are God,\nto endless years the same.",
+        "A thousand ages in your sight\nare like an evening gone,\nshort as the watch that ends the night\nbefore the rising sun.",
+        "Time, like an ever-rolling stream,\nbears all its sons away;\nthey fly, forgotten, as a dream\ndies at the op’ning day.",
+        "Like flow’ry fields the nations stand,\npleased with the morning light;\nthe flow’rs beneath the mower’s hand\nlie with’ring ere ’tis night."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/LUYH2013/405?highlight=&media=text"
+      }
     },
     {
       "id": 19,
       "title": "Take My Life and Let It Be",
       "author": "Frances Ridley Havergal · 1874",
-      "stanzas": [
-        "Take my life, and let it be consecrated, Lord, to Thee;\nTake my moments and my days; let them flow in ceaseless praise.",
-        "Take my hands, and let them move at the impulse of Thy love;\nTake my feet, and let them be swift and beautiful for Thee.",
-        "Take my voice, and let me sing, always, only, for my King;\nTake my lips, and let them be filled with messages from Thee."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Cross & Devotion",
+      "topics": [
+        "consecration",
+        "discipleship",
+        "surrender",
+        "stewardship",
+        "service"
+      ],
+      "tune": "HENDON",
+      "meter": "7.7.7.7 with repeat",
+      "scripture": [
+        "Romans 12:1",
+        "1 Corinthians 6:19"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "Take my life and let it be\nconsecrated, Lord, to thee.\nTake my moments and my days;\nlet them flow in endless praise,\nlet them flow in endless praise.",
+        "Take my hands and let them move\nat the impulse of thy love.\nTake my feet and let them be\nswift and beautiful for thee,\nswift and beautiful for thee.",
+        "Take my voice and let me sing\nalways, only, for my King.\nTake my lips and let them be\nfilled with messages from thee,\nfilled with messages from thee.",
+        "Take my silver and my gold;\nnot a mite would I withhold.\nTake my intellect and use\nevery power as thou shalt choose,\nevery power as thou shalt choose.",
+        "Take my will and make it thine;\nit shall be no longer mine.\nTake my heart - it is thine own;\nit shall be thy royal throne,\nit shall be thy royal throne.",
+        "Take my love; my Lord, I pour\nat thy feet its treasure store.\nTake myself, and I will be\never, only, all for thee,\never, only, all for thee."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/LUYH2013/863?highlight=discipleship&media=text"
+      }
     },
     {
       "id": 20,
       "title": "The Church’s One Foundation",
       "author": "Samuel J. Stone · 1866",
-      "stanzas": [
-        "The Church’s one foundation is Jesus Christ her Lord;\nShe is His new creation by water and the Word.\nFrom heaven He came and sought her to be His holy bride;\nWith His own blood He bought her, and for her life He died.",
-        "Elect from every nation, yet one o’er all the earth,\nHer charter of salvation, one Lord, one faith, one birth;\nOne holy name she blesses, partakes one holy food,\nAnd to one hope she presses, with every grace endued.",
-        "Though with a scornful wonder men see her sore oppressed,\nBy schisms rent asunder, by heresies distressed,\nYet saints their watch are keeping; their cry goes up, “How long?”\nAnd soon the night of weeping shall be the morn of song."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Church & Faith",
+      "topics": [
+        "church",
+        "unity",
+        "christ as head",
+        "communion of saints"
+      ],
+      "tune": "AURELIA",
+      "meter": "7.6.7.6 D",
+      "scripture": [
+        "Ephesians 4:4",
+        "1 Corinthians 12:12"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "The Church's one foundation is Jesus Christ her Lord;\nshe is His new creation, by water and the word:\nfrom heav'n He came and sought her to be His holy Bride;\nwith His own blood He bought her, and for her life He died.",
+        "Elect from ev'ry nation, yet one o'er all the earth;\nher charter of salvation, one Lord, one Faith, one birth;\none holy Name she blesses, partakes one holy food;\nand to one hope she presses, with ev'ry grace endued.",
+        "'Mid toil and tribulation, and tumult of her war,\nshe waits the consummation of peace forevermore;\ntill with the vision glorious her longing eyes are blest,\nand the great Church victorious, shall be the Church at rest.",
+        "Yet she on earth hath union with God, the Three in One,\nand mystic sweet communion with those whose rest is won:\nOh, happy ones and holy! Lord, give us grace, that we,\nlike them, the meek and lowly, on high may dwell with thee."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/LMGM2012/606"
+      }
     },
     {
       "id": 21,
       "title": "To God Be the Glory",
       "author": "Fanny J. Crosby · 1875",
-      "stanzas": [
-        "To God be the glory, great things He hath done;\nSo loved He the world that He gave us His Son,\nWho yielded His life an atonement for sin,\nAnd opened the life-gate that all may go in.",
-        "O perfect redemption, the purchase of blood!\nTo every believer the promise of God;\nThe vilest offender who truly believes,\nThat moment from Jesus a pardon receives.",
-        "Great things He hath taught us, great things He hath done,\nAnd great our rejoicing through Jesus the Son;\nBut purer, and higher, and greater will be\nOur wonder, our transport, when Jesus we see."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Grace & Salvation",
+      "topics": [
+        "praise",
+        "salvation",
+        "redemption",
+        "assurance"
+      ],
+      "tune": "TO GOD BE THE GLORY",
+      "meter": "11.11.11.11 with refrain",
+      "scripture": [],
+      "refrain": "Praise the Lord, praise the Lord,\nLet the earth hear his voice!\nPraise the Lord, praise the Lord,\nLet the people rejoice!\nO come to the Father, through Jesus the Son,\nAnd give him the glory, great things he hath done!",
+      "stanzas": [
+        "To God be the glory, great things he hath done!\nSo loved he the world that he gave us his Son,\nWho yielded his life an atonement for sin,\nAnd opened the life-gate that all may go in.",
+        "O perfect redemption, the purchase of blood!\nTo every believer the promise of God;\nThe vilest offender who truly believes,\nThat moment from Jesus a pardon receives.",
+        "Great things he hath taught us, great things he hath done,\nAnd great our rejoicing through Jesus the Son;\nBut purer, and higher, and greater will be\nOur wonder, our transport, when Jesus we see."
+      ],
+      "rights": "Public-domain words (Fanny J. Crosby, 1875) and tune TO GOD BE THE GLORY (William H. Doane, 1875).",
+      "source": {
+        "name": "The Open Hymnal Project",
+        "url": "https://openhymnal.org/Lyrics/To_God_Be_the_Glory-To_God_Be_the_Glory.html"
+      }
     },
     {
       "id": 22,
       "title": "For the Beauty of the Earth",
       "author": "Folliott S. Pierpoint · 1864",
-      "stanzas": [
-        "For the beauty of the earth, for the glory of the skies,\nFor the love which from our birth over and around us lies,\nLord of all, to Thee we raise this our hymn of grateful praise.",
-        "For the wonder of each hour of the day and of the night,\nHill and vale, and tree and flower, sun and moon, and stars of light,\nLord of all, to Thee we raise this our hymn of grateful praise.",
-        "For the joy of human love, brother, sister, parent, child,\nFriends on earth, and friends above, for all gentle thoughts and mild,\nLord of all, to Thee we raise this our hymn of grateful praise."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Creation & Providence",
+      "topics": [
+        "creation",
+        "thanksgiving",
+        "praise",
+        "gratitude"
+      ],
+      "tune": "DIX",
+      "meter": "7.7.7.7.7.7 with refrain",
+      "scripture": [],
+      "refrain": "Lord of all, to thee we raise\nthis our hymn of grateful praise.",
+      "stanzas": [
+        "For the beauty of the earth,\nfor the glory of the skies,\nfor the love which from our birth\nover and around us lies.",
+        "For the beauty of each hour\nof the day and of the night,\nhill and vale, and tree and flower,\nsun and moon, and stars of light.",
+        "For the joy of ear and eye,\nfor the heart and mind's delight,\nfor the mystic harmony\nlinking sense to sound and sight.",
+        "For the joy of human love,\nbrother, sister, parent, child,\nfriends on earth and friends above,\nfor all gentle thoughts and mild.",
+        "For each perfect gift of thine\nto our race so freely given,\ngraces human and divine,\nflowers of earth and buds of heav'n."
+      ],
+      "rights": "Public-domain words (Folliott S. Pierpoint, 1864) and tune DIX (Conrad Kocher, 1838).",
+      "source": {
+        "name": "The Open Hymnal Project",
+        "url": "https://openhymnal.org/Lyrics/For_The_Beauty_Of_The_Earth-Dix.html"
+      }
     },
     {
       "id": 23,
       "title": "I Sing the Mighty Power of God",
       "author": "Isaac Watts · 1715",
-      "stanzas": [
-        "I sing the mighty power of God, that made the mountains rise;\nThat spread the flowing seas abroad, and built the lofty skies.",
-        "I sing the wisdom that ordained the sun to rule the day;\nThe moon shines full at His command, and all the stars obey.",
-        "I sing the goodness of the Lord, who filled the earth with food;\nHe formed the creatures with His Word, and then pronounced them good."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Creation & Providence",
+      "topics": [
+        "creation",
+        "providence",
+        "children",
+        "god",
+        "praise"
+      ],
+      "tune": "FOREST GREEN",
+      "meter": "8.6.8.6",
+      "scripture": [
+        "Genesis 1:1"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "I sing th' almighty power of God,\nThat made the mountains rise,\nThat spread the flowing seas abroad,\nAnd built the lofty skies.",
+        "I sing the wisdom that ordain'd\nThe sun to rule the day;\nThe moon shines full at his command,\nAnd all the stars obey.",
+        "I sing the goodness of the Lord,\nThat fill'd the earth with food;\nHe form'd the creatures with his Word,\nAnd then pronounced them good.",
+        "Lord, how thy wonders are display'd\nWhere'er I turn mine eye,\nIf I survey the ground I tread,\nOr gaze upon the sky.",
+        "There's not a plant or flower below\nBut makes thy glories known;\nAnd clouds arise and tempests blow\nBy order from thy throne.",
+        "Creatures (as num'rous as they be)\nAre subject to thy care:\nThere's not a place where we can flee,\nBut God is present there.",
+        "In heaven he shines with beams of love,\nWith wrath in hell beneath:\n'Tis on his earth I stand or move,\nAnd 'tis his air I breathe.",
+        "His hand is my perpetual guard,\nHe keeps me with his eye:\nWhy should I then forget the Lord\nWho is for ever nigh?"
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/DMS/HII"
+      }
     },
     {
       "id": 24,
       "title": "O for a Thousand Tongues to Sing",
       "author": "Charles Wesley · 1739",
-      "stanzas": [
-        "O for a thousand tongues to sing my great Redeemer’s praise,\nThe glories of my God and King, the triumphs of His grace!",
-        "My gracious Master and my God, assist me to proclaim,\nTo spread through all the earth abroad the honours of Thy name.",
-        "Jesus! the name that charms our fears, that bids our sorrows cease;\n’Tis music in the sinner’s ears, ’tis life, and health, and peace."
-      ],
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Praise & Adoration",
+      "topics": [
+        "praise",
+        "salvation",
+        "witness",
+        "christ's name"
+      ],
+      "tune": "AZMON",
+      "meter": "8.6.8.6",
+      "scripture": [
+        "Psalms 96:3",
+        "Luke 24:47"
+      ],
+      "refrain": null,
+      "stanzas": [
+        "O for a thousand tongues to sing\nmy dear Redeemer's praise,\nthe glories of my God and King,\nthe triumphs of his grace!",
+        "Jesus! the name that charms our fears,\nthat bids our sorrows cease;\n'tis music in the sinner's ears,\n'tis life and health and peace.",
+        "He speaks; and, listening to his voice,\nnew life the dead receive,\nthe mournful broken hearts rejoice,\nthe humble poor believe.",
+        "Hear him, ye deaf; his praise, ye dumb,\nyour loosened tongues employ;\nye blind, behold your Saviour come;\nand leap, ye lame, for joy!",
+        "My gracious master and my God,\nassist me to proclaim\nand spread through all the earth abroad\nthe honours of thy name."
+      ],
+      "rights": "Public-domain hymn words and tune (US); wording and arrangements vary by hymnal.",
+      "source": {
+        "name": "Hymnary.org",
+        "url": "https://hymnary.org/hymn/TH1990/164"
+      }
     },
     {
       "id": 25,
       "title": "We Gather Together",
-      "author": "Traditional Dutch hymn · English translation by Theodore Baker, 1894",
-      "stanzas": [
-        "We gather together to ask the Lord’s blessing;\nHe chastens and hastens His will to make known;\nThe wicked oppressing now cease from distressing;\nSing praises to His name, He forgets not His own.",
-        "Beside us to guide us, our God with us joining,\nOrdaining, maintaining His kingdom divine;\nSo from the beginning the fight we were winning;\nThou, Lord, wast at our side, all glory be Thine.",
-        "We all do extol Thee, Thou leader triumphant,\nAnd pray that Thou still our defender wilt be;\nLet Thy congregation escape tribulation;\nThy name be praised forever, O Lord, make us free."
-      ],
+      "author": "Traditional Dutch · c. 1597; tr. Theodore Baker · 1894",
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Joy & Peace",
+      "topics": [
+        "thanksgiving",
+        "praise",
+        "providence",
+        "protection"
+      ],
+      "tune": "KREMSER",
+      "meter": "12.11.12.11",
+      "scripture": [],
+      "refrain": null,
+      "stanzas": [
+        "We gather together to ask the Lord's blessing;\nhe chastens and hastens his will to make known.\nThe wicked oppressing now cease from distressing.\nSing praises to his name; he forgets not his own.",
+        "Beside us to guide us, our God with us joining,\nordaining, maintaining his kingdom divine;\nso from the beginning the fight we were winning;\nthou, Lord, wast at our side; all glory be thine!",
+        "We all do extol thee, thou leader triumphant,\nand pray that thou still our defender wilt be.\nLet thy congregation escape tribulation;\nthy name be ever praised! O Lord, make us free!"
+      ],
+      "rights": "Public-domain Dutch text and tune (c. 1597); English translation by Theodore Baker (1894), public domain.",
+      "source": {
+        "name": "The Open Hymnal Project",
+        "url": "https://openhymnal.org/Lyrics/We_Gather_Together-Kremser.html"
+      }
     },
     {
       "id": 26,
       "title": "Holy God, We Praise Thy Name",
-      "author": "Ignaz Franz · 1774; traditional English translation",
-      "stanzas": [
-        "Holy God, we praise Thy name; Lord of all, we bow before Thee!\nAll on earth Thy sceptre claim, all in heaven above adore Thee.\nInfinite Thy vast domain, everlasting is Thy reign.",
-        "Hark! the loud celestial hymn, angel choirs above are raising;\nCherubim and seraphim, in unceasing chorus praising,\nFill the heavens with sweet accord: Holy, holy, holy Lord.",
-        "Holy Father, holy Son, Holy Spirit, Three we name Thee;\nWhile in essence only One, undivided God we claim Thee.\nAnd adoring bend the knee, while we own the mystery."
-      ],
+      "author": "Ignaz Franz · 1774; tr. Clarence A. Walworth · 1858",
       "language": "English",
-      "rights": "Public-domain hymn text; traditional wording may vary by hymnal. Lyrics only; no modern arrangement or recording is included."
+      "category": "Praise & Adoration",
+      "topics": [
+        "praise",
+        "trinity",
+        "worship",
+        "church"
+      ],
+      "tune": "GROSSER GOTT",
+      "meter": "7.8.7.8.7.7",
+      "scripture": [],
+      "refrain": null,
+      "stanzas": [
+        "Holy God, we praise thy name;\nLord of all, we bow before thee!\nAll on earth thy scepter claim,\nall in heav'n above adore thee;\ninfinite thy vast domain,\neverlasting is thy reign.",
+        "Hark! the loud celestial hymn\nangel choirs above are raising;\ncherubim and seraphim,\nin unceasing chorus praising,\nfill the heav'ns with sweet accord:\n\"Holy, holy, holy Lord!\"",
+        "Lo! the apostolic train\njoin the sacred name to hallow;\nprophets swell the loud refrain,\nand the white-robed martyrs follow;\nand from morn to set of sun,\nthrough the Church the song goes on.",
+        "Holy Father, Holy Son,\nHoly Spirit, three we name thee;\nwhile in essence only one,\nundivided God we claim thee;\nand adoring bend the knee,\nwhile we own the mystery.",
+        "Spare thy people, Lord, we pray,\nby a thousand snares surrounded;\nkeep us without sin today,\nnever let us be confounded;\nlo, I put my trust in thee;\nnever, Lord, abandon me."
+      ],
+      "rights": "Public-domain words (attr. Ignaz Franz, 1774; tr. Clarence A. Walworth, 1858) and tune GROSSER GOTT (1774).",
+      "source": {
+        "name": "The Open Hymnal Project",
+        "url": "https://openhymnal.org/Lyrics/Holy_God_We_Praise_Thy_Name-Te_Deum-Hursley.html"
+      }
     }
   ]
 }

@@ -4,8 +4,15 @@
 
 - Original translation: Authorized King James Version, public domain in the United States. Note that Crown rights may apply in the United Kingdom.
 - Repository used at build time: `aruljohn/Bible-kjv` — https://github.com/aruljohn/Bible-kjv (MIT license for repository files).
-- `scripts/prepare_kjv.py` downloads exactly 66 JSON books, verifies 1,189 chapters and 31,102 verses, and saves them in `android/app/src/main/assets/scripture/kjv/` **before building any APK**. If a required file is missing or any check fails, GitHub Actions fails, instead of shipping a misleading incomplete offline Bible.
-- To build the full-reader source locally, run `python scripts/prepare_kjv.py` with internet access first. The submitted source ZIP contains the canonical 66-book index but not the 66 source-text files until that command succeeds.
+- All 66 KJV book JSON files are committed in `android/app/src/main/assets/scripture/kjv/` and bundled with the app: 1,189 chapters and 31,102 verses, plus the canonical 66-book index. The index carries `testament` and `section` metadata for ten shelves: Law, History, Poetry & Wisdom, Major Prophets, Minor Prophets, Gospels, Church History, Pauline Epistles, General Epistles and Prophecy.
+- `scripts/prepare_kjv.py` can refresh the validated corpus from the upstream repository, and `scripts/check_scripture_assets.py --complete-kjv` verifies all 66 files, chapter counts and verse counts. GitHub Actions and the Gradle pre-build check fail if a required file is missing or counts do not match, instead of shipping an incomplete offline Bible.
+
+## Hymns
+
+- **English Hymns (26 bundled):** curated public-domain hymn texts and translations, with stanzas, refrains where applicable, themes, tunes, meters, topics, scripture references, source links and concise rights notes. Sources include Hymnary.org (https://hymnary.org), The Open Hymnal Project (https://openhymnal.org) and The Cyber Hymnal (https://nethymnal.org). Hymn Desk public-domain metadata (https://github.com/dexidiagi-cloud/hymn-desk) was used to cross-check texts and attribution. Public-domain status varies by country and hymnal edition; wording and tune arrangements vary between hymnals. Rights notes are provided for information and are not legal advice.
+- **Yoruba Hymns (10 bundled):** original Yoruba-language hymn texts written for this reader, arranged by theme. They are not a translation or reproduction of the Cherubim & Seraphim (C&S) hymnbook.
+- **C&S Hymns:** no C&S lyrics are bundled or republished. The app links to official/authorised C&S source websites (https://cherubseraph.org/?page=hymns and https://www.cshymns.sogapps.com/hymnBook) and supports importing and exporting user-authorised offline hymn packs. Some C&S hymnbook editions and arrangements are copyrighted; users must only import lyrics they are permitted to store.
+- **Imported hymn packs:** the Shorts Browser Hymn Pack JSON format lets users add authorised English, Yoruba or C&S hymns locally. Imported content stays on the user's device and is not distributed with the app. Import and export validate bounds and fields; users remain responsible for the rights to any text they import.
 
 ## Quran Arabic
 

@@ -1,17 +1,17 @@
 # Shorts Browser v9.5.57 — Safe-Area & Bottom Navigation Fix
 
 - **v9.5.57 — Compact typography and spacing:** refined the launcher, settings, browser/search controls, cards and bottom navigation for a more balanced phone layout.
-- **Reading Library:** reduced oversized headings, cards, toolbars and surrounding chrome; scripture text defaults to a more compact but still readable size. Readers can continue using the existing font-size controls.
+- **Reading Library:** complete 66-book King James Bible bundled offline and grouped into ten canonical shelves; English and Yoruba hymns are organised by theme with full stanzas, refrains, tunes, meters, topics, scripture references, source links and rights notes. Reduced oversized headings, cards, toolbars and surrounding chrome; scripture text defaults to a more compact but still readable size. Readers can continue using the existing font-size controls.
 - **Video experience preserved:** no video-player or video-studio layout/style files were changed.
 - Existing Site Data Manager, Privacy Shield, tracker filtering, data/battery saver, renderer recovery, download reliability, Reader Mode, local search suggestions, bookmarks, tabs and private browsing are retained.
 
 The current source release is **9.5.57** (`versionCode 82`), targeting **Android 16 / API 36**. The compact UI applies to the browser shell and Reading Library only; native video playback and editing layouts are intentionally untouched.
 
-**Validation status:** full regression suite and browser/source consistency checks are included with this release. A complete Android Gradle build and physical-device test are still required before publishing. The source package still omits the 66 full KJV book files; the CI preparation step must supply them before packaging.
+**Validation status:** full regression suite and browser/source consistency checks are included with this release. A complete Android Gradle build and physical-device test are still required before publishing. All 66 KJV book files (1,189 chapters and 31,102 verses) are committed under `android/app/src/main/assets/scripture/kjv/`, so the source package contains the complete offline Bible.
 
 ## Build preparation
 
-Before building an APK, prepare and validate the complete offline KJV corpus with `python scripts/prepare_kjv.py` followed by `python scripts/check_scripture_assets.py --complete-kjv`. The Gradle pre-build check intentionally refuses to package an incomplete 66-book bundle.
+The complete offline KJV corpus is committed. Before building an APK, run `python scripts/check_scripture_assets.py --complete-kjv` to verify it. If you ever need to refresh the corpus from the upstream repository, run `python scripts/prepare_kjv.py` first and then repeat the validation. The Gradle pre-build check intentionally refuses to package an incomplete 66-book bundle.
 
 ## Media Studio draft and export notes
 
