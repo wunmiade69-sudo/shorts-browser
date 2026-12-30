@@ -23,7 +23,7 @@ class FaithSectionTests(unittest.TestCase):
         self.assertIn(('saved','both'),parsed.tabs)
     def test_english_hymns_expanded_and_valid(self):
         d=json.loads((ASSETS/'reading/hymns-en.json').read_text(encoding='utf-8'))
-        self.assertGreaterEqual(len(d['hymns']),24)
+        self.assertGreaterEqual(len(d['hymns']),50)
         ids=[h['id'] for h in d['hymns']]
         self.assertEqual(len(ids),len(set(ids)))
         self.assertTrue(all(len(h['stanzas'])>=2 for h in d['hymns']))
@@ -31,6 +31,10 @@ class FaithSectionTests(unittest.TestCase):
         html=(ASSETS/'reading/index.html').read_text()
         self.assertIn('https://cherubseraph.org/?page=hymns',html)
         self.assertIn('copyrighted',html.lower())
+        # C&S Classics are public-domain hymns historically used in C&S worship
+        cs=json.loads((ASSETS/'reading/hymns-cs.json').read_text(encoding='utf-8'))
+        self.assertEqual(cs['title'],'C&S Classics')
+        self.assertTrue(all('public-domain' in h['rights'].lower() for h in cs['hymns']))
     def test_default_entry_is_faith_landing(self):
         js=(ASSETS/'reading/reader.js').read_text()
         self.assertIn('else showFaithHome();',js)

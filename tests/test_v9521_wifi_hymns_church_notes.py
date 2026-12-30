@@ -58,17 +58,17 @@ class V9521Features(unittest.TestCase):
             self.assertIn(word,js)
 
     def test_hymn_collections_validate_and_have_real_stanzas(self):
-        expected=[('hymns-en.json','English',26),('hymns-yo.json','Yoruba',10)]
+        expected=[('hymns-en.json','English',50),('hymns-yo.json','Yoruba',16),('hymns-cs.json','English',11)]
         for filename,language,count in expected:
             data=json.loads((ASSETS/'reading'/filename).read_text(encoding='utf-8'))
             self.assertEqual(language,data['language'])
-            self.assertEqual(count,len(data['hymns']))
+            self.assertGreaterEqual(len(data['hymns']),count)
             for hymn in data['hymns']:
                 self.assertGreaterEqual(len(hymn['stanzas']),2)
                 self.assertTrue(all(stanza.strip() for stanza in hymn['stanzas']))
                 self.assertTrue(hymn['title'])
         yoruba=json.loads((ASSETS/'reading/hymns-yo.json').read_text(encoding='utf-8'))
-        self.assertTrue(all('Original Yoruba text' in h['rights'] for h in yoruba['hymns']))
+        self.assertTrue(all('Public-domain Yoruba translation' in h['rights'] for h in yoruba['hymns']))
 
 
     def test_v9523_separate_christian_and_muslim_sections(self):

@@ -20,19 +20,22 @@ class OfflineHymnPackTests(unittest.TestCase):
     def test_c_and_s_has_local_hymn_list_search_import_export(self):
         html=(ASSETS/'reading/index.html').read_text(encoding='utf-8')
         parser=HtmlInfo(); parser.feed(html)
-        self.assertTrue({'csOfflineCount','importCsHymns','exportCsHymns','csSearch','csOfflineList'} <= parser.ids)
-        self.assertIn('Import C&amp;S hymn pack', html)
-        self.assertIn('Online collections', html)
+        self.assertTrue({'csCount','importCsHymns','exportCsHymns','csSearch','csOfflineList'} <= parser.ids)
+        self.assertIn('Import additional hymns', html)
+        self.assertIn('Official C&amp;S sources', html)
 
     def test_english_and_yoruba_are_bundled_for_offline_use(self):
         en=json.loads((ASSETS/'reading/hymns-en.json').read_text(encoding='utf-8'))['hymns']
         yo=json.loads((ASSETS/'reading/hymns-yo.json').read_text(encoding='utf-8'))['hymns']
-        self.assertGreaterEqual(len(en), 24)
-        self.assertGreaterEqual(len(yo), 10)
+        cs=json.loads((ASSETS/'reading/hymns-cs.json').read_text(encoding='utf-8'))['hymns']
+        self.assertGreaterEqual(len(en), 50)
+        self.assertGreaterEqual(len(yo), 16)
+        self.assertGreaterEqual(len(cs), 11)
         js=(ASSETS/'reading/reader.js').read_text(encoding='utf-8')
         self.assertIn('Available offline', js)
         self.assertIn('customYoruba', js)
         self.assertIn('customEnglish', js)
+        self.assertIn('csClassicsHymns', js)
 
     def test_pack_import_is_bounded_validated_and_saved_locally(self):
         js=(ASSETS/'reading/reader.js').read_text(encoding='utf-8')

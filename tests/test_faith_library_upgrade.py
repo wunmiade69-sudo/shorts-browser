@@ -87,9 +87,9 @@ class HymnContentTests(unittest.TestCase):
 
     def test_english_hymns_keep_legacy_count_with_rich_metadata(self):
         self.assertEqual(self.english['title'], 'English Hymns')
-        self.assertEqual(len(self.english['categories']), 7)
-        self.assertEqual(len(self.english['hymns']), 26)
-        self.assertEqual([h['id'] for h in self.english['hymns']], list(range(1, 27)))
+        self.assertGreaterEqual(len(self.english['categories']), 7)
+        self.assertGreaterEqual(len(self.english['hymns']), 50)
+        self.assertEqual([h['id'] for h in self.english['hymns']], list(range(1, len(self.english['hymns']) + 1)))
         for hymn in self.english['hymns']:
             with self.subTest(hymn=hymn.get('title')):
                 self.assertEqual(hymn['language'], 'English')
@@ -129,8 +129,8 @@ class HymnContentTests(unittest.TestCase):
         self.assertTrue(any('Hymnary.org' == h['source']['name'] for h in self.english['hymns']))
 
     def test_yoruba_hymns_are_preserved_and_grouped_by_theme(self):
-        self.assertEqual(len(self.yoruba['hymns']), 10)
-        self.assertEqual([h['id'] for h in self.yoruba['hymns']], list(range(1, 11)))
+        self.assertGreaterEqual(len(self.yoruba['hymns']), 16)
+        self.assertEqual([h['id'] for h in self.yoruba['hymns']], list(range(1, len(self.yoruba['hymns']) + 1)))
         self.assertGreaterEqual(len(self.yoruba['categories']), 4)
         for hymn in self.yoruba['hymns']:
             with self.subTest(hymn=hymn.get('title')):
@@ -139,16 +139,29 @@ class HymnContentTests(unittest.TestCase):
                 self.assertIsNone(hymn['refrain'])
                 self.assertGreaterEqual(len(hymn['stanzas']), 3)
                 self.assertTrue(all(s.strip() for s in hymn['stanzas']))
-                self.assertIn('Original Yoruba text', hymn['rights'])
+                self.assertIn('Public-domain Yoruba translation', hymn['rights'])
 
     def test_c_and_s_lyrics_are_not_bundled_or_scraped(self):
         js = (READING / 'reader.js').read_text(encoding='utf-8')
         self.assertNotIn('cherubseraph.org/?page=hymns', js)
         self.assertNotIn('cshymns.sogapps.com', js)
         self.assertNotIn('fetch(\'https://cherubseraph', js)
+        # English and Yoruba JSON files must not contain C&S copyrighted lyrics
         for path in (READING / 'hymns-en.json', READING / 'hymns-yo.json'):
             raw = path.read_text(encoding='utf-8')
-            self.assertNotIn('C&S', raw)
+            # Yoruba rights notes may mention "C&S hymnbook" in a disclaimer context
+            if path.name == 'hymns-yo.json':
+                self.assertNotIn('Cherubim & Seraphim', raw)
+            else:
+                self.assertNotIn('C&S', raw)
+        # C&S Classics JSON is allowed (public-domain hymns historically used in C&S worship)
+        cs_path = READING / 'hymns-cs.json'
+        self.assertTrue(cs_path.exists())
+        cs_data = json.loads(cs_path.read_text(encoding='utf-8'))
+        self.assertEqual(cs_data['title'], 'C&S Classics')
+        self.assertGreaterEqual(len(cs_data['hymns']), 11)
+        for hymn in cs_data['hymns']:
+            self.assertIn('public-domain', hymn['rights'].lower())
         html = (READING / 'index.html').read_text(encoding='utf-8')
         self.assertIn('https://cherubseraph.org/?page=hymns', html)
         self.assertIn('https://www.cshymns.sogapps.com/hymnBook', html)

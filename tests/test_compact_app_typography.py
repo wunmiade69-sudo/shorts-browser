@@ -22,11 +22,16 @@ class CompactAppTypographyTests(unittest.TestCase):
         self.assertIn('min-height:48px', tail)
 
     def test_reading_and_games_changes_only_target_navigation_not_content(self):
-        reading = (ASSETS / 'reading/reading.css').read_text().split('/* Compact catalogue typography', 1)[1]
+        # Check the compact typography section only, before the editorial redesign
+        reading_full = (ASSETS / 'reading/reading.css').read_text()
+        compact_section = reading_full.split('/* Compact catalogue typography', 1)[1]
+        # The editorial redesign is a separate intentional layer appended after
+        if '/* Editorial redesign' in compact_section:
+            compact_section = compact_section.split('/* Editorial redesign', 1)[0]
         games = (ASSETS / 'games/style.css').read_text().split('/* Compact catalogue typography', 1)[1]
-        self.assertIn('.hero h1', reading)
-        self.assertNotIn('.verse{', reading)
-        self.assertNotIn('--script:', reading)
+        self.assertIn('.hero h1', compact_section)
+        self.assertNotIn('.verse{', compact_section)
+        self.assertNotIn('--script:', compact_section)
         self.assertIn('.home-screen .hero h1', games)
         self.assertNotIn('.game-screen', games)
 

@@ -22,8 +22,8 @@ const bibleSectionInfo = {
  'General Epistles':{testament:'New Testament',note:'Letters to the wider church'},
  'Prophecy':{testament:'New Testament',note:'The vision of Christ’s return and the new creation'}
 };
-let books=[], surahs=[], englishHymns=[], yorubaHymns=[], csOfflineHymns=[];
-let englishCategories=[], yorubaCategories=[];
+let books=[], surahs=[], englishHymns=[], yorubaHymns=[], csClassicsHymns=[], csOfflineHymns=[];
+let englishCategories=[], yorubaCategories=[], csCategories=[];
 let section='home', faithGroup='', filter='all', current=null, currentBook=null, noteId=null;
 let lastHymnSection='hymns-en';
 let size=Math.max(16,Math.min(30,Number(read(keys.size,20))||20));
@@ -38,7 +38,7 @@ function saveLastRead(){
  if(!current)return;const key=readingKey();if(!key)return;
  let title='';if(current.kind==='bible')title=current.item.name+' '+current.chapter+' · KJV';
  else if(current.kind==='quran')title='Surah '+current.item.number+' · '+current.item.name;
- else title=itemTitle(current.item)+' · '+(current.kind==='hymns-en'?'English hymn':current.kind==='hymns-yo'?'Yoruba hymn':'C&S hymn');
+ else title=itemTitle(current.item)+' · '+(current.kind==='hymns-en'?'English hymn':current.kind==='hymns-yo'?'Yoruba hymn':'C&S Classic');
  try{localStorage.setItem(keys.lastRead,JSON.stringify({key,title,updated:Date.now()}));}catch(_){}
  syncContinueCard();
 }
@@ -99,7 +99,7 @@ function show(sectionName){
  document.querySelectorAll('.tabs button').forEach(b=>{b.hidden=!(b.dataset.faith==='both'||b.dataset.faith===faithGroup);const active=b.dataset.primary===primary;b.classList.toggle('selected',active);b.setAttribute('aria-current',active?'page':'false');});
  const hymnOpen=section.indexOf('hymns-')===0;$('hymnTabs').hidden=!hymnOpen;
  document.querySelectorAll('#hymnTabs button').forEach(b=>{const active=b.dataset.hymn===section;b.classList.toggle('selected',active);b.setAttribute('aria-current',active?'page':'false');});
- $('library').hidden=!isCollection(section); $('chapter').hidden=true; $('notes').hidden=section!=='notes'; $('saved').hidden=section!=='saved'; $('csHymns').hidden=section!=='hymns-cs'; $('hymnPackToolbar').hidden=!(section==='hymns-en'||section==='hymns-yo');
+ $('library').hidden=!isCollection(section); $('chapter').hidden=true; $('notes').hidden=section!=='notes'; $('saved').hidden=section!=='saved'; $('csHymns').hidden=section!=='hymns-cs'; $('hymnPackToolbar').hidden=!(section==='hymns-en'||section==='hymns-yo'||section==='hymns-cs');
  if(isCollection(section)){
   syncHymnPackToolbar();
   filter='all';$('search').value='';$('testamentFilters').hidden=section!=='bible';$('hymnFilters').hidden=!(section==='hymns-en'||section==='hymns-yo');
@@ -114,8 +114,10 @@ function show(sectionName){
 function collectionData(kind){
  if(kind==='bible')return {title:'Bible books',count:'66 books',tag:'KING JAMES VERSION',help:'Complete King James Version · 66 books · 1,189 chapters · 31,102 verses, grouped in ten canonical sections.',search:'Search books by name or section'};
  if(kind==='quran')return {title:'Quran surahs',count:'114 surahs',tag:'QURAN · ARABIC',help:'Complete Arabic text · 114 surahs · 6,236 ayahs. No translation is included in this edition.',search:'Search surahs'};
- if(kind==='hymns-en'){const n=englishHymns.length+customHymns(keys.customEnglish).length;return {title:'English hymns',count:n+' hymns · offline',tag:'CHRISTIAN HYMNBOOK · ENGLISH',help:'26 curated public-domain hymns with full stanzas, refrains, tunes, themes and sources. Imported hymns appear alongside them and everything works offline.',search:'Search titles, authors, themes or lyrics'};}
- const n=yorubaHymns.length+customHymns(keys.customYoruba).length;return {title:'Yoruba hymns',count:n+' hymns · offline',tag:'ÌWÉ ORIN ÌYÌN · YORÙBÁ',help:'10 original Yoruba hymns grouped by theme. They work offline, and you can import an authorized Yoruba hymn pack.',search:'Search titles, themes or lyrics'};
+ if(kind==='hymns-en'){const n=englishHymns.length+customHymns(keys.customEnglish).length;return {title:'English hymns',count:n+' hymns · offline',tag:'CHRISTIAN HYMNBOOK · ENGLISH',help:'50 curated public-domain hymns with full stanzas, refrains, tunes, themes and sources. Imported hymns appear alongside them and everything works offline.',search:'Search titles, authors, themes or lyrics'};}
+ if(kind==='hymns-yo'){const n=yorubaHymns.length+customHymns(keys.customYoruba).length;return {title:'Yoruba hymns',count:n+' hymns · offline',tag:'ÌWÉ ORIN ÌYÌN · YORÙBÁ',help:'16 authentic Yoruba hymns from the CMS Iwe Orin Mimo tradition, grouped by theme. They work offline, and you can import an authorized Yoruba hymn pack.',search:'Search titles, themes or lyrics'};}
+ if(kind==='hymns-cs'){const n=csClassicsHymns.length+customHymns(keys.csHymns).length;return {title:'C&S Classics',count:n+' hymns · offline',tag:'C&S CLASSICS · PUBLIC DOMAIN',help:'11 public-domain hymns historically used in C&S worship, with C&S numbers and original source data. Download the pack or import additional hymns you have permission to store.',search:'Search titles, hymn numbers or lyrics'};}
+ return {title:'Unknown',count:'0',tag:'',help:'',search:''};
 }
 function categoryOf(item){return item&&typeof item.category==='string'&&item.category.trim()?item.category.trim():'Other';}
 function hymnCategoryList(kind,rows){
@@ -138,7 +140,7 @@ function syncFilterStates(){
  if(section==='bible')document.querySelectorAll('#testamentFilters button').forEach(b=>b.classList.toggle('active',(b.dataset.group||'all')===(filter||'all')));
  else if(section==='hymns-en'||section==='hymns-yo')document.querySelectorAll('#hymnFilters button').forEach(b=>b.classList.toggle('active',(b.dataset.category||'all')===(filter||'all')));
 }
-function collectionItems(kind){return kind==='bible'?books:kind==='quran'?surahs:kind==='hymns-en'?englishHymns.concat(customHymns(keys.customEnglish)):kind==='hymns-yo'?yorubaHymns.concat(customHymns(keys.customYoruba)):kind==='hymns-cs'?customHymns(keys.csHymns):[];}
+function collectionItems(kind){return kind==='bible'?books:kind==='quran'?surahs:kind==='hymns-en'?englishHymns.concat(customHymns(keys.customEnglish)):kind==='hymns-yo'?yorubaHymns.concat(customHymns(keys.customYoruba)):kind==='hymns-cs'?csClassicsHymns.concat(customHymns(keys.csHymns)):[];}
 function itemTitle(item){return item.title||item.name||'Untitled';}
 function renderBookCard(item){
  const card=btn('',()=>openItem(item,1),'book-card bible-card');
@@ -271,9 +273,9 @@ async function openItem(item,chapter){
  current={kind,item,chapter:isBible?(chapter||1):1};saveLastRead();$('verseSearch').value='';$('verseSearchCount').textContent=isHymn?'Tap a stanza to highlight it':'Tap a verse to highlight it';
  $('chapter').hidden=false;$('library').hidden=true;$('notes').hidden=true;$('saved').hidden=true;$('csHymns').hidden=true;$('hymnPackToolbar').hidden=true;
  $('chapterTitle').textContent=isBible?item.name+' '+current.chapter:itemTitle(item);
- $('chapterLabel').textContent=isBible?'KING JAMES VERSION':isQuran?'QURAN · ARABIC':kind==='hymns-en'?'ENGLISH HYMNBOOK':kind==='hymns-cs'?'C&S HYMNBOOK':'YORUBA HYMNBOOK';
+ $('chapterLabel').textContent=isBible?'KING JAMES VERSION':isQuran?'QURAN · ARABIC':kind==='hymns-en'?'ENGLISH HYMNBOOK':kind==='hymns-cs'?'C&S CLASSICS':'YORUBA HYMNBOOK';
  $('chapterMeta').textContent=isBible?'King James Version · '+(item.section?item.section+' · ':'')+'Chapter '+current.chapter+' of '+item.chapters:isQuran?item.arabicName+' · '+item.ayahCount+' ayahs · Arabic text':(item.author||item.number||'Hymn')+' · '+(kind==='hymns-en'?'English':kind==='hymns-cs'?(item.language||'C&S collection'):'Yoruba')+' · offline';
- $('chapterBack').textContent=isBible?'← All books':isQuran?'← Quran surahs':kind==='hymns-en'?'← English Hymns':kind==='hymns-yo'?'← Yoruba Hymns':'← C&S Hymns';
+ $('chapterBack').textContent=isBible?'← All books':isQuran?'← Quran surahs':kind==='hymns-en'?'← English Hymns':kind==='hymns-yo'?'← Yoruba Hymns':'← C&S Classics';
  $('chapterChoice').hidden=!isBible;$('chapterChoiceLabel').hidden=!isBible;
  const select=$('chapterChoice');clear(select);
  if(isBible){for(let i=1;i<=item.chapters;i++){const opt=node('option','',String(i));opt.value=String(i);if(i===current.chapter)opt.selected=true;select.appendChild(opt);}}
@@ -329,23 +331,23 @@ function renderSaved(){
 }
 function renderCSHymns(){
  const rows=collectionItems('hymns-cs');const search=$('csSearch').value.trim().toLowerCase();clear($('csOfflineList'));
- $('csOfflineCount').textContent=rows.length+' saved offline';$('exportCsHymns').hidden=!rows.length;
+ $('csCount').textContent=rows.length+' bundled';$('exportCsHymns').hidden=!customHymns(keys.csHymns).length;
  const matches=rows.filter(h=>[h.title,h.number||'',h.language||'',h.author||'',h.category||'',h.refrain||'',...(Array.isArray(h.stanzas)?h.stanzas:[])].join(' ').toLowerCase().includes(search));
  matches.forEach(h=>{const card=btn('',()=>openItem(h,1),'book-card hymn-card offline-hymn-card');
   const top=node('div','hymn-card-top');if(h.number)top.appendChild(node('span','hymn-number',h.number));if(h.category)top.appendChild(node('span','hymn-category',h.category));if(top.childNodes.length)card.appendChild(top);
   card.appendChild(node('strong','',h.title));
   card.appendChild(node('small','',[h.author,h.language,Array.isArray(h.stanzas)?h.stanzas.length+' stanzas':''].filter(Boolean).join(' · ')));
   card.appendChild(node('span','offline-ready','✓ Available offline'));$('csOfflineList').appendChild(card);});
- if(!matches.length)$('csOfflineList').appendChild(node('p','helper',rows.length?'No offline hymns match that search.':'No C&S hymn pack has been imported yet. Import an authorized pack to read its hymns offline.'));
+ if(!matches.length)$('csOfflineList').appendChild(node('p','helper',rows.length?'No hymns match that search.':'No C&S hymns available.'));
 }
 function syncHymnPackToolbar(){
  if(!$('hymnPackToolbar'))return;
- const isYoruba=section==='hymns-yo',isEnglish=section==='hymns-en';
- $('hymnPackToolbar').hidden=!(isYoruba||isEnglish);
- if(isYoruba||isEnglish){
-  const name=isYoruba?'Yoruba':'English';
-  $('hymnPackTitle').textContent=name+' hymns · offline';
-  $('hymnPackHelp').textContent=(isYoruba?'The Yoruba texts bundled with the app':'The public-domain English hymn texts bundled with the app')+' are ready without internet. Export a pack for backup, or import additional hymns you have permission to store offline.';
+ const isYoruba=section==='hymns-yo',isEnglish=section==='hymns-en',isCs=section==='hymns-cs';
+ $('hymnPackToolbar').hidden=!(isYoruba||isEnglish||isCs);
+ if(isYoruba||isEnglish||isCs){
+  const name=isCs?'C&S Classics':isYoruba?'Yoruba':'English';
+  $('hymnPackTitle').textContent=name+' · offline';
+  $('hymnPackHelp').textContent=(isCs?'The public-domain C&S Classics bundled with the app':isYoruba?'The Yoruba hymn texts bundled with the app':'The public-domain English hymn texts bundled with the app')+' are ready without internet. Export a pack for backup, or import additional hymns you have permission to store offline.';
  }
 }
 function localDate(date){const d=date||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -393,9 +395,10 @@ $('openChristian').addEventListener('click',()=>openFaith('christian'));
 $('openMuslim').addEventListener('click',()=>openFaith('muslim'));
 $('faithBack').addEventListener('click',showFaithHome);
 $('csSearch').addEventListener('input',renderCSHymns);
+$('downloadCsClassics').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=cs';});
 $('importCsHymns').addEventListener('click',()=>{location.href='shorts://hymns/import';});
 $('exportCsHymns').addEventListener('click',()=>{location.href='shorts://hymns/export?collection=cs';});
-$('exportHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/export?collection='+(section==='hymns-yo'?'yoruba':'english');});
+$('exportHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/export?collection='+(section==='hymns-yo'?'yoruba':section==='hymns-cs'?'cs':'english');});
 $('importHymnPack').addEventListener('click',()=>{location.href='shorts://hymns/import';});
 $('search').addEventListener('input',renderLibrary);
 $('verseSearch').addEventListener('input',applyVerseSearch);
@@ -453,7 +456,7 @@ $('importBackup').addEventListener('click',()=>{location.href='shorts://backup/i
 // Offline hymn packs are imported only from a file chosen by the user. No C&S website is scraped.
 const OFFLINE_PACK_APP='Shorts Browser Hymn Pack';
 function localHymnStorage(collection){return collection==='cs'?keys.csHymns:collection==='english'?keys.customEnglish:keys.customYoruba;}
-function builtinHymns(collection){return collection==='english'?englishHymns.concat(customHymns(keys.customEnglish)):collection==='yoruba'?yorubaHymns.concat(customHymns(keys.customYoruba)):customHymns(keys.csHymns);}
+function builtinHymns(collection){return collection==='english'?englishHymns.concat(customHymns(keys.customEnglish)):collection==='yoruba'?yorubaHymns.concat(customHymns(keys.customYoruba)):collection==='cs'?csClassicsHymns.concat(customHymns(keys.csHymns)):customHymns(keys.csHymns);}
 function normalizeImportedHymn(item,index){
  if(!item||typeof item!=='object'||Array.isArray(item))return null;
  const id=String(item.id===undefined?'':item.id).trim(),title=String(item.title||'').trim();
@@ -506,10 +509,10 @@ window.ReaderOfflineHymns={
 Promise.all([
 
  json('../scripture/kjv/books.json'),json('../quran/index.json'),
- json('hymns-en.json'),json('hymns-yo.json')
+ json('hymns-en.json'),json('hymns-yo.json'),json('hymns-cs.json')
 ]).then(data=>{
- books=data[0];surahs=data[1];englishHymns=data[2].hymns;yorubaHymns=data[3].hymns;csOfflineHymns=customHymns(keys.csHymns);
- englishCategories=Array.isArray(data[2].categories)?data[2].categories:[];yorubaCategories=Array.isArray(data[3].categories)?data[3].categories:[];
+ books=data[0];surahs=data[1];englishHymns=data[2].hymns;yorubaHymns=data[3].hymns;csClassicsHymns=data[4].hymns;csOfflineHymns=customHymns(keys.csHymns);
+ englishCategories=Array.isArray(data[2].categories)?data[2].categories:[];yorubaCategories=Array.isArray(data[3].categories)?data[3].categories:[];csCategories=Array.isArray(data[4].categories)?data[4].categories:[];
  migrateSelectedBibleNotes();syncContinueCard();let target=location.hash.replace('#','');if(target==='hymns')target=lastHymnSection;if(sections.includes(target))openFaith(target==='quran'?'muslim':'christian',target);else showFaithHome();syncHymnPackToolbar();
 }).catch(e=>{notice('The reading library could not load. Reinstall the current app update.');});
 })();
