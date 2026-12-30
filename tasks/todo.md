@@ -10,4 +10,4 @@
 - [x] Compact Settings/home/search/help typography; keep larger text and touch targets.
 - [x] Compact reading/game catalogue headings without changing reader content or active boards.
 - [x] Compact native studio and utility headings; update guide labels.
-- [ ] Verify browser layout, full suite and next APK build.
+- [x] Verify browser layout (320–768px, dark/light, larger text), 573-test full suite, browser checker, Java syntax audit and APK build (run 52680257500). Native-device rendering remains unverified.

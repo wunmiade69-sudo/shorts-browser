@@ -18,7 +18,9 @@ Native Media Studio launcher, photo, video and animation interfaces. No media en
 - Mutation check: inverted the new photo-picker busy guard; the focused regression failed. Restored the guard before final verification.
 - Initial full suite found the existing timeline-heading contract. Restored the original heading; kept the new plain start/end controls.
 - Final full regression suite: 568 tests passed (107 seconds).
-- Compiled APK verification: pending GitHub Actions build.
+- Compiled APK verification: GitHub Actions run 52670305796 succeeded for studio UI commit e4feb9e (debug APK 8,543,326 bytes; signed update APK 6,679,004 bytes).
+- Typography follow-up: full suite 573 tests passed; 16 Settings viewport/theme/larger-text browser combinations plus home/search/help passed with no horizontal overflow; browser checker PASS; Java syntax audit 65 files, zero errors.
+- Typography APK verification: GitHub Actions run 52680257500 succeeded for commit 85f5586 (debug APK 8,544,754 bytes; signed update APK 6,680,446 bytes).
 
 ## Device test checklist (not executed locally)
 There is no local adb/emulator/Android SDK toolchain available on PATH. Do not treat source tests as screenshots or device verification.
