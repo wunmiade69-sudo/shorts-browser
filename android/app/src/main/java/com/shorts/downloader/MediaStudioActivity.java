@@ -20,24 +20,26 @@ public final class MediaStudioActivity extends EdgeToEdgeActivity {
         LinearLayout header = StudioUi.row(this);
         TextView back = StudioUi.text(this, "‹", 30, StudioUi.GOLD, false);
         back.setGravity(Gravity.CENTER);
-        back.setMinHeight(StudioUi.dp(this, 44));
+        back.setMinHeight(StudioUi.dp(this, 48));
+        back.setFocusable(true);
         back.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 14, this));
         back.setContentDescription("Back to Shorts Browser");
         back.setOnClickListener(v -> finish());
-        header.addView(back, new LinearLayout.LayoutParams(StudioUi.dp(this, 42), StudioUi.dp(this, 44)));
+        header.addView(back, new LinearLayout.LayoutParams(StudioUi.dp(this, 48), StudioUi.dp(this, 48)));
 
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setPadding(StudioUi.dp(this, 12), 0, 0, 0);
         StudioUi.add(heading, StudioUi.text(this, "Media Studio", 23, StudioUi.TEXT, true), this, 1);
-        StudioUi.add(heading, StudioUi.text(this, "Edit photos, clips and files", 12, StudioUi.MUTED, false), this, 0);
+        StudioUi.add(heading, StudioUi.text(this, "Create something of your own", 12, StudioUi.MUTED, false), this, 0);
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView help = StudioUi.text(this, "?", 18, StudioUi.GOLD, true);
         help.setGravity(Gravity.CENTER);
         help.setBackground(StudioUi.shape(StudioUi.CARD_ALT, StudioUi.STROKE, 14, this));
         help.setContentDescription("Open media tools guide");
+        help.setFocusable(true);
         help.setOnClickListener(v -> openGuide());
-        header.addView(help, new LinearLayout.LayoutParams(StudioUi.dp(this, 42), StudioUi.dp(this, 42)));
+        header.addView(help, new LinearLayout.LayoutParams(StudioUi.dp(this, 48), StudioUi.dp(this, 48)));
         StudioUi.add(content, header, this, 16);
 
         TextView privacy = StudioUi.pill(this, "ON-DEVICE EDITING", StudioUi.GREEN,
@@ -47,17 +49,21 @@ public final class MediaStudioActivity extends EdgeToEdgeActivity {
         privacyParams.bottomMargin = StudioUi.dp(this, 16);
         content.addView(privacy, privacyParams);
 
-        addTool(content, R.drawable.ic_media_photo, "Photo Studio",
-                "Crop, colour, frames and text", "PHOTO EDITOR",
+        StudioUi.add(content, StudioUi.section(this, "Choose a tool",
+                "Pick what you want to make. You can learn as you go."), this, 14);
+        addTool(content, R.drawable.ic_media_photo, "Edit photo",
+                "Crop a picture, try a look or add a caption.", "Photo Studio",
                 () -> startActivity(new Intent(this, PhotoStudioActivity.class)));
-        addTool(content, R.drawable.ic_media_video, "Video Studio",
-                "Cut clips, join segments and add sound", "VIDEO EDITOR",
+        addTool(content, R.drawable.ic_media_video, "Edit video",
+                "Trim a clip, join moments and save a new video.", "Video Studio",
                 () -> startActivity(new Intent(this, VideoStudioActivity.class)));
-        addTool(content, R.drawable.ic_tool_frame, "Animation Studio",
-                "Draw cartoons, animate characters, text and shapes", "ANIMATION EDITOR",
+        addTool(content, R.drawable.ic_tool_frame, "Create animation",
+                "Start with a drawing or make text and shapes move.", "Animation Studio",
                 () -> startActivity(new Intent(this, AnimationStudioActivity.class)));
+        StudioUi.add(content, StudioUi.section(this, "File utilities",
+                "Working with a file instead of an edit?"), this, 12);
         addTool(content, R.drawable.ic_media_archive, "ZIP & APK tools",
-                "Inspect archives and install APKs", "FILE TOOLS",
+                "Inspect archives and install APKs", "Local files",
                 () -> startActivity(new Intent(this, ArchiveManagerActivity.class)));
 
         LinearLayout footer = StudioUi.row(this);
@@ -104,7 +110,7 @@ public final class MediaStudioActivity extends EdgeToEdgeActivity {
         TextView label = StudioUi.text(this, category, 10, StudioUi.GREEN, true);
         label.setLetterSpacing(.12f);
         footer.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView open = StudioUi.text(this, "OPEN", 11, StudioUi.GOLD, true);
+        TextView open = StudioUi.text(this, "Open", 12, StudioUi.GOLD, true);
         open.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         footer.addView(open);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
@@ -114,7 +120,7 @@ public final class MediaStudioActivity extends EdgeToEdgeActivity {
         card.setFocusable(true);
         card.setClickable(true);
         card.setContentDescription(title + ". " + subtitle + ". Open tool.");
-        StudioUi.add(content, card, this, 11);
+        StudioUi.add(content, card, this, 14);
     }
 
     private void openGuide() {

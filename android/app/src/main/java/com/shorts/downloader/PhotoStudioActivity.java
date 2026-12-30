@@ -140,6 +140,9 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         LinearLayout placeholder = new LinearLayout(this);
         placeholder.setOrientation(LinearLayout.VERTICAL);
         placeholder.setGravity(Gravity.CENTER);
+        placeholder.setOnClickListener(v -> pickImage());
+        placeholder.setFocusable(true);
+        placeholder.setContentDescription("Choose a photo to start editing");
         placeholder.setPadding(StudioUi.dp(this, 24), StudioUi.dp(this, 18), StudioUi.dp(this, 24), StudioUi.dp(this, 18));
         TextView placeholderIcon = StudioUi.text(this, "＋", 34, StudioUi.GREEN, true);
         placeholderIcon.setGravity(Gravity.CENTER);
@@ -326,25 +329,24 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         content.removeAllViews();
         StudioUi.add(content, StudioUi.compactHeader(this, "Photo Studio", this::finish,
                 () -> startActivity(new Intent(this, MediaToolsGuideActivity.class))), this, 10);
+        StudioUi.add(content, StudioUi.text(this,
+                "Choose a photo, pick a tool, then save a copy.", 12, StudioUi.MUTED, false), this, 12);
         StudioUi.add(content, imageCard, this, 8);
         StudioUi.add(content, primary, this, 7);
         StudioUi.add(content, historyRow, this, 9);
-        TextView toolsLabel = StudioUi.text(this, "TOOLS", 10, StudioUi.GREEN, true);
+        TextView toolsLabel = StudioUi.text(this, "Editing tools", 14, StudioUi.TEXT, true);
         toolsLabel.setLetterSpacing(.15f);
         toolsLabel.setPadding(StudioUi.dp(this, 2), StudioUi.dp(this, 2), 0, StudioUi.dp(this, 7));
         StudioUi.add(content, toolsLabel, this, 0);
-        HorizontalScrollView toolRail = new HorizontalScrollView(this);
-        toolRail.setHorizontalScrollBarEnabled(false);
-        toolRail.setClipToPadding(false);
         LinearLayout toolRow = StudioUi.row(this);
+        toolRow.setOrientation(LinearLayout.VERTICAL);
         addDockTool(toolRow, "transform", R.drawable.ic_tool_transform, "Transform");
         addDockTool(toolRow, "crop", R.drawable.ic_tool_crop, "Crop");
         addDockTool(toolRow, "looks", R.drawable.ic_tool_looks, "Looks");
         addDockTool(toolRow, "adjust", R.drawable.ic_tool_adjust, "Adjust");
         addDockTool(toolRow, "frame", R.drawable.ic_tool_frame, "Frame");
         addDockTool(toolRow, "text", R.drawable.ic_tool_text, "Text");
-        toolRail.addView(toolRow);
-        StudioUi.add(content, toolRail, this, 11);
+        StudioUi.add(content, toolRow, this, 11);
         editorPanelHost = new LinearLayout(this);
         editorPanelHost.setOrientation(LinearLayout.VERTICAL);
         registerToolPanel("transform", "Transform", R.drawable.ic_tool_transform, transformCard);
@@ -362,9 +364,7 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
 
     private void addDockTool(LinearLayout row, String key, int icon, String title) {
         LinearLayout item = StudioUi.dockItem(this, icon, title);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
-        params.rightMargin = StudioUi.dp(this, 7);
-        row.addView(item, params);
+        StudioUi.addToolChoice(this, row, item);
         toolDockItems.put(key, item);
         item.setOnClickListener(v -> toggleToolPanel(key));
     }
@@ -382,6 +382,10 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
         header.addView(heading, headingParams);
         TextView close = StudioUi.text(this, "Close  ×", 11, StudioUi.GOLD, true);
         close.setGravity(Gravity.CENTER);
+        close.setMinWidth(StudioUi.dp(this, 64));
+        close.setMinHeight(StudioUi.dp(this, 48));
+        close.setFocusable(true);
+        close.setContentDescription("Close " + title);
         header.addView(close);
         close.setOnClickListener(v -> toggleToolPanel(key));
         panel.addView(header);
@@ -400,6 +404,8 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
             entry.getValue().setVisibility(show && key.equals(entry.getKey()) ? View.VISIBLE : View.GONE);
         for (java.util.Map.Entry<String, View> entry : toolDockItems.entrySet()) {
             boolean selected = show && key.equals(entry.getKey());
+            entry.getValue().setSelected(selected);
+            androidx.core.view.ViewCompat.setStateDescription(entry.getValue(), selected ? "Expanded" : "Collapsed");
             entry.getValue().setBackground(StudioUi.shape(selected ? StudioUi.CARD : StudioUi.CARD_ALT,
                     selected ? StudioUi.GOLD : StudioUi.STROKE, 15, this));
             entry.getValue().setAlpha(selected ? 1f : .88f);
@@ -597,6 +603,7 @@ public final class PhotoStudioActivity extends EdgeToEdgeActivity {
     }
 
     private void pickImage() {
+        if (busy) { toast("Wait for the current task to finish first."); return; }
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE); intent.setType("image/*");
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);

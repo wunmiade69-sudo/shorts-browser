@@ -188,6 +188,9 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         playerFrame.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
         previewPrompt = StudioUi.text(this, "Select a video to preview", 14, StudioUi.MUTED, true);
         previewPrompt.setGravity(Gravity.CENTER);
+        previewPrompt.setOnClickListener(v -> pickVideo());
+        previewPrompt.setFocusable(true);
+        previewPrompt.setContentDescription("Choose a video to start editing");
         previewPrompt.setLineSpacing(StudioUi.dp(this, 7), 1f);
         playerFrame.addView(previewPrompt, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         videoView.setOnFirstFrameRenderedListener(() -> {
@@ -229,10 +232,12 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         timelineCard.addView(timelineSeek, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 48)));
         trimTrack = new TrimTrack();
         timelineCard.addView(trimTrack, new LinearLayout.LayoutParams(-1, StudioUi.dp(this, 66)));
-        timelineCard.addView(StudioUi.text(this, "Drag gold ends to trim · Green shows queued cuts", 12, StudioUi.MUTED, false));
+        timelineCard.addView(StudioUi.text(this, "Drag the gold handles to choose what to keep. Green marks saved segments.", 12, StudioUi.MUTED, false));
         LinearLayout markerRow = StudioUi.row(this);
-        markStartButton = StudioUi.button(this, "Set IN point", false); markStartButton.setEnabled(false); markStartButton.setAlpha(.48f);
-        markEndButton = StudioUi.button(this, "Set OUT point", false); markEndButton.setEnabled(false); markEndButton.setAlpha(.48f);
+        markStartButton = StudioUi.button(this, "Set start", false); markStartButton.setEnabled(false); markStartButton.setAlpha(.48f);
+        markEndButton = StudioUi.button(this, "Set end", false); markEndButton.setEnabled(false); markEndButton.setAlpha(.48f);
+        markStartButton.setContentDescription("Set trim start to the current playback position");
+        markEndButton.setContentDescription("Set trim end to the current playback position");
         markStartButton.setOnClickListener(v -> setMarker(true));
         markEndButton.setOnClickListener(v -> setMarker(false));
         StudioUi.equalWeight(markerRow, markStartButton, this, 8); StudioUi.equalWeight(markerRow, markEndButton, this, 0);
@@ -368,27 +373,26 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
 
         StudioUi.add(content, StudioUi.compactHeader(this, "Video Studio", this::finish,
                 () -> startActivity(new Intent(this, MediaToolsGuideActivity.class))), this, 8);
+        StudioUi.add(content, StudioUi.text(this,
+                "Choose a video, trim the ends, then export a copy.", 12, StudioUi.MUTED, false), this, 12);
         StudioUi.add(content, previewCard, this, 8);
         LinearLayout previewActions = StudioUi.row(this);
         StudioUi.equalWeight(previewActions, choose, this, 7);
         StudioUi.equalWeight(previewActions, playPauseButton, this, 0);
         StudioUi.add(content, previewActions, this, 10);
         StudioUi.add(content, timelineCard, this, 10);
-        TextView toolsLabel = StudioUi.text(this, "EDITING TOOLS", 10, StudioUi.GREEN, true);
+        TextView toolsLabel = StudioUi.text(this, "More editing tools", 14, StudioUi.TEXT, true);
         toolsLabel.setLetterSpacing(.15f);
         toolsLabel.setPadding(StudioUi.dp(this, 2), StudioUi.dp(this, 2), 0, StudioUi.dp(this, 7));
         StudioUi.add(content, toolsLabel, this, 0);
-        HorizontalScrollView toolRail = new HorizontalScrollView(this);
-        toolRail.setHorizontalScrollBarEnabled(false);
-        toolRail.setClipToPadding(false);
         LinearLayout toolRow = StudioUi.row(this);
+        toolRow.setOrientation(LinearLayout.VERTICAL);
         addDockTool(toolRow, "trim", R.drawable.ic_tool_crop, "Trim");
         addDockTool(toolRow, "cuts", R.drawable.ic_tool_cut, "Cut & join");
         addDockTool(toolRow, "audio", R.drawable.ic_tool_audio, "Audio");
         addDockTool(toolRow, "effects", R.drawable.ic_tool_project, "Effects & tracks");
         addDockTool(toolRow, "project", R.drawable.ic_tool_project, "Drafts");
-        toolRail.addView(toolRow);
-        StudioUi.add(content, toolRail, this, 10);
+        StudioUi.add(content, toolRow, this, 10);
         editorPanelHost = new LinearLayout(this);
         editorPanelHost.setOrientation(LinearLayout.VERTICAL);
         registerToolPanel("trim", "Trim range", R.drawable.ic_tool_crop, trimCard);
@@ -434,9 +438,7 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
 
     private void addDockTool(LinearLayout row, String key, int icon, String title) {
         LinearLayout item = StudioUi.dockItem(this, icon, title);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
-        params.rightMargin = StudioUi.dp(this, 7);
-        row.addView(item, params);
+        StudioUi.addToolChoice(this, row, item);
         toolDockItems.put(key, item);
         item.setOnClickListener(v -> toggleToolPanel(key));
     }
@@ -454,6 +456,10 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
         header.addView(heading, headingParams);
         TextView close = StudioUi.text(this, "Close  ×", 11, StudioUi.GOLD, true);
         close.setGravity(Gravity.CENTER);
+        close.setMinWidth(StudioUi.dp(this, 64));
+        close.setMinHeight(StudioUi.dp(this, 48));
+        close.setFocusable(true);
+        close.setContentDescription("Close " + title);
         header.addView(close);
         close.setOnClickListener(v -> toggleToolPanel(key));
         panel.addView(header);
@@ -472,6 +478,8 @@ public final class VideoStudioActivity extends EdgeToEdgeActivity {
             entry.getValue().setVisibility(show && key.equals(entry.getKey()) ? View.VISIBLE : View.GONE);
         for (java.util.Map.Entry<String, View> entry : toolDockItems.entrySet()) {
             boolean selected = show && key.equals(entry.getKey());
+            entry.getValue().setSelected(selected);
+            androidx.core.view.ViewCompat.setStateDescription(entry.getValue(), selected ? "Expanded" : "Collapsed");
             entry.getValue().setBackground(StudioUi.shape(selected ? StudioUi.CARD : StudioUi.CARD_ALT,
                     selected ? StudioUi.GOLD : StudioUi.STROKE, 15, this));
             entry.getValue().setAlpha(selected ? 1f : .88f);

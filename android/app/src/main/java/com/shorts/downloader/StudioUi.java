@@ -175,6 +175,21 @@ final class StudioUi {
         return item;
     }
 
+    /** Two visible choices per row; long labels and system font scaling can grow vertically. */
+    static void addToolChoice(Activity activity, LinearLayout grid, View item) {
+        LinearLayout line = grid.getChildCount() == 0 ? null
+                : (LinearLayout) grid.getChildAt(grid.getChildCount() - 1);
+        if (line == null || line.getChildCount() == 2) {
+            line = row(activity);
+            line.setGravity(Gravity.TOP);
+            line.setWeightSum(2f);
+            add(grid, line, activity, 8);
+        }
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
+        if (line.getChildCount() == 0) params.rightMargin = dp(activity, 8);
+        line.addView(item, params);
+    }
+
     static LinearLayout compactHeader(Activity activity, String title, Runnable onBack, Runnable onHelp) {
         LinearLayout header = row(activity);
         TextView back = text(activity, "‹", 30, GOLD, false);
@@ -183,6 +198,7 @@ final class StudioUi {
         back.setMinHeight(dp(activity, 46));
         back.setBackground(shape(CARD_ALT, STROKE, 14, activity));
         back.setContentDescription("Back to Media Studio");
+        back.setFocusable(true);
         back.setOnClickListener(v -> onBack.run());
         header.addView(back, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         TextView heading = text(activity, title, 23, TEXT, true);
@@ -197,6 +213,7 @@ final class StudioUi {
         help.setMinHeight(dp(activity, 42));
         help.setBackground(shape(CARD_ALT, STROKE, 14, activity));
         help.setContentDescription("Media tools help");
+        help.setFocusable(true);
         help.setOnClickListener(v -> onHelp.run());
         header.addView(help, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 48)));
         return header;
