@@ -54,11 +54,29 @@ class AnimatedReaderTests(unittest.TestCase):
         self.assertIn('id="readingThemeToggle"', self.html)
         self.assertIn("theme:'shorts-reading-v1-theme'", self.js)
         self.assertIn('function applyReaderTheme(theme, persist=true)', self.js)
+        # A saved day/night choice is restored on the next app launch.
+        self.assertIn("localStorage.getItem(keys.theme)==='light'?'light':'dark'", self.js)
         self.assertIn('prefers-reduced-motion:reduce', self.css)
         self.assertIn('prefers-reduced-motion:reduce', self.browser_css)
         self.assertIn('prefers-reduced-motion:reduce', self.games_css)
         self.assertIn('@keyframes verse-enter', self.css)
         self.assertIn('@keyframes game-tile-rise', self.games_css)
+
+    def test_flat_editorial_pass_uses_svg_brand_and_removes_card_chrome(self):
+        # Home no longer renders hero or rounded faith cards; rows and source links replace them.
+        self.assertNotIn('class="hero"', self.html)
+        self.assertNotIn('class="faith-card', self.html)
+        self.assertNotIn('class="source-card', self.html)
+        self.assertIn('<svg class="brand-mark"', self.html)
+        self.assertIn('class="faith-row christian-row"', self.html)
+        self.assertIn('class="faith-row muslim-row"', self.html)
+        self.assertIn('class="source-link"', self.html)
+        # Catalogue lists are flat hairline rows and compact controls.
+        for token in ('.faith-row{', '.shelf-group{border:0;border-top:1px solid var(--line)',
+                      '.book-card,.shelf-group .book-card,.list-grid .book-card{border:0',
+                      '.hymn-card .offline-ready{display:none}', '.surah-grid .book-card{display:grid',
+                      '.tool,.action{min-height:40px', '.filters button{min-height:36px'):
+            self.assertIn(token, self.css)
 
     def test_version_is_bumped_and_node_is_not_added(self):
         self.assertIn('versionCode 82', self.gradle)

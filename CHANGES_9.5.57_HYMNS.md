@@ -47,7 +47,7 @@ Successfully expanded the Faith & Reading Library with more English and Yoruba h
 - **Palette**: Restrained, book-like colors with muted gold (#c9a961) and deep green (#6db89a) accents
 - **Typography**: Serif font stack (Iowan Old Style, Palatino, Georgia) for headings and reading text
 - **Layout**: Cleaner hierarchy with hairline rules, reduced gradient noise, and better contrast
-- **Cards**: Book-inspired design with subtle borders and minimal shadows
+- **Cards**: Flat hairline lists and rules replace rounded cards and nested panel boxes
 - **Dark theme**: Deep ink-blue backgrounds (#0e151c) with warm text (#e8e4dc)
 - **Light theme**: Warm paper tones (#f5f1e8) with dark ink text (#2a2520)
 
@@ -57,6 +57,13 @@ Successfully expanded the Faith & Reading Library with more English and Yoruba h
 - Reduced visual noise while maintaining 48px touch targets
 - Preserved dark/gold identity with more sophisticated execution
 - Better readability for long hymn texts and Bible chapters
+
+### Flat polish pass (follow-up)
+- Home page hero and rounded faith/source cards removed; plain list rows and a custom inline SVG open-book brand mark replace them
+- Bible shelves, hymns, Quran surahs, church notes and saved readings use flat hairline rows, without nested card boxes or repeated per-row "Available offline" badges
+- Reading panels, hymn metadata, note tools and backup controls flattened to hairline rules; tabs use a quiet underline style
+- Controls compacted: top bar and tabs 38px, filter chips 36px, tools/actions 40px; content rows remain generous list targets
+- Added **Download all hymns** (one combined pack with all 77 bundled hymns) and fixed the reader to restore the saved day/night theme on the next launch
 
 ## Technical Implementation
 

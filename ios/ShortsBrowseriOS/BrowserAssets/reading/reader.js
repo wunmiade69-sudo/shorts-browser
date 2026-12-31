@@ -45,7 +45,7 @@ function saveLastRead(){
 function syncContinueCard(){
  const card=$('continueCard');if(!card)return;
  const last=read(keys.lastRead,null);if(!last||typeof last.key!=='string'||!last.key){card.hidden=true;return;}
- $('continueTitle').textContent=last.title||readingName(last.key);$('continueMeta').textContent='Saved on this phone · no account needed';card.hidden=false;
+ $('continueTitle').textContent=last.title||readingName(last.key);$('continueMeta').textContent='Saved on this phone';card.hidden=false;
 }
 function clearLastRead(){try{localStorage.removeItem(keys.lastRead);}catch(_){}syncContinueCard();notice('Last-reading shortcut cleared. Your bookmarks and notes are unchanged.');}
 function applyVerseSearch(){
@@ -193,7 +193,7 @@ function renderLibrary(){
   });
   if(!matches.length)list.appendChild(node('p','helper','No Bible books match that search or filter.'));
  } else {
-  list.className='book-grid';
+  list.className=section==='quran'?'book-grid surah-grid':'book-grid hymn-grid';
   const matches=rows.filter(x=>{
    if(section==='quran'){const text=[itemTitle(x),x.name||'',x.arabicName||'',x.number||''].join(' ').toLowerCase();return text.indexOf(search)>=0;}
    const text=[itemTitle(x),x.author||'',x.number||'',x.category||'',...(Array.isArray(x.topics)?x.topics:[]),x.tune||'',x.meter||'',x.refrain||'',...(Array.isArray(x.stanzas)?x.stanzas:[])].join(' ').toLowerCase();
@@ -539,6 +539,8 @@ Promise.all([
 ]).then(data=>{
  books=data[0];surahs=data[1];englishHymns=data[2].hymns;yorubaHymns=data[3].hymns;csClassicsHymns=data[4].hymns;csOfflineHymns=customHymns(keys.csHymns);
  englishCategories=Array.isArray(data[2].categories)?data[2].categories:[];yorubaCategories=Array.isArray(data[3].categories)?data[3].categories:[];csCategories=Array.isArray(data[4].categories)?data[4].categories:[];
+ let savedTheme='dark';try{savedTheme=localStorage.getItem(keys.theme)==='light'?'light':'dark';}catch(_){}
+ applyReaderTheme(savedTheme,false);
  migrateSelectedBibleNotes();syncContinueCard();let target=location.hash.replace('#','');if(target==='hymns')target=lastHymnSection;if(sections.includes(target))openFaith(target==='quran'?'muslim':'christian',target);else showFaithHome();syncHymnPackToolbar();
 }).catch(e=>{notice('The reading library could not load. Reinstall the current app update.');});
 })();
